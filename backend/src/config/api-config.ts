@@ -1,6 +1,10 @@
 //Subscribed APIS as lowercased
 export const APIS = [
   {
+    name: 'citizen',
+    version: '3.0',
+  },
+  {
     name: 'simulatorserver',
     version: '2.0',
   },
