@@ -12,15 +12,15 @@ import { HttpException } from '@/exceptions/HttpException';
 import { RequestWithUser } from '@/interfaces/auth.interface';
 import authMiddleware from '@/middlewares/auth.middleware';
 import { hasPermissions } from '@/middlewares/permissions.middleware';
+import { EnrichedSupportErrandApiResponse } from '@/responses/supportmanagement/enriched-support-errand.response';
 import { SupportErrand, SupportErrandApiResponse } from '@/responses/supportmanagement/support-errand.response';
 import { SupportErrandCountApiResponse } from '@/responses/supportmanagement/support-errand-count.response';
 import { SupportErrandPageApiResponse } from '@/responses/supportmanagement/support-errand-page.response';
 import ApiService from '@/services/api.service';
 import { buildErrandFilter } from '@/services/supportmanagement/errand-filter.service';
 import { createSupportErrand } from '@/services/supportmanagement/new-errand.service';
-
-/** Reject anything that is not plainly allowed, so a typo surfaces as a 400 instead of being silently ignored. */
-const STRICT_VALIDATION = { validate: { whitelist: true, forbidNonWhitelisted: true } };
+import { withStakeholderPersonNumbers } from '@/services/supportmanagement/stakeholder-person-numbers';
+import { STRICT_VALIDATION } from '@/utils/strict-validation';
 
 /** E.g. NOT-26115412. */
 const ERRAND_NUMBER = /^[A-Z]+-\d+$/;
@@ -61,8 +61,8 @@ export class SupportErrandController {
 
   @Get('/errandnumber/:errandNumber')
   @OpenAPI({ summary: 'Return an errand by its errand number, e.g. NOT-26115412' })
-  @ResponseSchema(SupportErrandApiResponse)
-  async getErrandByNumber(@Req() req: RequestWithUser, @Param('errandNumber') errandNumber: string): Promise<SupportErrandApiResponse> {
+  @ResponseSchema(EnrichedSupportErrandApiResponse)
+  async getErrandByNumber(@Req() req: RequestWithUser, @Param('errandNumber') errandNumber: string): Promise<EnrichedSupportErrandApiResponse> {
     if (!ERRAND_NUMBER.test(errandNumber)) {
       throw new HttpException(400, 'errandNumber must look like ABC-123');
     }
@@ -72,16 +72,16 @@ export class SupportErrandController {
     if (!errand) {
       throw new HttpException(404, 'Not found');
     }
-    return { data: errand, message: 'success' };
+    return { data: await withStakeholderPersonNumbers(this.apiService, errand, req.user), message: 'success' };
   }
 
   @Get('/:errandId')
   @OpenAPI({ summary: 'Return an errand by id' })
-  @ResponseSchema(SupportErrandApiResponse)
-  async getErrand(@Req() req: RequestWithUser, @Param('errandId') errandId: string): Promise<SupportErrandApiResponse> {
+  @ResponseSchema(EnrichedSupportErrandApiResponse)
+  async getErrand(@Req() req: RequestWithUser, @Param('errandId') errandId: string): Promise<EnrichedSupportErrandApiResponse> {
     assertErrandId(errandId);
     const res = await this.apiService.get<SupportErrand>({ url: supportErrandsPath(errandId), sentBy: req.user });
-    return { data: res.data, message: 'success' };
+    return { data: await withStakeholderPersonNumbers(this.apiService, res.data, req.user), message: 'success' };
   }
 
   @Post('/')

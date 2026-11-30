@@ -10,6 +10,49 @@
  * ---------------------------------------------------------------
  */
 
+export interface PersonNumberDto {
+  /**
+   * Personal number, YYYYMMDDNNNN
+   * @pattern ^(19|20)\d{10}$
+   */
+  personNumber: string;
+}
+
+export interface CitizenAddressResponse {
+  status?: string;
+  nrDate?: string;
+  realEstateDescription?: string;
+  co?: string;
+  address?: string;
+  addressArea?: string;
+  addressNumber?: string;
+  addressLetter?: string;
+  appartmentNumber?: string;
+  postalCode?: string;
+  city?: string;
+  county?: string;
+  municipality?: string;
+  country?: string;
+  emigrated?: boolean;
+  addressType?: string;
+  xCoordLocal?: number;
+  yCoordLocal?: number;
+}
+
+export interface PersonSearchResult {
+  partyId: string;
+  givenname?: string;
+  lastname?: string;
+  /** The person has protected personal data; addresses is then always empty */
+  protectedIdentity: boolean;
+  addresses: CitizenAddressResponse[];
+}
+
+export interface PersonSearchApiResponse {
+  data: PersonSearchResult;
+  message: string;
+}
+
 export interface ErrandFilterQuery {
   /**
    * Free text, matched against errand and stakeholder fields
@@ -399,6 +442,67 @@ export interface SupportErrandApiResponse {
   message: string;
 }
 
+export interface EnrichedSupportStakeholder {
+  /** Resolved from Citizen for PRIVATE and EMPLOYEE stakeholders; missing when the lookup fails */
+  personNumber?: string;
+  externalId?: string;
+  externalIdType?: string;
+  role?: string;
+  city?: string;
+  organizationName?: string;
+  firstName?: string;
+  lastName?: string;
+  address?: string;
+  careOf?: string;
+  zipCode?: string;
+  country?: string;
+  contactChannels?: SupportContactChannel[];
+  parameters?: SupportParameter[];
+}
+
+export interface EnrichedSupportErrand {
+  stakeholders?: EnrichedSupportStakeholder[];
+  id?: string;
+  errandNumber?: string;
+  title?: string;
+  priority?: EnrichedSupportErrandPriorityEnum;
+  externalTags?: SupportExternalTag[];
+  parameters?: SupportParameter[];
+  jsonParameters?: SupportJsonParameter[];
+  classification?: SupportClassification;
+  status?: string;
+  lifecycle?: EnrichedSupportErrandLifecycleEnum;
+  resolution?: string;
+  description?: string;
+  channel?: string;
+  reporterUserId?: string;
+  assignedUserId?: string;
+  assignedGroupId?: string;
+  escalationEmail?: string;
+  contactReason?: string;
+  contactReasonDescription?: string;
+  suspension?: SupportSuspension;
+  businessRelated?: boolean;
+  labels?: SupportErrandLabel[];
+  phases?: SupportErrandPhase[];
+  activePhaseId?: string;
+  activeNotifications?: SupportNotification[];
+  actions?: SupportErrandAction[];
+  process?: SupportErrandProcess;
+  measures?: SupportMeasure[];
+  created?: string;
+  modified?: string;
+  touched?: string;
+  deleted?: string;
+  deletedBy?: string;
+  version?: number;
+}
+
+export interface EnrichedSupportErrandApiResponse {
+  data: EnrichedSupportErrand;
+  message: string;
+}
+
 export interface SupportErrandCount {
   count?: number;
 }
@@ -492,6 +596,17 @@ export enum SupportErrandPriorityEnum {
 }
 
 export enum SupportErrandLifecycleEnum {
+  DRAFT = "DRAFT",
+  ACTIVE = "ACTIVE",
+}
+
+export enum EnrichedSupportErrandPriorityEnum {
+  LOW = "LOW",
+  MEDIUM = "MEDIUM",
+  HIGH = "HIGH",
+}
+
+export enum EnrichedSupportErrandLifecycleEnum {
   DRAFT = "DRAFT",
   ACTIVE = "ACTIVE",
 }
