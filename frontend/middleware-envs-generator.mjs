@@ -1,5 +1,5 @@
 import { config } from 'dotenv';
-import { writeFileSync } from 'fs';
+import { writeFileSync } from 'node:fs';
 // Same precedence as Next: .env.local overrides .env (first file wins).
 config({ path: ['./.env.local', './.env'], quiet: true });
 

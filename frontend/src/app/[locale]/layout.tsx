@@ -36,10 +36,8 @@ export const generateMetadata = async ({ params }: LocaleLayoutProps) => {
         .join(', ')
     ); // Comma separate sections
 
-  const title =
-    path ?
-      `${process.env.NEXT_PUBLIC_APP_NAME} - ${t(`paths:${path}.title`, { defaultValue: pathName })}`
-    : process.env.NEXT_PUBLIC_APP_NAME;
+  const pageTitle = t(`paths:${path}.title`, { defaultValue: pathName });
+  const title = path ? `${process.env.NEXT_PUBLIC_APP_NAME} - ${pageTitle}` : process.env.NEXT_PUBLIC_APP_NAME;
   const description = t(`paths:${path}.description`, { defaultValue: '' });
 
   return {
