@@ -12,7 +12,7 @@ import ApiService from '@/services/api.service';
 @Controller('/supportmanagement/metadata')
 @UseBefore(authMiddleware, hasPermissions(['canEditSupportManagement']))
 export class SupportMetadataController {
-  private apiService = new ApiService();
+  private readonly apiService = new ApiService();
 
   @Get('/')
   @OpenAPI({ summary: "Return the namespace's metadata: categories, labels, statuses, roles, phases and more" })
