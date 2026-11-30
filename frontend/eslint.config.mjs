@@ -67,6 +67,16 @@ export default tseslint.config(
       'react-hooks/exhaustive-deps': 'off',
     },
   },
+  // Intentional full-page navigations (inline disables are off via noInlineConfig):
+  // - logout: SAML logout lives on the API origin, not a Next route; the rule can't
+  //   resolve NEXT_PUBLIC_API_URL and wrongly treats it as relative. router.push breaks the SAML flow.
+  // - api-service: 401 handler runs outside React (no useRouter); a full reload also drops stale client state.
+  {
+    files: ['src/components/auth/logout-content.component.tsx', 'src/services/api-service.ts'],
+    rules: {
+      '@next/next/no-location-assign-relative-destination': 'off',
+    },
+  },
   // Must be last: turns off stylistic rules that conflict with Prettier.
   eslintConfigPrettier,
 );
