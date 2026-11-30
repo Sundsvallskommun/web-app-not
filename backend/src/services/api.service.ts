@@ -49,7 +49,7 @@ const upstreamProblemMessage = (data: unknown): string => {
 };
 
 class ApiService {
-  private apiTokenService = new ApiTokenService();
+  private readonly apiTokenService = new ApiTokenService();
 
   private async request<T>({ sentBy, ...config }: ApiRequestConfig): Promise<ApiResponse<T>> {
     const token = await this.apiTokenService.getToken();

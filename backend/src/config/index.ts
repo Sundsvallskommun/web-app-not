@@ -1,8 +1,6 @@
 import { config } from 'dotenv';
 
-import { APIS } from './api-config';
-
-export { APIS };
+export { APIS } from './api-config';
 
 // `quiet: true` suppresses dotenv 17's startup banner so it doesn't pollute server logs.
 config({ path: `.env.${process.env.NODE_ENV ?? 'development'}.local`, quiet: true });
