@@ -56,4 +56,22 @@ describe('SupportManagement swagger', () => {
 
     expect(queryParameters).toEqual(expect.arrayContaining(['query', 'status', 'labelSubType', 'createdFrom', 'page', 'size', 'sort']));
   });
+
+  it('describes the metadata with its nested types, inherited fields included', () => {
+    const metadata = spec.components.schemas.SupportMetadata;
+
+    expect(metadata?.properties).toHaveProperty('categories.items.$ref', '#/components/schemas/SupportMetadataCategory');
+    expect(metadata?.properties).toHaveProperty('labels.$ref', '#/components/schemas/SupportMetadataLabels');
+    expect(spec.components.schemas.SupportMetadataLabel?.properties).toHaveProperty('labels.items.$ref', '#/components/schemas/SupportMetadataLabel');
+    expect(spec.components.schemas.SupportMetadataStatus?.properties).toHaveProperty('name');
+    expect(spec.components.schemas.SupportMetadataStatus?.properties).toHaveProperty('externalDisplayName');
+    expect(spec.components.schemas.SupportMetadataApiResponse?.properties).toHaveProperty('data.$ref', '#/components/schemas/SupportMetadata');
+  });
+
+  it('has a schema behind every $ref, so the generated frontend types are complete', () => {
+    const refs = JSON.stringify(spec).match(/#\/components\/schemas\/\w+/g) ?? [];
+    const missing = [...new Set(refs)].map(ref => ref.split('/').pop() ?? '').filter(name => !(name in spec.components.schemas));
+
+    expect(missing).toEqual([]);
+  });
 });
