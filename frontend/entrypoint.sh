@@ -32,6 +32,7 @@ replace_placeholder() {
       echo "Remove the quotes from its value (--env-file does not strip them)." >&2
       exit 1
       ;;
+    *) ;;
   esac
 
   # Escape the characters sed treats as special in a replacement string.

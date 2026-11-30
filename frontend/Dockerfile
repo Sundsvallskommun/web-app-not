@@ -44,14 +44,13 @@ COPY --from=dependencies --chown=root:root /app/node_modules/sharp ./node_module
 COPY --from=dependencies --chown=root:root /app/node_modules/@img ./node_modules/@img
 
 COPY --chown=root:root entrypoint.sh ./
-# Normalise line endings so the script still runs when checked out on Windows.
-RUN sed -i 's/\r$//' entrypoint.sh && chmod 0555 entrypoint.sh
-
+# Normalise line endings so entrypoint.sh still runs when checked out on Windows.
 # UID 1001 stays compatible with earlier images; group 0 write access supports
 # OpenShift's arbitrary runtime UID. entrypoint.sh rewrites the build output in
 # place, so .next and server.js are group-writable — the directories too, since
 # sed -i creates its temp file alongside the target. Nothing else is writable.
-RUN useradd --uid 1001 --gid 0 --no-create-home --home-dir /nonexistent --shell /usr/sbin/nologin app \
+RUN sed -i 's/\r$//' entrypoint.sh && chmod 0555 entrypoint.sh \
+  && useradd --uid 1001 --gid 0 --no-create-home --home-dir /nonexistent --shell /usr/sbin/nologin app \
   && mkdir -p /app/.next/cache \
   && chown -R 1001:0 /app/.next /app/server.js \
   && chmod -R g+w /app/.next \

@@ -10,7 +10,7 @@ import { isRedisReady } from '@/utils/redis';
 
 @Controller()
 export class HealthController {
-  private apiService = new ApiService();
+  private readonly apiService = new ApiService();
   public apiBaseUrl = getApiBase('simulatorserver');
 
   @Get('/health/up')

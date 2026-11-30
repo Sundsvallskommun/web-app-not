@@ -73,4 +73,7 @@ const main = async () => {
   await Promise.all(APIS.map(generateForApi));
 };
 
-main();
+main().catch(error => {
+  console.error(error);
+  process.exit(1);
+});
