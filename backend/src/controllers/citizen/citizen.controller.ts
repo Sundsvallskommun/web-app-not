@@ -17,7 +17,7 @@ import { STRICT_VALIDATION } from '@/utils/strict-validation';
 @Controller('/citizen')
 @UseBefore(authMiddleware, hasPermissions(['canEditSupportManagement']))
 export class CitizenController {
-  private apiService = new ApiService();
+  private readonly apiService = new ApiService();
 
   @Post('/search')
   @HttpCode(200)
