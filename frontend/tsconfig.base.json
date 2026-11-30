@@ -25,6 +25,7 @@
     "paths": {
       "@app/*": ["./src/app/*"],
       "@services/*": ["./src/services/*"],
+      "@stores/*": ["./src/stores/*"],
       "@components/*": ["./src/components/*"],
       "@interfaces/*": ["./src/interfaces/*"],
       "@contexts/*": ["./src/contexts/*"],

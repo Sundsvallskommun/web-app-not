@@ -1,5 +1,5 @@
 import { emptyUser } from '@services/user-service/defaults';
-import { useUserStore } from '@services/user-service/user-service';
+import { useUserStore } from '@stores/index';
 import { fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it } from 'vitest';
 

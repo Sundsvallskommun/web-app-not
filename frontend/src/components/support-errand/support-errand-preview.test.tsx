@@ -1,4 +1,5 @@
 import { getSupportErrand } from '@services/supportmanagement/support-errand-service';
+import { useErrandStore } from '@stores/index';
 import { render, screen } from '@testing-library/react';
 import { AxiosError, AxiosHeaders } from 'axios';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
@@ -12,6 +13,7 @@ const mockedGetSupportErrand = vi.mocked(getSupportErrand);
 describe('SupportErrandPreview', () => {
   beforeEach(() => {
     mockedGetSupportErrand.mockReset();
+    useErrandStore.getState().reset();
   });
 
   it('shows the errand once it is fetched', async () => {
@@ -22,6 +24,7 @@ describe('SupportErrandPreview', () => {
     expect(await screen.findByRole('heading', { name: 'Ett ärende' })).toBeInTheDocument();
     expect(screen.getByText('NOT-26115412')).toBeInTheDocument();
     expect(mockedGetSupportErrand).toHaveBeenCalledWith('NOT-26115412');
+    expect(useErrandStore.getState().errand).toMatchObject({ errandNumber: 'NOT-26115412' });
   });
 
   it('says so when there is no such errand', async () => {

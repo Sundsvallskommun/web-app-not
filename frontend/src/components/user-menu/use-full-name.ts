@@ -1,4 +1,4 @@
-import { useUserStore } from '@services/user-service/user-service';
+import { useUserStore } from '@stores/index';
 import { useShallow } from 'zustand/react/shallow';
 
 export const useFullName = (): string => {
