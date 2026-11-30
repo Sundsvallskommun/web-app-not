@@ -14,7 +14,7 @@ interface DefaultLayoutProps {
 
 const appName = process.env.NEXT_PUBLIC_APP_NAME ?? 'NOT';
 
-export default function DefaultLayout({ children }: DefaultLayoutProps) {
+export default function DefaultLayout({ children }: Readonly<DefaultLayoutProps>) {
   const { t } = useTranslation();
 
   const headerTitle = t('layout:header.title');
@@ -27,7 +27,7 @@ export default function DefaultLayout({ children }: DefaultLayoutProps) {
 
   return (
     <div className="DefaultLayout full-page-layout bg-background-200">
-      <NextLink href="#content" onClick={setFocusToMain} accessKey="s" className="next-link-a">
+      <NextLink href="#content" onClick={setFocusToMain} className="next-link-a">
         {t('layout:header.goto_content')}
       </NextLink>
 

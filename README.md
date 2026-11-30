@@ -5,6 +5,12 @@
 Dessa APIer används i projektet, applikationsanvändaren i WSO2 måste prenumerera på dessa.
 Systemet utgår ifrån [api-config.ts](./backend/src/config/api-config.ts)/backend/api-config.ts där dessa står specificerade.
 
+| API               | Version |
+| ----------------- | ------: |
+| Citizen           |     3.0 |
+| SimulatorServer   |     2.0 |
+| SupportManagement |    18.5 |
+
 ## Utveckling
 
 ### Krav

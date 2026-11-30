@@ -1,6 +1,7 @@
+import { existsSync, mkdirSync } from 'node:fs';
+import { join } from 'node:path';
+
 import { LOG_DIR } from '@config';
-import { existsSync, mkdirSync } from 'fs';
-import { join } from 'path';
 import winston from 'winston';
 import winstonDaily from 'winston-daily-rotate-file';
 

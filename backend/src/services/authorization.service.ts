@@ -6,8 +6,8 @@ export function authorizeGroups(groups: string) {
   logger.debug(`authorizing groups ${groups}`);
   logger.debug(`against ${AUTHORIZED_GROUPS}`);
   const authorizedGroupsList = AUTHORIZED_GROUPS.split(',');
-  const groupsList = groups.split(',').map((group: string) => group.toLowerCase());
-  return authorizedGroupsList.some(authorizedGroup => groupsList.includes(authorizedGroup.toLowerCase()));
+  const userGroups = new Set(groups.split(',').map((group: string) => group.toLowerCase()));
+  return authorizedGroupsList.some(authorizedGroup => userGroups.has(authorizedGroup.toLowerCase()));
 }
 
 export const defaultPermissions: () => Permissions = () => ({

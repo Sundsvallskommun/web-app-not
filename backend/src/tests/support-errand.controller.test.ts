@@ -11,7 +11,9 @@ import { HttpException } from '@/exceptions/HttpException';
 
 import {
   mockAdUsername,
+  mockCitizenPartyId,
   mockMunicipalityId,
+  mockPersonNumber,
   mockPropertyDesignation,
   mockSupportErrandId,
   mockSupportErrandNumber,
@@ -81,6 +83,24 @@ describe('SupportErrandController', () => {
       expect(response.status).toBe(200);
       expect(await response.json()).toEqual({ data: errand, message: 'success' });
       expect(upstream.get).toHaveBeenCalledWith({ url: `${ERRANDS_URL}/${ERRAND_ID}`, sentBy: sentByHandler });
+    });
+
+    it("adds the person stakeholders' personal numbers from Citizen", async () => {
+      const stakeholder = { externalId: mockCitizenPartyId, externalIdType: 'PRIVATE', role: 'PRIMARY' };
+      upstream.get.mockImplementation(({ url }: { url: string }) =>
+        Promise.resolve({
+          data: url.startsWith('citizen/') ? mockPersonNumber : { ...errand, stakeholders: [stakeholder] },
+          message: 'success',
+        }),
+      );
+
+      const response = await call('GET', `/${ERRAND_ID}`);
+
+      expect(await response.json()).toMatchObject({ data: { stakeholders: [{ ...stakeholder, personNumber: mockPersonNumber }] } });
+      expect(upstream.get).toHaveBeenCalledWith({
+        url: `citizen/3.0/${mockMunicipalityId}/${mockCitizenPartyId}/personnumber`,
+        sentBy: sentByHandler,
+      });
     });
 
     it('answers 400 without calling upstream when the id is not a UUID', async () => {
