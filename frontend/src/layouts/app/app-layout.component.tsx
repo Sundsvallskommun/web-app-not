@@ -2,8 +2,10 @@
 
 import 'dayjs/locale/sv';
 
-import { useUserStore } from '@services/user-service/user-service';
+import { getSupportMetadata } from '@services/supportmanagement/support-metadata-service';
+import { getMe } from '@services/user-service/user-service';
 import { GuiProvider } from '@sk-web-gui/react';
+import { useMetadataStore, useUserStore } from '@stores/index';
 import { useLocalStorage } from '@utils/use-localstorage.hook';
 import dayjs from 'dayjs';
 import updateLocale from 'dayjs/plugin/updateLocale';
@@ -38,13 +40,23 @@ interface ClientApplicationProps {
 
 const AppLayout = ({ children }: ClientApplicationProps) => {
   const colorScheme = useLocalStorage(useShallow((state) => state.colorScheme));
-  const getMe = useUserStore((state) => state.getMe);
+  const setUser = useUserStore((state) => state.setUser);
+  const setSupportMetadata = useMetadataStore((state) => state.setSupportMetadata);
 
   useEffect(() => {
-    getMe().catch((error: unknown) => {
-      console.error('Failed to load current user.', error);
-    });
-  }, [getMe]);
+    getMe()
+      .then(async (res) => {
+        if (!res.data) return;
+        setUser(res.data);
+        // The metadata endpoint is limited to handlers, and kept in localStorage between reloads.
+        if (res.data.permissions.canEditSupportManagement && useMetadataStore.getState().isStale()) {
+          setSupportMetadata(await getSupportMetadata());
+        }
+      })
+      .catch((error: unknown) => {
+        console.error('Failed to load the current user or the SupportManagement metadata.', error);
+      });
+  }, [setUser, setSupportMetadata]);
 
   return (
     <GuiProvider colorScheme={colorScheme}>

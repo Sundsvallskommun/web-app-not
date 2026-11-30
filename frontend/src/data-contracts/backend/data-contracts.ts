@@ -442,6 +442,137 @@ export interface SupportErrandPageApiResponse {
   message: string;
 }
 
+export interface SupportMetadataCategoryType {
+  name: string;
+  displayName?: string;
+  escalationEmail?: string;
+  deprecated?: boolean;
+  created?: string;
+  modified?: string;
+}
+
+export interface SupportMetadataCategory {
+  id?: string;
+  name?: string;
+  displayName?: string;
+  sortOrder?: number | null;
+  deprecated?: boolean;
+  types?: SupportMetadataCategoryType[];
+  created?: string;
+  modified?: string;
+}
+
+export interface SupportMetadataContactReason {
+  id?: string;
+  reason: string;
+  displayName?: string | null;
+  sortOrder?: number | null;
+  deprecated?: boolean;
+  created?: string;
+  modified?: string;
+}
+
+export interface SupportMetadataLabel {
+  id?: string;
+  version?: number;
+  classification: string;
+  classificationDisplayName?: string;
+  displayName?: string;
+  resourcePath?: string;
+  resourceName: string;
+  deprecated?: boolean;
+  labels?: SupportMetadataLabel[];
+  attributes?: SupportLabelAttribute[];
+}
+
+export interface SupportMetadataLabels {
+  labelStructure?: SupportMetadataLabel[];
+}
+
+export interface SupportMetadataOption {
+  id?: string;
+  name: string;
+  displayName?: string | null;
+  sortOrder?: number | null;
+  deprecated?: boolean;
+  created?: string;
+  modified?: string;
+}
+
+export interface SupportMetadataStatus {
+  externalDisplayName?: string | null;
+  id?: string;
+  name: string;
+  displayName?: string | null;
+  sortOrder?: number | null;
+  deprecated?: boolean;
+  created?: string;
+  modified?: string;
+}
+
+export interface SupportMetadataStatementOutcome {
+  responded?: boolean;
+  id?: string;
+  name: string;
+  displayName?: string | null;
+  sortOrder?: number | null;
+  deprecated?: boolean;
+  created?: string;
+  modified?: string;
+}
+
+export interface SupportMetadataMeasureType {
+  measureGroups?: string[];
+  id?: string;
+  name: string;
+  displayName?: string | null;
+  sortOrder?: number | null;
+  deprecated?: boolean;
+  created?: string;
+  modified?: string;
+}
+
+export interface SupportMetadataPhaseTransition {
+  id?: string;
+  targetPhaseId: string;
+  targetPhaseName?: string;
+  targetPhaseDisplayName?: string;
+  description?: string;
+  deprecated?: boolean;
+}
+
+export interface SupportMetadataPhase {
+  id?: string;
+  name: string;
+  displayName?: string;
+  description?: string;
+  phaseOrder?: number;
+  allowedStatuses?: string[];
+  transitions?: SupportMetadataPhaseTransition[];
+  deprecated?: boolean;
+  created?: string;
+  modified?: string;
+}
+
+export interface SupportMetadata {
+  categories?: SupportMetadataCategory[];
+  externalIdTypes?: SupportMetadataOption[];
+  labels?: SupportMetadataLabels;
+  statuses?: SupportMetadataStatus[];
+  roles?: SupportMetadataOption[];
+  attachmentPurposes?: SupportMetadataOption[];
+  measureTypes?: SupportMetadataMeasureType[];
+  decisionOutcomes?: SupportMetadataOption[];
+  statementOutcomes?: SupportMetadataStatementOutcome[];
+  contactReasons?: SupportMetadataContactReason[];
+  phases?: SupportMetadataPhase[];
+}
+
+export interface SupportMetadataApiResponse {
+  data: SupportMetadata;
+  message: string;
+}
+
 export interface Permissions {
   canEditSupportManagement: boolean;
 }

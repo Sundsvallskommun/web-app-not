@@ -1,26 +1,30 @@
 'use client';
 
-import { SupportErrand } from '@data-contracts/backend/data-contracts';
 import { getSupportErrand } from '@services/supportmanagement/support-errand-service';
 import { Alert, Disclosure, Spinner } from '@sk-web-gui/react';
+import { useErrandStore } from '@stores/index';
 import axios from 'axios';
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
-type ErrandState =
-  { status: 'loading' } | { status: 'loaded'; errand: SupportErrand } | { status: 'failed'; httpStatus?: number };
+type LoadState = { status: 'loading' } | { status: 'loaded' } | { status: 'failed'; httpStatus?: number };
 
 /** A deliberately plain view of a SupportManagement errand, to prove the frontend → backend → SupportManagement chain. */
 const SupportErrandPreview = ({ identifier }: { identifier: string }) => {
   const { t } = useTranslation();
-  const [state, setState] = useState<ErrandState>({ status: 'loading' });
+  const [state, setState] = useState<LoadState>({ status: 'loading' });
+  const errand = useErrandStore((store) => store.errand);
+  const setErrand = useErrandStore((store) => store.setErrand);
 
   useEffect(() => {
     let cancelled = false;
     setState({ status: 'loading' });
+    setErrand(undefined);
     getSupportErrand(identifier)
-      .then((errand) => {
-        if (!cancelled) setState({ status: 'loaded', errand });
+      .then((loadedErrand) => {
+        if (cancelled) return;
+        setErrand(loadedErrand);
+        setState({ status: 'loaded' });
       })
       .catch((error: unknown) => {
         if (!cancelled)
@@ -29,7 +33,7 @@ const SupportErrandPreview = ({ identifier }: { identifier: string }) => {
     return () => {
       cancelled = true;
     };
-  }, [identifier]);
+  }, [identifier, setErrand]);
 
   if (state.status === 'loading') {
     return <Spinner size={8} aria-label={t('supporterrand:loading')} />;
@@ -49,7 +53,8 @@ const SupportErrandPreview = ({ identifier }: { identifier: string }) => {
     );
   }
 
-  const { errand } = state;
+  if (!errand) return null;
+
   const fields: [string, string | undefined][] = [
     [t('supporterrand:field.errandNumber'), errand.errandNumber],
     [t('supporterrand:field.title'), errand.title],
