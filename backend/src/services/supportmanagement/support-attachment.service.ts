@@ -24,7 +24,7 @@ const attachmentIdFromLocation = (location: string | undefined): string | undefi
   if (!location) {
     return undefined;
   }
-  const lastSegment = new URL(location, 'http://unused').pathname.split('/').filter(Boolean).pop();
+  const lastSegment = new URL(location, 'http://unused').pathname.split('/').findLast(Boolean);
   return lastSegment ? decodeURIComponent(lastSegment) : undefined;
 };
 
