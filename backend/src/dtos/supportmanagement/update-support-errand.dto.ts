@@ -1,5 +1,6 @@
 import { Type } from 'class-transformer';
 import { IsArray, IsBoolean, IsEnum, IsOptional, IsString, MaxLength, ValidateNested } from 'class-validator';
+import { JSONSchema } from 'class-validator-jsonschema';
 
 import { Errand, Priority } from '@/data-contracts/supportmanagement/data-contracts';
 import { SupportClassification } from '@/responses/supportmanagement/support-classification.response';
@@ -102,6 +103,9 @@ export class UpdateSupportErrandDto implements Pick<Errand, WritableErrandField>
   @ValidateNested({ each: true })
   @Type(() => SupportParameterInput)
   @IsOptional()
+  @JSONSchema({
+    description: "Replaces the errand's parameters, except its facilities: those are saved through /facilities and may not be sent here",
+  })
   parameters?: SupportParameterInput[];
   @IsArray()
   @ValidateNested({ each: true })

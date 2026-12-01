@@ -61,6 +61,10 @@ export const mockCareOf = 'c/o Testsson';
 // Property designations, they are not real properties
 export const mockPropertyDesignation = 'SUNDSVALL BÖLE 1:1';
 export const mockSecondaryPropertyDesignation = 'SUNDSVALL HAGA 2:3';
+export const mockDistrictName = 'Haga';
+// A point in central Sundsvall (WGS84), as a click on the map gives it; it is no one's address
+export const mockLatitude = 62.3908;
+export const mockLongitude = 17.3069;
 
 // SupportManagement identifiers. SupportManagement errand and label ids are UUIDs, and NOT
 // validates them as such, so these are syntactically valid but arbitrary.
