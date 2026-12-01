@@ -22,3 +22,6 @@ export const NEW_SUPPORT_ERRAND_DEFAULTS = {
  * flows.
  */
 export const ATTACHMENT_STALL_TIMEOUT_MS = 30_000;
+
+/** Statuses of an errand that is closed: its notes can no longer be written, changed or removed. */
+export const CLOSED_ERRAND_STATUSES: ReadonlySet<string> = new Set(['SOLVED']);
