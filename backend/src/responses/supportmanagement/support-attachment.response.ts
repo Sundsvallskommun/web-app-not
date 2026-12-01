@@ -1,7 +1,8 @@
 import { Type } from 'class-transformer';
-import { IsEnum, IsNumber, IsOptional, IsString, ValidateNested } from 'class-validator';
+import { IsArray, IsEnum, IsNumber, IsOptional, IsString, ValidateNested } from 'class-validator';
 
 import { ErrandAttachment, ErrandAttachmentChannelEnum, ErrandAttachmentPurpose } from '@/data-contracts/supportmanagement/data-contracts';
+import { ApiResponse } from '@/interfaces/api-service.interface';
 
 export class SupportAttachmentPurpose implements ErrandAttachmentPurpose {
   @IsString()
@@ -50,4 +51,34 @@ export class SupportErrandAttachment implements ErrandAttachment {
   @Type(() => SupportAttachmentPurpose)
   @IsOptional()
   purpose?: SupportAttachmentPurpose;
+}
+
+export class SupportAttachmentApiResponse implements ApiResponse<SupportErrandAttachment> {
+  @ValidateNested()
+  @Type(() => SupportErrandAttachment)
+  data!: SupportErrandAttachment;
+  @IsString()
+  message!: string;
+}
+
+export class SupportAttachmentListApiResponse implements ApiResponse<SupportErrandAttachment[]> {
+  @IsArray()
+  @ValidateNested({ each: true })
+  @Type(() => SupportErrandAttachment)
+  data!: SupportErrandAttachment[];
+  @IsString()
+  message!: string;
+}
+
+export class SupportAttachmentCreated {
+  @IsString()
+  id!: string;
+}
+
+export class SupportAttachmentCreatedApiResponse implements ApiResponse<SupportAttachmentCreated> {
+  @ValidateNested()
+  @Type(() => SupportAttachmentCreated)
+  data!: SupportAttachmentCreated;
+  @IsString()
+  message!: string;
 }

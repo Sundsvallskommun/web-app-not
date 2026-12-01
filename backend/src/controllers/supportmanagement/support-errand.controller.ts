@@ -1,4 +1,3 @@
-import { isUUID } from 'class-validator';
 import { Body, Controller, Get, HttpCode, Param, Patch, Post, QueryParams, Req, UseBefore } from 'routing-controllers';
 import { OpenAPI, ResponseSchema } from 'routing-controllers-openapi';
 
@@ -20,18 +19,13 @@ import ApiService from '@/services/api.service';
 import { buildErrandFilter } from '@/services/supportmanagement/errand-filter.service';
 import { createSupportErrand } from '@/services/supportmanagement/new-errand.service';
 import { withStakeholderPersonNumbers } from '@/services/supportmanagement/stakeholder-person-numbers';
+import { assertUuid } from '@/utils/assert-uuid';
 import { STRICT_VALIDATION } from '@/utils/strict-validation';
 
 /** E.g. NOT-26115412. */
 const ERRAND_NUMBER = /^[A-Z]+-\d+$/;
 
 const DEFAULT_PAGE_SIZE = 10;
-
-const assertErrandId = (errandId: string): void => {
-  if (!isUUID(errandId)) {
-    throw new HttpException(400, 'errandId must be a UUID');
-  }
-};
 
 @Controller('/supportmanagement/errands')
 @UseBefore(authMiddleware, hasPermissions(['canEditSupportManagement']))
@@ -79,7 +73,7 @@ export class SupportErrandController {
   @OpenAPI({ summary: 'Return an errand by id' })
   @ResponseSchema(EnrichedSupportErrandApiResponse)
   async getErrand(@Req() req: RequestWithUser, @Param('errandId') errandId: string): Promise<EnrichedSupportErrandApiResponse> {
-    assertErrandId(errandId);
+    assertUuid(errandId, 'errandId');
     const res = await this.apiService.get<SupportErrand>({ url: supportErrandsPath(errandId), sentBy: req.user });
     return { data: await withStakeholderPersonNumbers(this.apiService, res.data, req.user), message: 'success' };
   }
@@ -104,7 +98,7 @@ export class SupportErrandController {
     @Param('errandId') errandId: string,
     @Body(STRICT_VALIDATION) changes: UpdateSupportErrandDto,
   ): Promise<SupportErrandApiResponse> {
-    assertErrandId(errandId);
+    assertUuid(errandId, 'errandId');
     const res = await this.apiService.patch<SupportErrand>({ url: supportErrandsPath(errandId), data: changes, sentBy: req.user });
     return { data: res.data, message: 'success' };
   }

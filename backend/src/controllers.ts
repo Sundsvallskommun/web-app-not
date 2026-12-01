@@ -2,6 +2,7 @@ import { CitizenController } from './controllers/citizen/citizen.controller';
 import { HealthController } from './controllers/health.controller';
 import { IndexController } from './controllers/index.controller';
 import { LegalEntityController } from './controllers/legalentity/legal-entity.controller';
+import { SupportAttachmentController } from './controllers/supportmanagement/support-attachment.controller';
 import { SupportErrandController } from './controllers/supportmanagement/support-errand.controller';
 import { SupportMetadataController } from './controllers/supportmanagement/support-metadata.controller';
 import { UserController } from './controllers/user.controller';
@@ -14,4 +15,5 @@ export const CONTROLLERS = [
   SupportMetadataController,
   CitizenController,
   LegalEntityController,
+  SupportAttachmentController,
 ];

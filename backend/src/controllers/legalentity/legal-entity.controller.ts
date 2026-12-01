@@ -1,4 +1,3 @@
-import { isUUID } from 'class-validator';
 import { Body, Controller, Get, HttpCode, Param, Post, Req, UseBefore } from 'routing-controllers';
 import { OpenAPI, ResponseSchema } from 'routing-controllers-openapi';
 
@@ -17,14 +16,9 @@ import { getPersonNumber } from '@/services/citizen/citizen.service';
 import { getLegalEntity, getOrganizationEngagements, getPersonEngagements } from '@/services/legalentity/legal-entity.service';
 import { toLegalEntityPersonEngagement, toLegalEntityProfile } from '@/services/legalentity/legal-entity-mappers';
 import { getPartyIdByOrganizationNumber } from '@/services/party/party.service';
+import { assertUuid } from '@/utils/assert-uuid';
 import { STRICT_VALIDATION } from '@/utils/strict-validation';
 import { isUpstreamStatus } from '@/utils/upstream-status';
-
-const assertPartyId = (partyId: string): void => {
-  if (!isUUID(partyId)) {
-    throw new HttpException(400, 'partyId must be a UUID');
-  }
-};
 
 @Controller('/legalentity')
 @UseBefore(authMiddleware, hasPermissions(['canEditSupportManagement']))
@@ -52,7 +46,7 @@ export class LegalEntityController {
   @OpenAPI({ summary: 'The companies the person with this party id is engaged in' })
   @ResponseSchema(LegalEntityPersonEngagementsApiResponse)
   async personEngagements(@Req() req: RequestWithUser, @Param('partyId') partyId: string): Promise<LegalEntityPersonEngagementsApiResponse> {
-    assertPartyId(partyId);
+    assertUuid(partyId, 'partyId');
 
     // The personal number is resolved here and never leaves the BFF. A party id Citizen does not know, such as a
     // company's, has no engagements as a person.
@@ -74,7 +68,7 @@ export class LegalEntityController {
   @OpenAPI({ summary: 'The company with this party id' })
   @ResponseSchema(LegalEntityProfileApiResponse)
   async profile(@Req() req: RequestWithUser, @Param('partyId') partyId: string): Promise<LegalEntityProfileApiResponse> {
-    assertPartyId(partyId);
+    assertUuid(partyId, 'partyId');
 
     const legalEntity = await getLegalEntity(this.apiService, partyId, req.user);
     return { data: toLegalEntityProfile(partyId, legalEntity), message: 'success' };
@@ -84,7 +78,7 @@ export class LegalEntityController {
   @OpenAPI({ summary: 'The people engaged in the company with this party id' })
   @ResponseSchema(LegalEntityEngagementsApiResponse)
   async engagements(@Req() req: RequestWithUser, @Param('partyId') partyId: string): Promise<LegalEntityEngagementsApiResponse> {
-    assertPartyId(partyId);
+    assertUuid(partyId, 'partyId');
 
     return { data: await getOrganizationEngagements(this.apiService, partyId, req.user), message: 'success' };
   }
