@@ -208,7 +208,8 @@ class App {
     // deployment; deployments behind a gateway may also rate-limit at the edge.
     this.app.use(rateLimit({ windowMs: 15 * 60 * 1000, limit: 1000, standardHeaders: true, legacyHeaders: false }));
     this.app.use(hpp());
-    this.app.use(helmet());
+    const servedOverHttps = this.env === 'production' && ENVIRONMENT !== 'LOCAL';
+    this.app.use(helmet({ contentSecurityPolicy: { directives: { upgradeInsecureRequests: servedOverHttps ? [] : null } } }));
     this.app.use(compression());
     this.app.use(express.json());
     this.app.use(express.urlencoded({ extended: true }));
@@ -223,7 +224,7 @@ class App {
         cookie: {
           httpOnly: true,
           // Off for local http development, where the browser would otherwise drop the cookie.
-          secure: this.env === 'production' && ENVIRONMENT !== 'LOCAL',
+          secure: servedOverHttps,
           // 'lax' still sends the cookie on the top-level redirect back from the IdP, which is
           // why login/logout must be full page loads rather than client-side navigations.
           sameSite: 'lax',
