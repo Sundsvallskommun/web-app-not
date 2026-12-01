@@ -1,6 +1,23 @@
 {
   "loading": "Hämtar ärendet",
   "new_errand": "Nytt ärende",
+  "placeholder": "Under uppbyggnad",
+  "banner": {
+    "closed": "Ärendet är avslutat."
+  },
+  "details": {
+    "title": "Uppgifter"
+  },
+  "activity": {
+    "title": "Aktivitet"
+  },
+  "sidebar": {
+    "label": "Om ärendet, relaterade ärenden, att göra och bilagor",
+    "about": "Om ärendet",
+    "related": "Relaterade ärenden",
+    "todos": "Att göra",
+    "attachments": "Bilagor"
+  },
   "field": {
     "errandNumber": "Ärendenummer"
   },

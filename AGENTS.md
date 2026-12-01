@@ -38,6 +38,10 @@ upstream API changes, regenerate — do not patch generated files.
 - **Small, single-purpose files.** Split by concern. No monoliths.
 - **Correct typing end-to-end.** Derive types from generated data-contracts; never
   hand-duplicate API shapes. **Avoid `any`** — reach for `unknown` + narrowing.
+- **One home for backend logic.** Keep controllers thin: a rule several controllers
+  need lives in a backend service or config module they all import, never re-implemented
+  in each controller. This is about the backend; the frontend may mirror a small backend
+  constant (e.g. closed errand statuses) when it names the original to keep in step with.
 - **Reuse components and utilities** before writing new ones. Prefer composition.
 - **Build UI from `@sk-web-gui/react`** components instead of hand-rolling markup.
 - **Descriptive names** — no single-letter variables or functions.

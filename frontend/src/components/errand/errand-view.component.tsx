@@ -3,6 +3,12 @@
 import { EnrichedSupportErrand } from '@data-contracts/backend/data-contracts';
 import { useTranslation } from 'react-i18next';
 
+import ErrandCard from './errand-card.component';
+import ErrandStatusBanner from './errand-status-banner.component';
+import ErrandHeader from './header/errand-header.component';
+import Placeholder from './placeholder.component';
+import ErrandSidebar from './sidebar/errand-sidebar.component';
+
 interface ErrandViewProps {
   /** The errand to show; left out when registering a new errand (/registrera). */
   errand?: EnrichedSupportErrand;
@@ -12,13 +18,20 @@ interface ErrandViewProps {
 const ErrandView = ({ errand }: ErrandViewProps) => {
   const { t } = useTranslation();
   return (
-    <div className="flex flex-col gap-24">
-      <h1>{errand ? (errand.title ?? errand.errandNumber) : t('supporterrand:new_errand')}</h1>
-      {errand?.errandNumber ?
-        <p>
-          {t('supporterrand:field.errandNumber')}: {errand.errandNumber}
-        </p>
-      : null}
+    <div className="flex flex-col grow">
+      <ErrandHeader errand={errand} />
+      <div className="flex flex-col lg:flex-row grow">
+        <div className="bg-background-100 lg:grow min-w-0 py-56 px-40 flex flex-col gap-24">
+          <ErrandStatusBanner errand={errand} />
+          <ErrandCard title={t('supporterrand:details.title')}>
+            <Placeholder />
+          </ErrandCard>
+          <ErrandCard title={t('supporterrand:activity.title')}>
+            <Placeholder />
+          </ErrandCard>
+        </div>
+        <ErrandSidebar />
+      </div>
     </div>
   );
 };

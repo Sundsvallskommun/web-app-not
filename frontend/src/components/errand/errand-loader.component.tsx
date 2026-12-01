@@ -15,8 +15,18 @@ const ErrandLoader = ({ errandNumber }: { errandNumber: string }) => {
   const state = useLoadErrand(errandNumber, getSupportErrandByNumber);
   const errand = useErrandStore((store) => store.errand);
 
-  if (state.status === 'loading') return <Spinner size={8} aria-label={t('supporterrand:loading')} />;
-  if (state.status === 'failed') return <ErrandLoadFailure identifier={errandNumber} httpStatus={state.httpStatus} />;
+  if (state.status === 'loading')
+    return (
+      <div className="p-24 flex justify-center">
+        <Spinner size={8} aria-label={t('supporterrand:loading')} />
+      </div>
+    );
+  if (state.status === 'failed')
+    return (
+      <div className="p-24">
+        <ErrandLoadFailure identifier={errandNumber} httpStatus={state.httpStatus} />
+      </div>
+    );
   if (!errand) return null;
   return <ErrandView errand={errand} />;
 };

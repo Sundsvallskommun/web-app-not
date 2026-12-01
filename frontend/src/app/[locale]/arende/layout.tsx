@@ -4,8 +4,8 @@ import { ReactNode } from 'react';
 
 export default function ArendeLayout({ children }: { children: ReactNode }) {
   return (
-    <DefaultLayout>
-      <Main>{children}</Main>
+    <DefaultLayout fullBleed>
+      <Main fullBleed>{children}</Main>
     </DefaultLayout>
   );
 }

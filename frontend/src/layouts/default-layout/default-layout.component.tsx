@@ -10,11 +10,13 @@ import { useTranslation } from 'react-i18next';
 
 interface DefaultLayoutProps {
   children: ReactNode;
+  /** Lets the content run edge to edge, without the default padding. */
+  fullBleed?: boolean;
 }
 
 const appName = process.env.NEXT_PUBLIC_APP_NAME ?? 'NOT';
 
-export default function DefaultLayout({ children }: Readonly<DefaultLayoutProps>) {
+export default function DefaultLayout({ children, fullBleed = false }: Readonly<DefaultLayoutProps>) {
   const { t } = useTranslation();
 
   const headerTitle = t('layout:header.title');
@@ -39,7 +41,7 @@ export default function DefaultLayout({ children }: Readonly<DefaultLayoutProps>
       />
 
       <div className="main-container flex-grow relative w-full flex flex-col">
-        <div className="main-content-padding">{children}</div>
+        <div className={fullBleed ? 'w-full flex flex-col grow' : 'main-content-padding'}>{children}</div>
       </div>
 
       <CookieConsent
