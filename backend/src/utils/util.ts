@@ -51,6 +51,8 @@ export const luhnCheck = (str = ''): boolean => {
 /** @public */
 export enum OrgNumberFormat {
   DASH,
+  /** Digits only, as Party and LegalEntity take it. */
+  NODASH,
 }
 
 /** @public */

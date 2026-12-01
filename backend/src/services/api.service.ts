@@ -11,6 +11,8 @@ import ApiTokenService from './api-token.service';
 interface ApiRequestConfig<D = unknown> extends AxiosRequestConfig<D> {
   /** The user the request is made on behalf of, sent as `X-Sent-By` so upstream audit trails know who acted. */
   sentBy?: Pick<User, 'username'>;
+  /** Logged instead of `url` when the url carries something that must not reach the logs, such as a personal number. */
+  logUrl?: string;
 }
 
 /**
@@ -51,7 +53,7 @@ const upstreamProblemMessage = (data: unknown): string => {
 class ApiService {
   private readonly apiTokenService = new ApiTokenService();
 
-  private async request<T>({ sentBy, ...config }: ApiRequestConfig): Promise<ApiResponse<T>> {
+  private async request<T>({ sentBy, logUrl, ...config }: ApiRequestConfig): Promise<ApiResponse<T>> {
     const token = await this.apiTokenService.getToken();
 
     const defaultHeaders: Record<string, string> = {
@@ -71,7 +73,7 @@ class ApiService {
       return { data: res.data, message: 'success', ...(location ? { location } : {}) };
     } catch (error) {
       if (!axios.isAxiosError(error) || !error.response) {
-        logger.error(`${preparedConfig.method ?? ''} ${config.url ?? ''} failed without a response`, error);
+        logger.error(`${preparedConfig.method ?? ''} ${logUrl ?? config.url ?? ''} failed without a response`, error);
         // NOTE: did you subscribe to the API called?
         throw new HttpException(500, 'Internal server error from gateway');
       }
@@ -79,7 +81,7 @@ class ApiService {
       const { status } = error.response;
       const message = status === 404 ? 'Not found' : upstreamProblemMessage(error.response.data as unknown);
       // config.url never carries the query string (that is in params), so search input is not logged.
-      logger.error(`${preparedConfig.method ?? ''} ${config.url ?? ''} failed with ${String(status)}: ${message}`);
+      logger.error(`${preparedConfig.method ?? ''} ${logUrl ?? config.url ?? ''} failed with ${String(status)}: ${message}`);
 
       if (PASSED_THROUGH_STATUSES.has(status)) {
         throw new HttpException(status, message);
