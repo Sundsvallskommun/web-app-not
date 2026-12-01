@@ -1,7 +1,8 @@
 'use client';
 
 import { apiURL } from '@utils/api-url';
-import { protectedRoutes } from '@utils/protected-routes';
+import { appURL, currentAppPath } from '@utils/app-url';
+import { isProtectedPath, protectedRoutes } from '@utils/protected-routes';
 import axios, { type AxiosRequestConfig } from 'axios';
 
 export interface ApiResponse<T = unknown> {
@@ -12,13 +13,16 @@ export interface ApiResponse<T = unknown> {
 type ApiRequestOptions = Omit<AxiosRequestConfig, 'data' | 'method' | 'url'>;
 
 const handleError = (error: unknown): never => {
-  const currentPath = globalThis.location?.pathname ?? '';
+  const currentPath = currentAppPath();
 
-  if (!protectedRoutes.includes(currentPath)) throw error;
+  if (!isProtectedPath(currentPath, protectedRoutes)) throw error;
 
   //TODO: Refactor to be more compliant with NextJS routing standards
   if (axios.isAxiosError<ApiResponse>(error) && error.response?.status === 401 && !currentPath.includes('login')) {
-    globalThis.location.href = `/login?path=${currentPath}&failMessage=${error.response.data.message}`;
+    const loginUrl = new URL(appURL('/login'));
+    loginUrl.searchParams.set('path', currentPath);
+    loginUrl.searchParams.set('failMessage', error.response.data.message);
+    globalThis.location.href = loginUrl.href;
   }
 
   throw error;
