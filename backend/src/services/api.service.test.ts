@@ -35,7 +35,7 @@ describe('ApiService', () => {
 
     const response = await new ApiService().post({ url: 'supportmanagement/18.5/errands', data: {}, sentBy: { username: mockAdUsername } });
 
-    expect(response).toEqual({ data: '', message: 'success', location: '/errands/1' });
+    expect(response).toEqual({ data: '', message: 'success', location: '/errands/1', headers: { location: '/errands/1' } });
     expect(mockedAxios).toHaveBeenCalledWith(
       expect.objectContaining({
         method: 'POST',
@@ -55,8 +55,19 @@ describe('ApiService', () => {
 
     const response = await new ApiService()[methodName]({ url: 'supportmanagement/18.5/errands/1', data: { title: 'Ny titel' } });
 
-    expect(response).toEqual({ data: { id: '1' }, message: 'success' });
+    expect(response).toEqual({ data: { id: '1' }, message: 'success', headers: {} });
     expect(mockedAxios).toHaveBeenCalledWith(expect.objectContaining({ method: httpMethod, data: { title: 'Ny titel' } }));
+  });
+
+  it('returns the response headers with lower-cased names, joining a repeated header', async () => {
+    mockedAxios.mockResolvedValue({
+      data: '',
+      headers: { 'Content-Type': 'image/png', 'content-length': 3, 'set-cookie': ['a=1', 'b=2'], empty: undefined },
+    });
+
+    const { headers } = await new ApiService().get({ url: 'x' });
+
+    expect(headers).toEqual({ 'content-type': 'image/png', 'content-length': '3', 'set-cookie': 'a=1, b=2' });
   });
 
   it('sends no X-Sent-By without a user', async () => {

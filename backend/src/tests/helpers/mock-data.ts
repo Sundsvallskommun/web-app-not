@@ -67,6 +67,8 @@ export const mockSecondaryPropertyDesignation = 'SUNDSVALL HAGA 2:3';
 export const mockSupportErrandId = 'cccccccc-dddd-4eee-8fff-000000000001';
 export const mockSupportErrandNumber = 'NOT-26000001';
 export const mockSupportLabelId = 'cccccccc-dddd-4eee-8fff-000000000002';
+export const mockSupportAttachmentId = 'cccccccc-dddd-4eee-8fff-000000000003';
+export const mockAttachmentPurposeId = 'cccccccc-dddd-4eee-8fff-000000000004';
 
 /** A logged-in handler, built from the values above. */
 export const mockUser: User = {

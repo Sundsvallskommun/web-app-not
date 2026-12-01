@@ -1,7 +1,7 @@
 import axios, { AxiosRequestConfig } from 'axios';
 
 import { HttpException } from '@/exceptions/HttpException';
-import { ApiResponse } from '@/interfaces/api-service.interface';
+import { UpstreamResponse } from '@/interfaces/api-service.interface';
 import { User } from '@/interfaces/users.interface';
 import { logger } from '@/utils/logger';
 import { apiURL } from '@/utils/util';
@@ -50,10 +50,21 @@ const upstreamProblemMessage = (data: unknown): string => {
   return data.detail ?? informativeTitle ?? FALLBACK_MESSAGE;
 };
 
+/** Axios headers as a plain record of strings; a header sent more than once is joined, as HTTP allows. */
+const toHeaderRecord = (headers: Record<string, unknown>): Record<string, string> =>
+  Object.fromEntries(
+    Object.entries(headers).flatMap(([name, value]) => {
+      if (typeof value === 'string' || typeof value === 'number') {
+        return [[name.toLowerCase(), String(value)]];
+      }
+      return Array.isArray(value) ? [[name.toLowerCase(), value.map(String).join(', ')]] : [];
+    }),
+  );
+
 class ApiService {
   private readonly apiTokenService = new ApiTokenService();
 
-  private async request<T>({ sentBy, logUrl, ...config }: ApiRequestConfig): Promise<ApiResponse<T>> {
+  private async request<T>({ sentBy, logUrl, ...config }: ApiRequestConfig): Promise<UpstreamResponse<T>> {
     const token = await this.apiTokenService.getToken();
 
     const defaultHeaders: Record<string, string> = {
@@ -69,8 +80,8 @@ class ApiService {
 
     try {
       const res = await axios<T>(preparedConfig);
-      const location = typeof res.headers.location === 'string' ? res.headers.location : undefined;
-      return { data: res.data, message: 'success', ...(location ? { location } : {}) };
+      const headers = toHeaderRecord(res.headers);
+      return { data: res.data, message: 'success', headers, ...(headers.location ? { location: headers.location } : {}) };
     } catch (error) {
       if (!axios.isAxiosError(error) || !error.response) {
         logger.error(`${preparedConfig.method ?? ''} ${logUrl ?? config.url ?? ''} failed without a response`, error);
@@ -90,23 +101,23 @@ class ApiService {
     }
   }
 
-  public async get<T>(config: ApiRequestConfig): Promise<ApiResponse<T>> {
+  public async get<T>(config: ApiRequestConfig): Promise<UpstreamResponse<T>> {
     return this.request<T>({ ...config, method: 'GET' });
   }
 
-  public async post<T>(config: ApiRequestConfig): Promise<ApiResponse<T>> {
+  public async post<T>(config: ApiRequestConfig): Promise<UpstreamResponse<T>> {
     return this.request<T>({ ...config, method: 'POST' });
   }
 
-  public async patch<T>(config: ApiRequestConfig): Promise<ApiResponse<T>> {
+  public async patch<T>(config: ApiRequestConfig): Promise<UpstreamResponse<T>> {
     return this.request<T>({ ...config, method: 'PATCH' });
   }
 
-  public async put<T>(config: ApiRequestConfig): Promise<ApiResponse<T>> {
+  public async put<T>(config: ApiRequestConfig): Promise<UpstreamResponse<T>> {
     return this.request<T>({ ...config, method: 'PUT' });
   }
 
-  public async delete<T>(config: ApiRequestConfig): Promise<ApiResponse<T>> {
+  public async delete<T>(config: ApiRequestConfig): Promise<UpstreamResponse<T>> {
     return this.request<T>({ ...config, method: 'DELETE' });
   }
 }

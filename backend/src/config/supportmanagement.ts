@@ -15,3 +15,10 @@ export const NEW_SUPPORT_ERRAND_DEFAULTS = {
   status: 'NEW',
   channel: 'PHONE',
 } as const satisfies Errand;
+
+/**
+ * SupportManagement can promise more bytes than it sends, and the download then stalls for about two minutes before
+ * it fails. Axios applies this as an idle limit once the response has started, so large files keep loading while data
+ * flows.
+ */
+export const ATTACHMENT_STALL_TIMEOUT_MS = 30_000;
