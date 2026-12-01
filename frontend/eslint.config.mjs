@@ -78,5 +78,5 @@ export default tseslint.config(
     },
   },
   // Must be last: turns off stylistic rules that conflict with Prettier.
-  eslintConfigPrettier,
+  eslintConfigPrettier
 );

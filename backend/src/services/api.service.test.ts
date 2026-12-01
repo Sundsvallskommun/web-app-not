@@ -1,7 +1,8 @@
 import axios from 'axios';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { mockAdUsername } from '@/tests/helpers/mock-data';
+import { mockAdUsername, mockPersonNumber } from '@/tests/helpers/mock-data';
+import { logger } from '@/utils/logger';
 
 import ApiService from './api.service';
 
@@ -89,5 +90,17 @@ describe('ApiService', () => {
     mockedAxios.mockRejectedValue(new Error('ECONNRESET'));
 
     await expect(new ApiService().get({ url: 'x' })).rejects.toMatchObject({ status: 500 });
+  });
+
+  it('logs logUrl instead of a url that carries a personal number', async () => {
+    mockedAxios.mockRejectedValue(upstreamError(404, {}));
+
+    await expect(
+      new ApiService().get({ url: `legalentity/engagements/person/${mockPersonNumber}`, logUrl: 'legalentity/engagements/person/***' }),
+    ).rejects.toMatchObject({
+      status: 404,
+    });
+    expect(vi.mocked(logger.error)).toHaveBeenCalledWith('GET legalentity/engagements/person/*** failed with 404: Not found');
+    expect(JSON.stringify(vi.mocked(logger.error).mock.calls)).not.toContain(mockPersonNumber);
   });
 });
