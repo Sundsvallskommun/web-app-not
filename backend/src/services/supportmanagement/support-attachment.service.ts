@@ -3,6 +3,7 @@ import { ErrandAttachment, ErrandAttachmentChannelEnum, UpdateErrandAttachmentRe
 import { HttpException } from '@/exceptions/HttpException';
 import { User } from '@/interfaces/users.interface';
 import ApiService from '@/services/api.service';
+import { idFromLocation } from '@/utils/location-id';
 import { logger } from '@/utils/logger';
 
 const attachmentPath = (errandId: string, attachmentId: string): string => supportErrandsPath(errandId, 'attachments', attachmentId);
@@ -17,15 +18,6 @@ export const setAttachmentPurpose = async (
   const data: UpdateErrandAttachmentRequest = { purpose: { id: purposeId } };
   const res = await apiService.patch<ErrandAttachment>({ url: attachmentPath(errandId, attachmentId), data, sentBy: user });
   return res.data;
-};
-
-/** SupportManagement answers 201 with the new attachment's url in Location, e.g. `.../attachments/{id}`. */
-const attachmentIdFromLocation = (location: string | undefined): string | undefined => {
-  if (!location) {
-    return undefined;
-  }
-  const lastSegment = new URL(location, 'http://unused').pathname.split('/').findLast(Boolean);
-  return lastSegment ? decodeURIComponent(lastSegment) : undefined;
 };
 
 /**
@@ -53,7 +45,7 @@ export const uploadSupportAttachment = async (
     sentBy: user,
   });
 
-  const attachmentId = attachmentIdFromLocation(res.location);
+  const attachmentId = idFromLocation(res.location);
   if (!attachmentId) {
     throw new HttpException(502, 'SupportManagement did not say where the attachment was saved');
   }

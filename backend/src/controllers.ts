@@ -5,6 +5,7 @@ import { LegalEntityController } from './controllers/legalentity/legal-entity.co
 import { SupportAttachmentController } from './controllers/supportmanagement/support-attachment.controller';
 import { SupportErrandController } from './controllers/supportmanagement/support-errand.controller';
 import { SupportMetadataController } from './controllers/supportmanagement/support-metadata.controller';
+import { SupportNoteController } from './controllers/supportmanagement/support-note.controller';
 import { UserController } from './controllers/user.controller';
 
 export const CONTROLLERS = [
@@ -16,4 +17,5 @@ export const CONTROLLERS = [
   CitizenController,
   LegalEntityController,
   SupportAttachmentController,
+  SupportNoteController,
 ];
