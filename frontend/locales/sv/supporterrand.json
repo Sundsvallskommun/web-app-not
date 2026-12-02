@@ -25,5 +25,25 @@
     "not_found": "Hittade inget ärende {{identifier}}",
     "invalid_identifier": "{{identifier}} är inte ett giltigt ärendenummer",
     "unknown": "Kunde inte hämta ärendet"
+  },
+  "header": {
+    "priority": "Prioritet:",
+    "assignee": "Handläggare:",
+    "unassigned": "Ej tilldelad",
+    "close": "Avsluta ärende",
+    "park": "Parkera ärende",
+    "saved": "Sparat {{when}}",
+    "more": "Mer",
+    "menu": {
+      "change_priority": "Ändra prioritet",
+      "change_status": "Ändra status",
+      "mark_secret": "Markera med sekretess",
+      "hand_over": "Överlämna till annan verksamhet"
+    }
+  },
+  "priority": {
+    "HIGH": "Hög",
+    "MEDIUM": "Medel",
+    "LOW": "Låg"
   }
 }
