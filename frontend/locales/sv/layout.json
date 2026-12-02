@@ -5,6 +5,24 @@
     "subtitle": "Näringsliv och tillväxt",
     "menu": "Meny"
   },
+  "side_nav": {
+    "label": "Huvudmeny",
+    "new_errand": "Nytt ärende",
+    "collapse": "Stäng sidomeny",
+    "expand": "Öppna sidomeny",
+    "my_work": "Mitt arbete",
+    "overview": "Översikt",
+    "my_errands": "Mina ärenden",
+    "customers": "Kunder",
+    "organizations": "Organisationer",
+    "private_persons": "Privatpersoner",
+    "errands": "Ärenden",
+    "all_errands": "Alla ärenden",
+    "new_errands": "Nya ärenden",
+    "ongoing_errands": "Öppna ärenden",
+    "suspended_errands": "Parkerade ärenden",
+    "closed_errands": "Avslutade ärenden"
+  },
   "cookies": {
     "title": "Kakor på {{app}}",
     "description": "Vi använder kakor, cookies, för att ge dig en förbättrad upplevelse, sammanställa statistik och för att viss nödvändig funktionalitet ska fungera på webbplatsen.",

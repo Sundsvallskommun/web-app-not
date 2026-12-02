@@ -1,6 +1,7 @@
 'use client';
 
 import HeaderLogo from '@components/header-logo/header-logo.component';
+import SideNav from '@components/side-nav/side-nav.component';
 import MobileMenu from '@components/user-menu/mobile-menu.component';
 import UserMenu from '@components/user-menu/user-menu.component';
 import { CookieConsent, Header, Link } from '@sk-web-gui/react';
@@ -12,11 +13,17 @@ interface DefaultLayoutProps {
   children: ReactNode;
   /** Lets the content run edge to edge, without the default padding. */
   fullBleed?: boolean;
+  /** Leaves out the side navigation, e.g. on the errand page. */
+  hideSideNav?: boolean;
 }
 
 const appName = process.env.NEXT_PUBLIC_APP_NAME ?? 'NOT';
 
-export default function DefaultLayout({ children, fullBleed = false }: Readonly<DefaultLayoutProps>) {
+export default function DefaultLayout({
+  children,
+  fullBleed = false,
+  hideSideNav = false,
+}: Readonly<DefaultLayoutProps>) {
   const { t } = useTranslation();
 
   const headerTitle = t('layout:header.title');
@@ -40,8 +47,11 @@ export default function DefaultLayout({ children, fullBleed = false }: Readonly<
         wrapperClasses="bg-background-200 shadow-none py-12 px-24 md:py-12 md:px-24 xl:py-12 xl:px-24 [&>.sk-header-container]:max-w-full"
       />
 
-      <div className="main-container flex-grow relative w-full flex flex-col">
-        <div className={fullBleed ? 'w-full flex flex-col grow' : 'main-content-padding'}>{children}</div>
+      <div className="flex flex-grow w-full">
+        {!hideSideNav && <SideNav />}
+        <div className="main-container flex-grow relative min-w-0 flex flex-col">
+          <div className={fullBleed ? 'w-full flex flex-col grow' : 'main-content-padding'}>{children}</div>
+        </div>
       </div>
 
       <CookieConsent
