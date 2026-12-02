@@ -4,8 +4,8 @@ export const SOLVED_STATUS = 'SOLVED';
 /** The status Parkera ärende sets. */
 export const SUSPENDED_STATUS = 'SUSPENDED';
 
-/** The status Återuppta ärende sets. */
-export const RESUMED_STATUS = 'ONGOING';
+/** The status Återuppta ärende and Återöppna ärende set. */
+export const ONGOING_STATUS = 'ONGOING';
 
 /**
  * Statuses of an errand that is closed.

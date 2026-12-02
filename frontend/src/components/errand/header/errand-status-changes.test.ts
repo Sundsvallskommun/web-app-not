@@ -1,7 +1,7 @@
 import dayjs from 'dayjs';
 import { describe, expect, it } from 'vitest';
 
-import { closing, parking, resuming, statusChange } from './errand-status-changes';
+import { closing, parking, reopening, resuming, statusChange } from './errand-status-changes';
 
 describe('errand status changes', () => {
   it('changes only the status of an errand that is not parked', () => {
@@ -13,8 +13,9 @@ describe('errand status changes', () => {
     expect(closing({ status: 'SUSPENDED' })).toEqual({ status: 'SOLVED', suspension: {} });
   });
 
-  it('closes as SOLVED and resumes as ONGOING', () => {
+  it('closes as SOLVED, and resumes and reopens as ONGOING', () => {
     expect(closing({ status: 'NEW' })).toEqual({ status: 'SOLVED' });
+    expect(reopening({ status: 'SOLVED' })).toEqual({ status: 'ONGOING' });
     expect(resuming({ status: 'SUSPENDED' })).toEqual({ status: 'ONGOING', suspension: {} });
   });
 

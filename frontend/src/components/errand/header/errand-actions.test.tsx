@@ -80,8 +80,22 @@ describe('ErrandActions', () => {
     expect(mockedUpdate).toHaveBeenCalledWith(errand.id, { status: 'ONGOING', suspension: {} });
   });
 
-  it('offers nothing on a closed errand', () => {
+  it('offers only reopening a closed errand, which makes it ongoing once the handler confirms', async () => {
+    mockedUpdate.mockResolvedValue({ ...errand, status: 'ONGOING' });
     const { container } = render(<ErrandActions errand={{ ...errand, status: 'SOLVED' }} />);
-    expect(container).toBeEmptyDOMElement();
+
+    expect(
+      within(container)
+        .getAllByRole('button')
+        .map((button) => button.textContent)
+    ).toEqual(['supporterrand:header.reopen']);
+    fireEvent.click(screen.getByRole('button', { name: 'supporterrand:header.reopen' }));
+    const dialog = screen.getByRole('dialog', { name: 'supporterrand:reopen_errand.title' });
+    fireEvent.click(within(dialog).getByRole('button', { name: 'supporterrand:reopen_errand.confirm_button' }));
+
+    await waitFor(() => {
+      expect(useErrandStore.getState().errand?.status).toBe('ONGOING');
+    });
+    expect(mockedUpdate).toHaveBeenCalledWith(errand.id, { status: 'ONGOING' });
   });
 });

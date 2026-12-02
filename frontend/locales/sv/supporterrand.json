@@ -40,7 +40,8 @@
       "mark_secret": "Markera med sekretess",
       "hand_over": "Överlämna till annan verksamhet"
     },
-    "resume": "Återuppta ärende"
+    "resume": "Återuppta ärende",
+    "reopen": "Återöppna ärende"
   },
   "priority": {
     "HIGH": "Hög",
@@ -70,5 +71,12 @@
   "resume_errand": {
     "saved": "Ärendet återupptogs",
     "failed": "Kunde inte återuppta ärendet"
+  },
+  "reopen_errand": {
+    "title": "Återöppna ärende",
+    "confirm": "Ärendet får status Pågående och uppgifterna går att ändra igen.",
+    "confirm_button": "Återöppna",
+    "saved": "Ärendet återöppnades",
+    "failed": "Kunde inte återöppna ärendet"
   }
 }
