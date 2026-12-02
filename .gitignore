@@ -10,3 +10,6 @@ next-env.d.ts
 # OS / editor cruft
 .DS_Store
 *.log
+
+
+scripts

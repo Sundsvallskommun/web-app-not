@@ -1,6 +1,10 @@
 //Subscribed APIS as lowercased
 export const APIS = [
   {
+    name: 'activedirectory',
+    version: '2.0',
+  },
+  {
     name: 'citizen',
     version: '3.0',
   },
