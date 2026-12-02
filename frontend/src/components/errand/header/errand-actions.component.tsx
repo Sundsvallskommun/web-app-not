@@ -5,7 +5,7 @@ import { RefreshCw } from 'lucide-react';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import { CLOSED_ERRAND_STATUSES, SUSPENDED_STATUS } from '../../../config/supportmanagement';
+import { isClosedErrand, SUSPENDED_STATUS } from '../../../config/supportmanagement';
 import ConfirmErrandChangeModal from './confirm-errand-change-modal.component';
 import { closing, reopening, resuming } from './errand-status-changes';
 import ParkErrandModal from './park-errand-modal.component';
@@ -22,7 +22,7 @@ const ErrandActions = ({ errand }: { errand: StoredErrand }) => {
   const closeDialog = () => {
     setOpenDialog(undefined);
   };
-  const isClosed = !!errand.status && CLOSED_ERRAND_STATUSES.has(errand.status);
+  const isClosed = isClosedErrand(errand.status);
 
   const onResume = () =>
     save(errand.id, resuming(errand), {

@@ -5,6 +5,7 @@ import { EllipsisVertical } from 'lucide-react';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
+import { isClosedErrand } from '../../../config/supportmanagement';
 import ChangeStatusModal from './change-status-modal.component';
 import { StoredErrand } from './stored-errand';
 
@@ -12,7 +13,7 @@ type MenuAction = 'change_priority' | 'change_status' | 'mark_secret' | 'hand_ov
 
 const MENU_GROUPS: MenuAction[][] = [['change_priority', 'change_status', 'mark_secret'], ['hand_over']];
 
-/** Further errand actions. Rows without a dialog yet are placeholders. */
+/** Further errand actions, disabled on a closed errand. Rows without a dialog yet are placeholders. */
 const ErrandMoreMenu = ({ errand }: { errand: StoredErrand }) => {
   const { t } = useTranslation();
   const [openAction, setOpenAction] = useState<MenuAction>();
@@ -24,7 +25,7 @@ const ErrandMoreMenu = ({ errand }: { errand: StoredErrand }) => {
   return (
     <div className="relative">
       <PopupMenu position="under" align="end">
-        <PopupMenu.Button variant="secondary" leftIcon={<EllipsisVertical />}>
+        <PopupMenu.Button variant="secondary" leftIcon={<EllipsisVertical />} disabled={isClosedErrand(errand.status)}>
           {t('supporterrand:header.more')}
         </PopupMenu.Button>
         <PopupMenu.Panel>

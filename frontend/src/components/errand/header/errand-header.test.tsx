@@ -60,6 +60,13 @@ describe('ErrandHeader', () => {
     expect(screen.getByRole('dialog', { name: 'supporterrand:change_status.title' })).toBeInTheDocument();
   });
 
+  it('offers only reopening a closed errand, with the menu of further actions disabled', () => {
+    render(<ErrandHeader errand={{ ...errand, status: 'SOLVED' }} />);
+    expect(screen.getByRole('button', { name: 'supporterrand:header.reopen' })).toBeEnabled();
+    expect(screen.getByRole('button', { name: 'supporterrand:header.more' })).toBeDisabled();
+    expect(screen.queryByRole('button', { name: 'supporterrand:header.close' })).not.toBeInTheDocument();
+  });
+
   it('shows only the heading for a new errand', () => {
     render(<ErrandHeader />);
     expect(screen.getByRole('heading', { level: 1, name: 'supporterrand:new_errand' })).toBeInTheDocument();
