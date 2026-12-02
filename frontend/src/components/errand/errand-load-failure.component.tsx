@@ -8,10 +8,13 @@ interface ErrandLoadFailureProps {
   httpStatus?: number;
 }
 
-const reasonFor = (httpStatus?: number) =>
-  httpStatus === 404 ? 'not_found'
-  : httpStatus === 400 ? 'invalid_identifier'
-  : 'unknown';
+const reasonByHttpStatus: Partial<Record<number, string>> = {
+  400: 'invalid_identifier',
+  404: 'not_found',
+};
+
+const reasonFor = (httpStatus?: number): string =>
+  (httpStatus === undefined ? undefined : reasonByHttpStatus[httpStatus]) ?? 'unknown';
 
 /** Explains why an errand could not be fetched. */
 const ErrandLoadFailure = ({ identifier, httpStatus }: ErrandLoadFailureProps) => {

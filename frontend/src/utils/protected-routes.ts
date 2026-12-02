@@ -1,8 +1,14 @@
+const withoutTrailingSlashes = (route: string): string => {
+  let end = route.length;
+  while (end > 0 && route[end - 1] === '/') end -= 1;
+  return route.slice(0, end);
+};
+
 /** Parses a comma-separated route list such as `/oversikt,/arende`. Trailing slashes are ignored. */
 export const parseProtectedRoutes = (routeList: string): string[] =>
   routeList
     .split(',')
-    .map((route) => route.trim().replace(/\/+$/, ''))
+    .map((route) => withoutTrailingSlashes(route.trim()))
     .filter((route) => route.length > 0);
 
 /**

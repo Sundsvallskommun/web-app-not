@@ -29,22 +29,14 @@ describe('currentAppPath', () => {
     globalThis.history.replaceState(null, '', '/');
   });
 
-  it('strips the basePath', () => {
+  it.each([
+    ['/NOT/arende/NOT-11122333', '/arende/NOT-11122333'],
+    ['/NOT', '/'],
+    ['/NOTHING', '/NOTHING'],
+  ])('with basePath /NOT, gives %s as %s', (pathname, expected) => {
     vi.stubEnv('NEXT_PUBLIC_BASE_PATH', '/NOT');
-    globalThis.history.replaceState(null, '', '/NOT/arende/NOT-11122333');
-    expect(currentAppPath()).toBe('/arende/NOT-11122333');
-  });
-
-  it('gives / for the basePath itself', () => {
-    vi.stubEnv('NEXT_PUBLIC_BASE_PATH', '/NOT');
-    globalThis.history.replaceState(null, '', '/NOT');
-    expect(currentAppPath()).toBe('/');
-  });
-
-  it('leaves a path that merely starts like the basePath alone', () => {
-    vi.stubEnv('NEXT_PUBLIC_BASE_PATH', '/NOT');
-    globalThis.history.replaceState(null, '', '/NOTHING');
-    expect(currentAppPath()).toBe('/NOTHING');
+    globalThis.history.replaceState(null, '', pathname);
+    expect(currentAppPath()).toBe(expected);
   });
 
   it('works without a basePath', () => {
