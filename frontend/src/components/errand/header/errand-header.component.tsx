@@ -10,6 +10,7 @@ import ErrandPriority from './errand-priority.component';
 import ErrandSavedAt from './errand-saved-at.component';
 import ErrandStatusLabel from './errand-status-label.component';
 import { errandTypeOf } from './errand-type';
+import { isStoredErrand } from './stored-errand';
 
 interface ErrandHeaderProps {
   errand?: EnrichedSupportErrand;
@@ -44,9 +45,9 @@ const ErrandHeader = ({ errand }: ErrandHeaderProps) => {
           </div>
         : null}
       </div>
-      {errand ?
+      {isStoredErrand(errand) ?
         <>
-          <ErrandActions />
+          <ErrandActions errand={errand} />
           <div className="ml-auto flex items-center gap-24">
             {savedAt ?
               <ErrandSavedAt savedAt={savedAt} />

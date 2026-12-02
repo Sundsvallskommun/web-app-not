@@ -39,7 +39,8 @@
       "change_status": "Ändra status",
       "mark_secret": "Markera med sekretess",
       "hand_over": "Överlämna till annan verksamhet"
-    }
+    },
+    "resume": "Återuppta ärende"
   },
   "priority": {
     "HIGH": "Hög",
@@ -50,6 +51,24 @@
     "title": "Ändra status",
     "label": "Status",
     "saved": "Status ändrad till {{status}}",
-    "failed": "Kunde inte ändra status"
+    "failed": "Kunde inte ändra status",
+    "choose": "Välj status",
+    "hint": "Använd knapparna Parkera ärende och Avsluta ärende för att parkera eller avsluta."
+  },
+  "close_errand": {
+    "title": "Avsluta ärende",
+    "confirm": "Vill du avsluta ärendet?",
+    "saved": "Ärendet avslutades",
+    "failed": "Kunde inte avsluta ärendet"
+  },
+  "park_errand": {
+    "title": "Parkera ärende",
+    "until": "Parkera till och med",
+    "saved": "Ärendet parkerades till och med {{until}}",
+    "failed": "Kunde inte parkera ärendet"
+  },
+  "resume_errand": {
+    "saved": "Ärendet återupptogs",
+    "failed": "Kunde inte återuppta ärendet"
   }
 }

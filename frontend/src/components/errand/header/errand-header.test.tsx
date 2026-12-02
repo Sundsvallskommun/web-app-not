@@ -6,6 +6,7 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import ErrandHeader from './errand-header.component';
 
 const errand = {
+  id: '3f0e57b2-2876-4cb8-aa71-537b5805be27',
   errandNumber: 'NOT-26120001',
   status: 'NEW',
   priority: EnrichedSupportErrandPriorityEnum.MEDIUM,

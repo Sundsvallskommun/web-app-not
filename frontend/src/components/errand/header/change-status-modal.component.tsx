@@ -1,53 +1,47 @@
 'use client';
 
-import { EnrichedSupportErrand, SupportMetadataStatus } from '@data-contracts/backend/data-contracts';
-import { updateSupportErrand } from '@services/supportmanagement/support-errand-service';
-import { Button, FormControl, FormLabel, Modal, Select, useSnackbar } from '@sk-web-gui/react';
-import { useErrandStore, useMetadataStore } from '@stores/index';
+import { SupportMetadataStatus } from '@data-contracts/backend/data-contracts';
+import { Button, FormControl, FormHelperText, FormLabel, Modal, Select } from '@sk-web-gui/react';
+import { useMetadataStore } from '@stores/index';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
+import { STATUSES_SET_BY_BUTTONS } from '../../../config/supportmanagement';
+import { statusChange } from './errand-status-changes';
+import { StoredErrand } from './stored-errand';
+import { useSaveErrand } from './use-save-errand';
+
 interface ChangeStatusModalProps {
-  errand: EnrichedSupportErrand;
+  errand: StoredErrand;
   onClose: () => void;
 }
 
 const bySortOrder = (first: SupportMetadataStatus, second: SupportMetadataStatus) =>
   (first.sortOrder ?? Number.MAX_SAFE_INTEGER) - (second.sortOrder ?? Number.MAX_SAFE_INTEGER);
 
-/** Lets the handler pick another of the namespace's statuses for the errand and saves it. */
+/** Lets the handler pick another of the namespace's statuses, except those that have their own buttons. */
 const ChangeStatusModal = ({ errand, onClose }: ChangeStatusModalProps) => {
   const { t } = useTranslation();
-  const toast = useSnackbar();
   const statuses = useMetadataStore((store) => store.supportMetadata?.statuses);
-  const setErrand = useErrandStore((store) => store.setErrand);
-  const [status, setStatus] = useState(errand.status ?? '');
-  const [saving, setSaving] = useState(false);
+  const { save, saving } = useSaveErrand();
 
-  const options = (statuses ?? []).filter((option) => !option.deprecated).sort(bySortOrder);
+  const options = (statuses ?? [])
+    .filter((option) => !option.deprecated && !STATUSES_SET_BY_BUTTONS.has(option.name))
+    .sort(bySortOrder);
+  const offersCurrent = options.some((option) => option.name === errand.status);
+  const [status, setStatus] = useState(offersCurrent ? (errand.status ?? '') : '');
   const displayNameOf = (name: string) => options.find((option) => option.name === name)?.displayName ?? name;
 
-  const save = () => {
-    if (!errand.id || status === errand.status) {
+  const onSave = async () => {
+    if (status === errand.status) {
       onClose();
       return;
     }
-    setSaving(true);
-    updateSupportErrand(errand.id, { status })
-      .then((saved) => {
-        setErrand(saved);
-        toast({
-          status: 'success',
-          message: t('supporterrand:change_status.saved', { status: displayNameOf(status) }),
-        });
-        onClose();
-      })
-      .catch(() => {
-        toast({ status: 'error', message: t('supporterrand:change_status.failed') });
-      })
-      .finally(() => {
-        setSaving(false);
-      });
+    const saved = await save(errand.id, statusChange(errand, status), {
+      success: t('supporterrand:change_status.saved', { status: displayNameOf(status) }),
+      failure: t('supporterrand:change_status.failed'),
+    });
+    if (saved) onClose();
   };
 
   return (
@@ -62,22 +56,32 @@ const ChangeStatusModal = ({ errand, onClose }: ChangeStatusModalProps) => {
               setStatus(event.target.value);
             }}
           >
+            {offersCurrent ? null : (
+              <Select.Option value="" disabled>
+                {t('supporterrand:change_status.choose')}
+              </Select.Option>
+            )}
             {options.map((option) => (
               <Select.Option key={option.name} value={option.name}>
                 {option.displayName ?? option.name}
               </Select.Option>
             ))}
           </Select>
+          <FormHelperText>{t('supporterrand:change_status.hint')}</FormHelperText>
         </FormControl>
-        <span className="text-small text-gray-700">
-          Använd knapparna Parkera ärende och Avsluta ärende för att parkera eller avsluta.
-        </span>
       </Modal.Content>
       <Modal.Footer>
         <Button variant="secondary" onClick={onClose} disabled={saving}>
           {t('common:cancel')}
         </Button>
-        <Button variant="primary" color="vattjom" onClick={save} loading={saving} loadingText={t('common:saving')}>
+        <Button
+          variant="primary"
+          color="vattjom"
+          onClick={() => void onSave()}
+          disabled={!status}
+          loading={saving}
+          loadingText={t('common:saving')}
+        >
           {t('common:save')}
         </Button>
       </Modal.Footer>
