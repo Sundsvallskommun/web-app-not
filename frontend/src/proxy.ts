@@ -1,5 +1,6 @@
 import i18nConfig from '@app/i18nConfig';
 import { isProtectedPath, parseProtectedRoutes } from '@utils/protected-routes';
+import { serverApiUrl } from '@utils/server-api-url';
 import { NextRequest, NextResponse } from 'next/server';
 import { i18nRouter } from 'next-i18n-router';
 
@@ -18,7 +19,7 @@ export async function proxy(req: NextRequest) {
     const cookieName = 'connect.sid';
     const token = req.cookies.get(cookieName)?.value ?? '';
 
-    const response = await fetch(`${envs.apiUrl}/me`, {
+    const response = await fetch(`${serverApiUrl(process.env, envs.apiUrl)}/me`, {
       cache: 'no-cache',
       headers: {
         Accept: 'application/json',
