@@ -1,6 +1,6 @@
 import { EnrichedSupportErrandPriorityEnum } from '@data-contracts/backend/data-contracts';
 import { useMetadataStore } from '@stores/index';
-import { fireEvent, render, screen, within } from '@testing-library/react';
+import { fireEvent, render, screen } from '@testing-library/react';
 import { beforeEach, describe, expect, it } from 'vitest';
 
 import ErrandHeader from './errand-header.component';
@@ -21,10 +21,9 @@ describe('ErrandHeader', () => {
 
   it('shows the type, status, priority, number and handler', () => {
     render(<ErrandHeader errand={{ ...errand, assignedUserId: 'car25chr' }} />);
-    const heading = screen.getByRole('heading', { level: 1 });
-    expect(heading).toHaveTextContent('Etableringsärende');
-    expect(within(heading).getByText('Inkommet')).toBeInTheDocument();
-    expect(within(heading).getByText('supporterrand:priority.MEDIUM')).toBeInTheDocument();
+    expect(screen.getByRole('heading', { level: 1, name: 'Etableringsärende' })).toBeInTheDocument();
+    expect(screen.getByText('Inkommet')).toBeInTheDocument();
+    expect(screen.getByText('supporterrand:priority.MEDIUM')).toBeInTheDocument();
     expect(screen.getByText('NOT-26120001')).toBeInTheDocument();
     expect(screen.getByText('car25chr')).toBeInTheDocument();
   });

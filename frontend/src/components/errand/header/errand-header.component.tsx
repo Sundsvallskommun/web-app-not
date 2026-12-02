@@ -21,17 +21,19 @@ const ErrandHeader = ({ errand }: ErrandHeaderProps) => {
   const { t } = useTranslation();
   const savedAt = errand?.modified ?? errand?.created;
   return (
-    <header className="relative z-10 bg-background-content shadow-[0_2px_6px_rgba(10,12,15,0.06)] px-24 py-16 flex flex-wrap items-center gap-x-32 gap-y-16">
+    <header className="relative bg-background-content shadow-[0_2px_6px_rgba(10,12,15,0.06)] px-24 py-16 flex flex-wrap items-center gap-x-32 gap-y-16">
       <div className="flex flex-col gap-6">
-        <h1 className="text-h4-sm md:text-h4-md mb-0 break-words flex flex-wrap items-center gap-x-14 gap-y-4">
-          <span>{errand ? errandTypeOf(errand) : t('supporterrand:new_errand')}</span>
+        <div className="flex flex-wrap items-center gap-x-14 gap-y-4">
+          <h1 className="font-sans text-h4-sm md:text-h4-md mb-0 break-words">
+            {errand ? errandTypeOf(errand) : t('supporterrand:new_errand')}
+          </h1>
           {errand?.status ?
             <ErrandStatusLabel status={errand.status} />
           : null}
           {errand?.priority ?
             <ErrandPriority priority={errand.priority} />
           : null}
-        </h1>
+        </div>
         {errand ?
           <div className="flex flex-wrap items-center gap-x-24 gap-y-4">
             {errand.errandNumber ?
