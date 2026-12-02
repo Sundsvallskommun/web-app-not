@@ -8,7 +8,7 @@ import ErrandActions from './errand-actions.component';
 vi.mock('@services/supportmanagement/support-errand-service', () => ({ updateSupportErrand: vi.fn() }));
 
 const mockedUpdate = vi.mocked(updateSupportErrand);
-const errand = { id: '3f0e57b2-2876-4cb8-aa71-537b5805be27', errandNumber: 'NOT-26120001', status: 'NEW' };
+const errand = { id: '3f0e57b2-2876-4cb8-aa71-537b5805be27', version: 3, errandNumber: 'NOT-26120001', status: 'NEW' };
 
 describe('ErrandActions', () => {
   beforeEach(() => {
@@ -33,7 +33,7 @@ describe('ErrandActions', () => {
     await waitFor(() => {
       expect(useErrandStore.getState().errand?.status).toBe('SOLVED');
     });
-    expect(mockedUpdate).toHaveBeenCalledWith(errand.id, { status: 'SOLVED' });
+    expect(mockedUpdate).toHaveBeenCalledWith(errand.id, 3, { status: 'SOLVED' });
   });
 
   it('parks until the chosen date', async () => {
@@ -50,6 +50,7 @@ describe('ErrandActions', () => {
     });
     expect(mockedUpdate).toHaveBeenCalledWith(
       errand.id,
+      3,
       expect.objectContaining({
         status: 'SUSPENDED',
         suspension: expect.objectContaining({
@@ -77,7 +78,7 @@ describe('ErrandActions', () => {
     await waitFor(() => {
       expect(useErrandStore.getState().errand?.status).toBe('ONGOING');
     });
-    expect(mockedUpdate).toHaveBeenCalledWith(errand.id, { status: 'ONGOING', suspension: {} });
+    expect(mockedUpdate).toHaveBeenCalledWith(errand.id, 3, { status: 'ONGOING', suspension: {} });
   });
 
   it('offers only reopening a closed errand, which makes it ongoing once the handler confirms', async () => {
@@ -96,6 +97,6 @@ describe('ErrandActions', () => {
     await waitFor(() => {
       expect(useErrandStore.getState().errand?.status).toBe('ONGOING');
     });
-    expect(mockedUpdate).toHaveBeenCalledWith(errand.id, { status: 'ONGOING' });
+    expect(mockedUpdate).toHaveBeenCalledWith(errand.id, 3, { status: 'ONGOING' });
   });
 });

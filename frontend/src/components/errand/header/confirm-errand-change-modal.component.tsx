@@ -32,7 +32,7 @@ const ConfirmErrandChangeModal = ({
   const { save, saving } = useSaveErrand();
 
   const onConfirm = async () => {
-    if (await save(errand.id, changes, messages)) onClose();
+    if ((await save(errand, changes, messages)) !== 'failed') onClose();
   };
 
   return (

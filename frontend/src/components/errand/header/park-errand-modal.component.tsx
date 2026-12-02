@@ -27,11 +27,11 @@ const ParkErrandModal = ({ errand, onClose }: ParkErrandModalProps) => {
   const valid = until >= earliest;
 
   const onPark = async () => {
-    const saved = await save(errand.id, parking(until), {
+    const outcome = await save(errand, parking(until), {
       success: t('supporterrand:park_errand.saved', { until }),
       failure: t('supporterrand:park_errand.failed'),
     });
-    if (saved) onClose();
+    if (outcome !== 'failed') onClose();
   };
 
   return (

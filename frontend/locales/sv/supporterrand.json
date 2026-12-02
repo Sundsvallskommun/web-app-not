@@ -78,5 +78,12 @@
     "confirm_button": "Återöppna",
     "saved": "Ärendet återöppnades",
     "failed": "Kunde inte återöppna ärendet"
+  },
+  "stale": {
+    "title": "Ärendet har ändrats",
+    "explanation": "Någon annan har ändrat ärendet sedan du öppnade det, så din ändring sparades inte. Ladda om ärendet för att se ändringarna och gör sedan om din ändring.",
+    "reload": "Ladda om ärendet",
+    "reloading": "Laddar om",
+    "failed": "Kunde inte ladda om ärendet"
   }
 }

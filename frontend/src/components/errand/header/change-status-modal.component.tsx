@@ -37,11 +37,11 @@ const ChangeStatusModal = ({ errand, onClose }: ChangeStatusModalProps) => {
       onClose();
       return;
     }
-    const saved = await save(errand.id, statusChange(errand, status), {
+    const outcome = await save(errand, statusChange(errand, status), {
       success: t('supporterrand:change_status.saved', { status: displayNameOf(status) }),
       failure: t('supporterrand:change_status.failed'),
     });
-    if (saved) onClose();
+    if (outcome !== 'failed') onClose();
   };
 
   return (
