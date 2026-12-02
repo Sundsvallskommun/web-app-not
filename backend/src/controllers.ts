@@ -1,3 +1,4 @@
+import { ActiveDirectoryController } from './controllers/activedirectory/active-directory.controller';
 import { CitizenController } from './controllers/citizen/citizen.controller';
 import { HealthController } from './controllers/health.controller';
 import { IndexController } from './controllers/index.controller';
@@ -20,4 +21,5 @@ export const CONTROLLERS = [
   SupportAttachmentController,
   SupportNoteController,
   SupportFacilityController,
+  ActiveDirectoryController,
 ];

@@ -94,4 +94,5 @@ export const mockUser: User = {
 export const mockMunicipalityId = '2281';
 export const mockSupportNamespace = 'TEST_NAMESPACE';
 export const MOCK_ADMIN_GROUP = 'not_admins';
+export const MOCK_AD_DOMAIN = 'personal';
 export const MOCK_AUTHORIZED_GROUPS = 'not_users,not_admins';
