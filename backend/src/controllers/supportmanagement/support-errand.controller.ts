@@ -19,6 +19,7 @@ import ApiService from '@/services/api.service';
 import { buildErrandFilter } from '@/services/supportmanagement/errand-filter.service';
 import { createSupportErrand } from '@/services/supportmanagement/new-errand.service';
 import { withStakeholderPersonNumbers } from '@/services/supportmanagement/stakeholder-person-numbers';
+import { withSavedFacilityParameters } from '@/services/supportmanagement/support-facility.service';
 import { assertUuid } from '@/utils/assert-uuid';
 import { STRICT_VALIDATION } from '@/utils/strict-validation';
 
@@ -99,6 +100,9 @@ export class SupportErrandController {
     @Body(STRICT_VALIDATION) changes: UpdateSupportErrandDto,
   ): Promise<SupportErrandApiResponse> {
     assertUuid(errandId, 'errandId');
+    if (changes.parameters) {
+      changes.parameters = await withSavedFacilityParameters(this.apiService, errandId, changes.parameters, req.user);
+    }
     const res = await this.apiService.patch<SupportErrand>({ url: supportErrandsPath(errandId), data: changes, sentBy: req.user });
     return { data: res.data, message: 'success' };
   }

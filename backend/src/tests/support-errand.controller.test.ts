@@ -285,7 +285,11 @@ describe('SupportErrandController', () => {
 
     it.each([
       ['a server-managed field', { version: 3 }],
-      ['a parameter version', { parameters: [{ key: 'propertyDesignation', values: [mockPropertyDesignation], version: 2 }] }],
+      ['a parameter version', { parameters: [{ key: 'contactReason', values: ['Fråga'], version: 2 }] }],
+      [
+        'a facility parameter, which is saved through /facilities',
+        { parameters: [{ key: 'propertyDesignation', values: [mockPropertyDesignation] }] },
+      ],
       ['an unknown priority', { priority: 'URGENT' }],
     ])('answers 400 to %s, naming the problem', async (_label, body) => {
       const response = await call('PATCH', `/${ERRAND_ID}`, { body });
@@ -293,6 +297,26 @@ describe('SupportErrandController', () => {
       expect(response.status).toBe(400);
       expect(((await response.json()) as { message: string }).message).not.toMatch(/check 'errors'/);
       expect(upstream.patch).not.toHaveBeenCalled();
+    });
+
+    it('keeps the saved facilities when the update replaces the parameters', async () => {
+      const facility = { key: 'propertyDesignation', displayName: 'Fastighetsbeteckning', group: 'facility', values: [mockPropertyDesignation] };
+      upstream.get.mockResolvedValue({
+        data: [
+          { key: 'contactReason', values: ['Fråga'], version: 1 },
+          { ...facility, version: 3 },
+        ],
+        message: 'success',
+      });
+      upstream.patch.mockResolvedValue({ data: errand, message: 'success' });
+
+      const response = await call('PATCH', `/${ERRAND_ID}`, { body: { parameters: [{ key: 'contactReason', values: ['Klagomål'] }] } });
+
+      expect(response.status).toBe(200);
+      expect(upstream.get).toHaveBeenCalledWith(expect.objectContaining({ url: `${ERRANDS_URL}/${ERRAND_ID}/parameters` }));
+      expect(upstream.patch).toHaveBeenCalledWith(
+        expect.objectContaining({ data: { parameters: [{ key: 'contactReason', values: ['Klagomål'] }, facility] } }),
+      );
     });
 
     it('passes on an upstream conflict with its message', async () => {
