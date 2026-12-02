@@ -11,11 +11,19 @@ import { useTranslation } from 'react-i18next';
 
 interface DefaultLayoutProps {
   children: ReactNode;
+  /** Lets the content run edge to edge, without the default padding. */
+  fullBleed?: boolean;
+  /** Leaves out the side navigation, e.g. on the errand page. */
+  hideSideNav?: boolean;
 }
 
 const appName = process.env.NEXT_PUBLIC_APP_NAME ?? 'NOT';
 
-export default function DefaultLayout({ children }: Readonly<DefaultLayoutProps>) {
+export default function DefaultLayout({
+  children,
+  fullBleed = false,
+  hideSideNav = false,
+}: Readonly<DefaultLayoutProps>) {
   const { t } = useTranslation();
 
   const headerTitle = t('layout:header.title');
@@ -40,9 +48,9 @@ export default function DefaultLayout({ children }: Readonly<DefaultLayoutProps>
       />
 
       <div className="flex flex-grow w-full">
-        <SideNav />
+        {!hideSideNav && <SideNav />}
         <div className="main-container flex-grow relative min-w-0 flex flex-col">
-          <div className="main-content-padding">{children}</div>
+          <div className={fullBleed ? 'w-full flex flex-col grow' : 'main-content-padding'}>{children}</div>
         </div>
       </div>
 

@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
-import { appURL } from './app-url';
+import { appURL, currentAppPath } from './app-url';
 
 describe('appURL', () => {
   afterEach(() => {
@@ -20,5 +20,28 @@ describe('appURL', () => {
   it('works without a basePath', () => {
     vi.stubEnv('NEXT_PUBLIC_BASE_PATH', '');
     expect(appURL('/login')).toBe(`${globalThis.location.origin}/login`);
+  });
+});
+
+describe('currentAppPath', () => {
+  afterEach(() => {
+    vi.unstubAllEnvs();
+    globalThis.history.replaceState(null, '', '/');
+  });
+
+  it.each([
+    ['/NOT/arende/NOT-11122333', '/arende/NOT-11122333'],
+    ['/NOT', '/'],
+    ['/NOTHING', '/NOTHING'],
+  ])('with basePath /NOT, gives %s as %s', (pathname, expected) => {
+    vi.stubEnv('NEXT_PUBLIC_BASE_PATH', '/NOT');
+    globalThis.history.replaceState(null, '', pathname);
+    expect(currentAppPath()).toBe(expected);
+  });
+
+  it('works without a basePath', () => {
+    vi.stubEnv('NEXT_PUBLIC_BASE_PATH', '');
+    globalThis.history.replaceState(null, '', '/oversikt');
+    expect(currentAppPath()).toBe('/oversikt');
   });
 });

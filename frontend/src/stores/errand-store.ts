@@ -1,15 +1,15 @@
-import { SupportErrand } from '@data-contracts/backend/data-contracts';
+import { EnrichedSupportErrand } from '@data-contracts/backend/data-contracts';
 import { __DEV__ } from '@sk-web-gui/react';
 import { create } from 'zustand';
 import { devtools } from 'zustand/middleware';
 
 interface ErrandState {
   /** The SupportManagement errand currently open in the app. */
-  errand: SupportErrand | undefined;
+  errand: EnrichedSupportErrand | undefined;
 }
 
 interface ErrandActions {
-  setErrand: (errand: SupportErrand | undefined) => void;
+  setErrand: (errand: EnrichedSupportErrand | undefined) => void;
   reset: () => void;
 }
 

@@ -1,8 +1,11 @@
 import i18nConfig from '@app/i18nConfig';
+import { isProtectedPath, parseProtectedRoutes } from '@utils/protected-routes';
 import { NextRequest, NextResponse } from 'next/server';
 import { i18nRouter } from 'next-i18n-router';
 
 import { envs } from '../middleware-envs';
+
+const protectedRoutes = parseProtectedRoutes(envs.protectedRoutes);
 
 export async function proxy(req: NextRequest) {
   const { pathname, origin } = req.nextUrl;
@@ -11,7 +14,7 @@ export async function proxy(req: NextRequest) {
     return NextResponse.redirect(new URL(envs.adminUrl));
   }
 
-  if (envs.protectedRoutes.includes(pathname)) {
+  if (isProtectedPath(pathname, protectedRoutes)) {
     const cookieName = 'connect.sid';
     const token = req.cookies.get(cookieName)?.value ?? '';
 

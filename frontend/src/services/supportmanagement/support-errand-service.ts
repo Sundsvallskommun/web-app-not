@@ -1,18 +1,17 @@
-import { SupportErrand, SupportErrandApiResponse } from '@data-contracts/backend/data-contracts';
+import { EnrichedSupportErrand, EnrichedSupportErrandApiResponse } from '@data-contracts/backend/data-contracts';
 import { apiService } from '@services/api-service';
 
-const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-
-const getSupportErrandById = (errandId: string): Promise<SupportErrand> =>
+/**
+ * Fetches an errand by its id (a UUID).
+ * @public Not wired up yet; kept for upcoming views that only know the errand id.
+ */
+export const getSupportErrandById = (errandId: string): Promise<EnrichedSupportErrand> =>
   apiService
-    .get<SupportErrandApiResponse>(`supportmanagement/errands/${encodeURIComponent(errandId)}`)
+    .get<EnrichedSupportErrandApiResponse>(`supportmanagement/errands/${encodeURIComponent(errandId)}`)
     .then((res) => res.data.data);
 
-const getSupportErrandByNumber = (errandNumber: string): Promise<SupportErrand> =>
+/** Fetches an errand by its errand number, e.g. NOT-26115412. */
+export const getSupportErrandByNumber = (errandNumber: string): Promise<EnrichedSupportErrand> =>
   apiService
-    .get<SupportErrandApiResponse>(`supportmanagement/errands/errandnumber/${encodeURIComponent(errandNumber)}`)
+    .get<EnrichedSupportErrandApiResponse>(`supportmanagement/errands/errandnumber/${encodeURIComponent(errandNumber)}`)
     .then((res) => res.data.data);
-
-/** Fetches an errand by its id (a UUID) or by its errand number (e.g. NOT-26115412). */
-export const getSupportErrand = (identifier: string): Promise<SupportErrand> =>
-  UUID.test(identifier) ? getSupportErrandById(identifier) : getSupportErrandByNumber(identifier);

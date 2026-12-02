@@ -1,17 +1,29 @@
 {
   "loading": "Hämtar ärendet",
-  "raw_errand": "Hela ärendet (JSON)",
+  "new_errand": "Nytt ärende",
+  "placeholder": "Under uppbyggnad",
+  "banner": {
+    "closed": "Ärendet är avslutat."
+  },
+  "details": {
+    "title": "Uppgifter"
+  },
+  "activity": {
+    "title": "Aktivitet"
+  },
+  "sidebar": {
+    "label": "Om ärendet, relaterade ärenden, att göra och bilagor",
+    "about": "Om ärendet",
+    "related": "Relaterade ärenden",
+    "todos": "Att göra",
+    "attachments": "Bilagor"
+  },
   "field": {
-    "errandNumber": "Ärendenummer",
-    "title": "Rubrik",
-    "status": "Status",
-    "priority": "Prioritet",
-    "assignedUserId": "Handläggare",
-    "created": "Skapat"
+    "errandNumber": "Ärendenummer"
   },
   "error": {
     "not_found": "Hittade inget ärende {{identifier}}",
-    "invalid_identifier": "{{identifier}} är varken ett ärende-id eller ett ärendenummer",
+    "invalid_identifier": "{{identifier}} är inte ett giltigt ärendenummer",
     "unknown": "Kunde inte hämta ärendet"
   }
 }
