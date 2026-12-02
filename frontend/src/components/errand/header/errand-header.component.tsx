@@ -51,7 +51,7 @@ const ErrandHeader = ({ errand }: ErrandHeaderProps) => {
             {savedAt ?
               <ErrandSavedAt savedAt={savedAt} />
             : null}
-            <ErrandMoreMenu />
+            <ErrandMoreMenu errand={errand} />
           </div>
         </>
       : null}

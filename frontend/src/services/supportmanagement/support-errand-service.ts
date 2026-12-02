@@ -1,4 +1,8 @@
-import { EnrichedSupportErrand, EnrichedSupportErrandApiResponse } from '@data-contracts/backend/data-contracts';
+import {
+  EnrichedSupportErrand,
+  EnrichedSupportErrandApiResponse,
+  UpdateSupportErrandDto,
+} from '@data-contracts/backend/data-contracts';
 import { apiService } from '@services/api-service';
 
 /**
@@ -14,4 +18,13 @@ export const getSupportErrandById = (errandId: string): Promise<EnrichedSupportE
 export const getSupportErrandByNumber = (errandNumber: string): Promise<EnrichedSupportErrand> =>
   apiService
     .get<EnrichedSupportErrandApiResponse>(`supportmanagement/errands/errandnumber/${encodeURIComponent(errandNumber)}`)
+    .then((res) => res.data.data);
+
+/** Saves changes to an errand; send only the fields that change. Returns the errand as saved, enriched like a fetch. */
+export const updateSupportErrand = (
+  errandId: string,
+  changes: UpdateSupportErrandDto
+): Promise<EnrichedSupportErrand> =>
+  apiService
+    .patch<EnrichedSupportErrandApiResponse>(`supportmanagement/errands/${encodeURIComponent(errandId)}`, changes)
     .then((res) => res.data.data);

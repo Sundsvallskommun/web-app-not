@@ -92,18 +92,18 @@ export class SupportErrandController {
   }
 
   @Patch('/:errandId')
-  @OpenAPI({ summary: 'Update an errand; send only the fields that change' })
-  @ResponseSchema(SupportErrandApiResponse)
+  @OpenAPI({ summary: 'Update an errand; send only the fields that change. Returns the errand as saved, enriched like GET' })
+  @ResponseSchema(EnrichedSupportErrandApiResponse)
   async updateErrand(
     @Req() req: RequestWithUser,
     @Param('errandId') errandId: string,
     @Body(STRICT_VALIDATION) changes: UpdateSupportErrandDto,
-  ): Promise<SupportErrandApiResponse> {
+  ): Promise<EnrichedSupportErrandApiResponse> {
     assertUuid(errandId, 'errandId');
     if (changes.parameters) {
       changes.parameters = await withSavedFacilityParameters(this.apiService, errandId, changes.parameters, req.user);
     }
     const res = await this.apiService.patch<SupportErrand>({ url: supportErrandsPath(errandId), data: changes, sentBy: req.user });
-    return { data: res.data, message: 'success' };
+    return { data: await withStakeholderPersonNumbers(this.apiService, res.data, req.user), message: 'success' };
   }
 }

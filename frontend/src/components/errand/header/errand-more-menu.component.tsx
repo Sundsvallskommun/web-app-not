@@ -1,14 +1,25 @@
 'use client';
 
+import { EnrichedSupportErrand } from '@data-contracts/backend/data-contracts';
 import { Button, PopupMenu } from '@sk-web-gui/react';
 import { EllipsisVertical } from 'lucide-react';
+import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
-const MENU_GROUPS = [['change_priority', 'change_status', 'mark_secret'], ['hand_over']] as const;
+import ChangeStatusModal from './change-status-modal.component';
 
-/** Further errand actions. The rows are placeholders until each action is built. */
-const ErrandMoreMenu = () => {
+type MenuAction = 'change_priority' | 'change_status' | 'mark_secret' | 'hand_over';
+
+const MENU_GROUPS: MenuAction[][] = [['change_priority', 'change_status', 'mark_secret'], ['hand_over']];
+
+/** Further errand actions. Rows without a dialog yet are placeholders. */
+const ErrandMoreMenu = ({ errand }: { errand: EnrichedSupportErrand }) => {
   const { t } = useTranslation();
+  const [openAction, setOpenAction] = useState<MenuAction>();
+  const close = () => {
+    setOpenAction(undefined);
+  };
+
   // PopupMenu has no wrapper of its own; the panel is placed against the nearest positioned ancestor.
   return (
     <div className="relative">
@@ -22,7 +33,13 @@ const ErrandMoreMenu = () => {
               <PopupMenu.Group key={group.join()}>
                 {group.map((action) => (
                   <PopupMenu.Item key={action}>
-                    <Button>{t(`supporterrand:header.menu.${action}`)}</Button>
+                    <Button
+                      onClick={() => {
+                        setOpenAction(action);
+                      }}
+                    >
+                      {t(`supporterrand:header.menu.${action}`)}
+                    </Button>
                   </PopupMenu.Item>
                 ))}
               </PopupMenu.Group>
@@ -30,6 +47,9 @@ const ErrandMoreMenu = () => {
           </PopupMenu.Items>
         </PopupMenu.Panel>
       </PopupMenu>
+      {openAction === 'change_status' ?
+        <ChangeStatusModal errand={errand} onClose={close} />
+      : null}
     </div>
   );
 };

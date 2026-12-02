@@ -283,6 +283,19 @@ describe('SupportErrandController', () => {
       });
     });
 
+    it("returns the saved errand with the person stakeholders' personal numbers, like GET", async () => {
+      const stakeholder = { externalId: mockCitizenPartyId, externalIdType: 'PRIVATE', role: 'PRIMARY' };
+      upstream.patch.mockResolvedValue({ data: { ...errand, status: 'SOLVED', stakeholders: [stakeholder] }, message: 'success' });
+      upstream.get.mockResolvedValue({ data: mockPersonNumber, message: 'success' });
+
+      const response = await call('PATCH', `/${ERRAND_ID}`, { body: { status: 'SOLVED' } });
+
+      expect(response.status).toBe(200);
+      expect(await response.json()).toMatchObject({
+        data: { status: 'SOLVED', stakeholders: [{ ...stakeholder, personNumber: mockPersonNumber }] },
+      });
+    });
+
     it.each([
       ['a server-managed field', { version: 3 }],
       ['a parameter version', { parameters: [{ key: 'contactReason', values: ['Fråga'], version: 2 }] }],

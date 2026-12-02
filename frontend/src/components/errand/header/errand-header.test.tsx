@@ -53,6 +53,13 @@ describe('ErrandHeader', () => {
     ]);
   });
 
+  it('opens the status dialog from the menu', () => {
+    render(<ErrandHeader errand={errand} />);
+    fireEvent.click(screen.getByRole('button', { name: 'supporterrand:header.more' }));
+    fireEvent.click(screen.getByRole('menuitem', { name: 'supporterrand:header.menu.change_status' }));
+    expect(screen.getByRole('dialog', { name: 'supporterrand:change_status.title' })).toBeInTheDocument();
+  });
+
   it('shows only the heading for a new errand', () => {
     render(<ErrandHeader />);
     expect(screen.getByRole('heading', { level: 1, name: 'supporterrand:new_errand' })).toBeInTheDocument();

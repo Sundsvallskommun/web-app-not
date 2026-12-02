@@ -45,5 +45,11 @@
     "HIGH": "Hög",
     "MEDIUM": "Medel",
     "LOW": "Låg"
+  },
+  "change_status": {
+    "title": "Ändra status",
+    "label": "Status",
+    "saved": "Status ändrad till {{status}}",
+    "failed": "Kunde inte ändra status"
   }
 }

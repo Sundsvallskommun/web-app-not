@@ -53,6 +53,135 @@ export interface PersonSearchApiResponse {
   message: string;
 }
 
+export interface OrganizationNumberDto {
+  /**
+   * Organization number, NNNNNN-NNNN or NNNNNNNNNN
+   * @pattern ^\d{6}-?\d{4}$
+   */
+  organizationNumber: string;
+}
+
+export interface LegalEntityPostAddress {
+  address1?: string;
+  postalCode?: string;
+  city?: string;
+}
+
+export interface LegalEntityEmployeeSize {
+  name?: string;
+}
+
+export interface LegalEntityProfile {
+  partyId: string;
+  name?: string;
+  organizationNumber?: string;
+  form?: string;
+  acountingPeriodStart?: string;
+  acountingPeriodEnded?: string;
+  postAddress?: LegalEntityPostAddress;
+  employeeSize?: LegalEntityEmployeeSize;
+  businessDescription?: string;
+}
+
+export interface LegalEntityProfileApiResponse {
+  data: LegalEntityProfile;
+  message: string;
+}
+
+export interface LegalEntityIdentity {
+  code?: string;
+  type?: string;
+}
+
+export interface LegalEntityEngagementRelation {
+  description?: string;
+  code?: string;
+  type?: string;
+}
+
+export interface LegalEntityEngagement {
+  name?: string;
+  identity?: LegalEntityIdentity;
+  relations?: LegalEntityEngagementRelation[];
+  source?: string;
+}
+
+export interface LegalEntityEngagements {
+  engagements?: LegalEntityEngagement[];
+  beneficialOwnershipMarking?: number;
+}
+
+export interface LegalEntityEngagementsApiResponse {
+  data: LegalEntityEngagements;
+  message: string;
+}
+
+export interface LegalEntityRole {
+  description?: string;
+  code?: string;
+}
+
+export interface LegalEntityPersonEngagement {
+  organizationNumber?: string;
+  name?: string;
+  form?: string;
+  roles: LegalEntityRole[];
+}
+
+export interface LegalEntityPersonEngagementsApiResponse {
+  data: LegalEntityPersonEngagement[];
+  message: string;
+}
+
+export interface NewSupportAttachmentInput {
+  /** @format uuid */
+  purposeId?: string;
+}
+
+export interface SupportAttachmentPurposeInput {
+  /** @format uuid */
+  purposeId: string;
+}
+
+export interface SupportAttachmentPurpose {
+  id?: string;
+  name?: string;
+  displayName?: string;
+}
+
+export interface SupportErrandAttachment {
+  id?: string;
+  fileName?: string;
+  mimeType?: string;
+  fileSize?: number;
+  channel?: SupportErrandAttachmentChannelEnum;
+  sequenceNumber?: number;
+  received?: string;
+  created?: string;
+  modified?: string;
+  hash?: string;
+  purpose?: SupportAttachmentPurpose;
+}
+
+export interface SupportAttachmentApiResponse {
+  data: SupportErrandAttachment;
+  message: string;
+}
+
+export interface SupportAttachmentListApiResponse {
+  data: SupportErrandAttachment[];
+  message: string;
+}
+
+export interface SupportAttachmentCreated {
+  id: string;
+}
+
+export interface SupportAttachmentCreatedApiResponse {
+  data: SupportAttachmentCreated;
+  message: string;
+}
+
 export interface ErrandFilterQuery {
   /**
    * Free text, matched against errand and stakeholder fields
@@ -237,6 +366,7 @@ export interface UpdateSupportErrandDto {
   externalTags?: SupportExternalTag[];
   labels?: SupportLabelInput[];
   stakeholders?: SupportStakeholderInput[];
+  /** Replaces the errand's parameters, except its facilities: those are saved through /facilities and may not be sent here */
   parameters?: SupportParameterInput[];
   jsonParameters?: SupportJsonParameterInput[];
 }
@@ -271,26 +401,6 @@ export interface SupportErrandLabel {
   resourcePath?: string;
   resourceName?: string;
   attributes?: SupportLabelAttribute[];
-}
-
-export interface SupportAttachmentPurpose {
-  id?: string;
-  name?: string;
-  displayName?: string;
-}
-
-export interface SupportErrandAttachment {
-  id?: string;
-  fileName?: string;
-  mimeType?: string;
-  fileSize?: number;
-  channel?: SupportErrandAttachmentChannelEnum;
-  sequenceNumber?: number;
-  received?: string;
-  created?: string;
-  modified?: string;
-  hash?: string;
-  purpose?: SupportAttachmentPurpose;
 }
 
 export interface SupportMeasure {
@@ -546,6 +656,48 @@ export interface SupportErrandPageApiResponse {
   message: string;
 }
 
+export interface SupportFacilityInput {
+  /**
+   * @maxLength 3000
+   * @pattern \S
+   */
+  propertyDesignation?: any;
+  /** @maxLength 3000 */
+  street?: string;
+  /** @maxLength 3000 */
+  districtName?: string;
+  /**
+   * WGS84 latitude, decimal degrees
+   * @min -90
+   * @max 90
+   */
+  lat?: any;
+  /**
+   * WGS84 longitude, decimal degrees
+   * @min -180
+   * @max 180
+   */
+  lon?: any;
+}
+
+export interface SupportFacilitiesInput {
+  /** @maxItems 100 */
+  facilities: SupportFacilityInput[];
+}
+
+export interface SupportFacility {
+  propertyDesignation?: string;
+  street?: string;
+  districtName?: string;
+  lat?: number;
+  lon?: number;
+}
+
+export interface SupportFacilitiesApiResponse {
+  data: SupportFacility[];
+  message: string;
+}
+
 export interface SupportMetadataCategoryType {
   name: string;
   displayName?: string;
@@ -677,6 +829,95 @@ export interface SupportMetadataApiResponse {
   message: string;
 }
 
+export interface NewSupportNoteInput {
+  /** @pattern \S */
+  body: string;
+  /**
+   * Defaults to "Anteckning"
+   * @maxLength 255
+   * @pattern \S
+   */
+  subject?: string;
+  /** Defaults to INTERNAL */
+  noteType?: NewSupportNoteInputNoteTypeEnum;
+  /** @format uuid */
+  partyId?: string;
+}
+
+export interface UpdateSupportNoteInput {
+  /** @pattern \S */
+  body: string;
+  /**
+   * Left out keeps the subject the note has
+   * @maxLength 255
+   * @pattern \S
+   */
+  subject?: string;
+}
+
+export interface SupportNoteListQuery {
+  /** Defaults to INTERNAL */
+  noteType?: SupportNoteListQueryNoteTypeEnum;
+  /**
+   * From 1; defaults to 1
+   * @min 1
+   */
+  page?: number;
+  /**
+   * Defaults to 12
+   * @min 1
+   * @max 100
+   */
+  limit?: number;
+}
+
+export interface SupportErrandNote {
+  id?: string;
+  context?: string;
+  role?: string;
+  clientId?: string;
+  partyId?: string;
+  subject?: string;
+  body?: string;
+  caseId?: string;
+  createdBy?: string;
+  modifiedBy?: string;
+  created?: string;
+  modified?: string;
+}
+
+export interface SupportNotesMeta {
+  page?: number;
+  limit?: number;
+  count?: number;
+  totalRecords?: number;
+  totalPages?: number;
+}
+
+export interface SupportNotePage {
+  notes?: SupportErrandNote[];
+  _meta?: SupportNotesMeta;
+}
+
+export interface SupportNotePageApiResponse {
+  data: SupportNotePage;
+  message: string;
+}
+
+export interface SupportNoteApiResponse {
+  data: SupportErrandNote;
+  message: string;
+}
+
+export interface SupportNoteCreated {
+  id: string;
+}
+
+export interface SupportNoteCreatedApiResponse {
+  data: SupportNoteCreated;
+  message: string;
+}
+
 export interface Permissions {
   canEditSupportManagement: boolean;
 }
@@ -695,6 +936,13 @@ export interface UserApiResponse {
   message: string;
 }
 
+export enum SupportErrandAttachmentChannelEnum {
+  EMAIL = "EMAIL",
+  ESERVICE = "ESERVICE",
+  WEB_UI = "WEB_UI",
+  MY_PAGES = "MY_PAGES",
+}
+
 export enum ErrandFilterQueryPriorityEnum {
   LOW = "LOW",
   MEDIUM = "MEDIUM",
@@ -711,13 +959,6 @@ export enum UpdateSupportErrandDtoPriorityEnum {
   LOW = "LOW",
   MEDIUM = "MEDIUM",
   HIGH = "HIGH",
-}
-
-export enum SupportErrandAttachmentChannelEnum {
-  EMAIL = "EMAIL",
-  ESERVICE = "ESERVICE",
-  WEB_UI = "WEB_UI",
-  MY_PAGES = "MY_PAGES",
 }
 
 export enum SupportErrandPriorityEnum {
@@ -742,6 +983,18 @@ export enum EnrichedSupportErrandLifecycleEnum {
   ACTIVE = "ACTIVE",
 }
 
+/** Defaults to INTERNAL */
+export enum NewSupportNoteInputNoteTypeEnum {
+  INTERNAL = "INTERNAL",
+  PUBLIC = "PUBLIC",
+}
+
+/** Defaults to INTERNAL */
+export enum SupportNoteListQueryNoteTypeEnum {
+  INTERNAL = "INTERNAL",
+  PUBLIC = "PUBLIC",
+}
+
 export enum SupportErrandControllerGetErrandsParamsPriorityEnum {
   LOW = "LOW",
   MEDIUM = "MEDIUM",
@@ -752,4 +1005,10 @@ export enum SupportErrandControllerCountErrandsParamsPriorityEnum {
   LOW = "LOW",
   MEDIUM = "MEDIUM",
   HIGH = "HIGH",
+}
+
+/** Defaults to INTERNAL */
+export enum SupportNoteControllerListParamsNoteTypeEnum {
+  INTERNAL = "INTERNAL",
+  PUBLIC = "PUBLIC",
 }
