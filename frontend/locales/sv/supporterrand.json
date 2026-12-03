@@ -18,6 +18,22 @@
     "todos": "Att göra",
     "attachments": "Bilagor"
   },
+  "about": {
+    "registered": "Registrerat",
+    "channel": "Kanal",
+    "handling_time": "Handläggningstid",
+    "days_one": "{{count}} dag",
+    "days_other": "{{count}} dagar"
+  },
+  "channel": {
+    "CHAT": "Chatt",
+    "EMAIL": "E-post",
+    "IN_PERSON": "Besök",
+    "SOCIAL_MEDIA": "Sociala medier",
+    "PHONE": "Telefon",
+    "WEB_UI": "Draken",
+    "ESERVICE": "E-tjänst"
+  },
   "field": {
     "errandNumber": "Ärendenummer"
   },
@@ -25,5 +41,65 @@
     "not_found": "Hittade inget ärende {{identifier}}",
     "invalid_identifier": "{{identifier}} är inte ett giltigt ärendenummer",
     "unknown": "Kunde inte hämta ärendet"
+  },
+  "header": {
+    "priority": "Prioritet:",
+    "assignee": "Handläggare:",
+    "unassigned": "Ej tilldelad",
+    "close": "Avsluta ärende",
+    "park": "Parkera ärende",
+    "saved": "Sparat {{when}}",
+    "more": "Mer",
+    "menu": {
+      "change_priority": "Ändra prioritet",
+      "change_status": "Ändra status",
+      "mark_secret": "Markera med sekretess",
+      "hand_over": "Överlämna till annan verksamhet"
+    },
+    "resume": "Återuppta ärende",
+    "reopen": "Återöppna ärende"
+  },
+  "priority": {
+    "HIGH": "Hög",
+    "MEDIUM": "Medel",
+    "LOW": "Låg"
+  },
+  "change_status": {
+    "title": "Ändra status",
+    "label": "Status",
+    "saved": "Status ändrad till {{status}}",
+    "failed": "Kunde inte ändra status",
+    "choose": "Välj status",
+    "hint": "Använd knapparna Parkera ärende och Avsluta ärende för att parkera eller avsluta."
+  },
+  "close_errand": {
+    "title": "Avsluta ärende",
+    "confirm": "Vill du avsluta ärendet?",
+    "saved": "Ärendet avslutades",
+    "failed": "Kunde inte avsluta ärendet"
+  },
+  "park_errand": {
+    "title": "Parkera ärende",
+    "until": "Parkera till och med",
+    "saved": "Ärendet parkerades till och med {{until}}",
+    "failed": "Kunde inte parkera ärendet"
+  },
+  "resume_errand": {
+    "saved": "Ärendet återupptogs",
+    "failed": "Kunde inte återuppta ärendet"
+  },
+  "reopen_errand": {
+    "title": "Återöppna ärende",
+    "confirm": "Ärendet får status Pågående och uppgifterna går att ändra igen.",
+    "confirm_button": "Återöppna",
+    "saved": "Ärendet återöppnades",
+    "failed": "Kunde inte återöppna ärendet"
+  },
+  "stale": {
+    "title": "Ärendet har ändrats",
+    "explanation": "Någon annan har ändrat ärendet sedan du öppnade det, så din ändring sparades inte. Ladda om ärendet för att se ändringarna och gör sedan om din ändring.",
+    "reload": "Ladda om ärendet",
+    "reloading": "Laddar om",
+    "failed": "Kunde inte ladda om ärendet"
   }
 }

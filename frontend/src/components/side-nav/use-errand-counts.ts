@@ -7,14 +7,10 @@ import {
   ErrandCounts,
   getSupportErrandCount,
 } from '@services/supportmanagement/errand-count-service';
-import {
-  CLOSED_STATUSES,
-  NEW_STATUSES,
-  ONGOING_STATUSES,
-  SUSPENDED_STATUSES,
-} from '@services/supportmanagement/errand-status-groups';
 import { useUiStore, useUserStore } from '@stores/index';
 import { useEffect } from 'react';
+
+import { CLOSED_STATUSES, NEW_STATUSES, ONGOING_STATUSES, SUSPENDED_STATUSES } from '../../config/supportmanagement';
 
 const POLL_INTERVAL_MS = 60_000;
 

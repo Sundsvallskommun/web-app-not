@@ -20,6 +20,7 @@ import { buildErrandFilter } from '@/services/supportmanagement/errand-filter.se
 import { createSupportErrand } from '@/services/supportmanagement/new-errand.service';
 import { withStakeholderPersonNumbers } from '@/services/supportmanagement/stakeholder-person-numbers';
 import { withSavedFacilityParameters } from '@/services/supportmanagement/support-facility.service';
+import { assertIfMatch } from '@/utils/assert-if-match';
 import { assertUuid } from '@/utils/assert-uuid';
 import { STRICT_VALIDATION } from '@/utils/strict-validation';
 
@@ -97,18 +98,33 @@ export class SupportErrandController {
   }
 
   @Patch('/:errandId')
-  @OpenAPI({ summary: 'Update an errand; send only the fields that change' })
-  @ResponseSchema(SupportErrandApiResponse)
+  @OpenAPI({
+    summary: 'Update an errand; send only the fields that change. Returns the errand as saved, enriched like GET',
+    description:
+      'If-Match must carry the version of the errand the change is based on, as a quoted number ("3"). ' +
+      'An errand changed since then answers 412; read it again and redo the change.',
+  })
+  @ResponseSchema(EnrichedSupportErrandApiResponse)
   async updateErrand(
     @Req() req: RequestWithUser,
     @Param('errandId') errandId: string,
     @Body(STRICT_VALIDATION) changes: UpdateSupportErrandDto,
-  ): Promise<SupportErrandApiResponse> {
+  ): Promise<EnrichedSupportErrandApiResponse> {
     assertUuid(errandId, 'errandId');
+    // Read raw: @HeaderParam would JSON-parse the value and turn "3" into 3.
+    const etag = assertIfMatch(req.get('if-match'));
     if (changes.parameters) {
       changes.parameters = await withSavedFacilityParameters(this.apiService, errandId, changes.parameters, req.user);
     }
-    const res = await this.apiService.patch<SupportErrand>({ url: supportErrandsPath(errandId), data: changes, sentBy: req.user });
-    return { data: res.data, message: 'success' };
+    await this.apiService.patch<SupportErrand>({
+      url: supportErrandsPath(errandId),
+      data: changes,
+      headers: { 'If-Match': etag },
+      sentBy: req.user,
+    });
+    // SupportManagement answers a PATCH with the version from before it, so the errand is read
+    // again: a client that kept the PATCH answer would have its next change refused as stale.
+    const saved = await this.apiService.get<SupportErrand>({ url: supportErrandsPath(errandId), sentBy: req.user });
+    return { data: await withStakeholderPersonNumbers(this.apiService, saved.data, req.user), message: 'success' };
   }
 }

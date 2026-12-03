@@ -1,4 +1,7 @@
 {
   "login": "logga in",
-  "logout": "logga ut"
+  "logout": "logga ut",
+  "cancel": "Avbryt",
+  "save": "Spara",
+  "saving": "Sparar"
 }

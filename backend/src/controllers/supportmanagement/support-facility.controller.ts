@@ -25,6 +25,8 @@ export class SupportFacilityController {
     return { data: await getFacilities(this.apiService, errandId, req.user), message: 'success' };
   }
 
+  // TODO: this PATCHes .../parameters, which bumps the errand version. Require If-Match (assertIfMatch)
+  // and return the new errand version, as PATCH /supportmanagement/errands/:errandId does.
   @Put('/')
   @OpenAPI({ summary: "Replace the errand's facilities; its other parameters are left as they are" })
   @ResponseSchema(SupportFacilitiesApiResponse)

@@ -7,13 +7,15 @@ import { useTranslation } from 'react-i18next';
 
 import ErrandLoadFailure from './errand-load-failure.component';
 import ErrandView from './errand-view.component';
+import StaleErrandModal from './stale-errand-modal.component';
 import { useLoadErrand } from './use-load-errand';
 
-/** Fetches an existing errand by its number and shows it in the errand view. */
+/** Fetches an existing errand by its number and shows it in the errand view, asking for a reload once it is stale. */
 const ErrandLoader = ({ errandNumber }: { errandNumber: string }) => {
   const { t } = useTranslation();
   const state = useLoadErrand(errandNumber, getSupportErrandByNumber);
   const errand = useErrandStore((store) => store.errand);
+  const stale = useErrandStore((store) => store.stale);
 
   if (state.status === 'loading')
     return (
@@ -28,7 +30,14 @@ const ErrandLoader = ({ errandNumber }: { errandNumber: string }) => {
       </div>
     );
   if (!errand) return null;
-  return <ErrandView errand={errand} />;
+  return (
+    <>
+      <ErrandView errand={errand} />
+      {stale && errand.id ?
+        <StaleErrandModal errandId={errand.id} />
+      : null}
+    </>
+  );
 };
 
 export default ErrandLoader;
