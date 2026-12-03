@@ -1,0 +1,37 @@
+{
+  "all_errands": "Alla ärenden",
+  "shown": "Visar {{shown}} av {{total}} ärenden",
+  "loading": "Hämtar ärenden",
+  "error": "Kunde inte hämta ärendena",
+  "empty": "Det finns inga ärenden",
+  "open_errand": "Öppna ärende {{errandNumber}}",
+  "rows_per_page": "Rader per sida:",
+  "rows": "{{rows}} st",
+  "column": {
+    "status": "Status",
+    "errand_number": "Ärendenummer",
+    "errand_type": "Ärendetyp",
+    "created": "Registrerad",
+    "touched": "Senast ändrad",
+    "priority": "Prioritet",
+    "channel": "Kanal",
+    "assignee": "Handläggare",
+    "open": "Öppna"
+  },
+  "priority": {
+    "LOW": "Låg",
+    "MEDIUM": "Medel",
+    "HIGH": "Hög"
+  },
+  "channel": {
+    "PHONE": "Telefon",
+    "CHAT": "Chatt",
+    "EMAIL": "E-post",
+    "IN_PERSON": "Fysiskt möte",
+    "SOCIAL_MEDIA": "Sociala medier",
+    "ESERVICE": "E-tjänst",
+    "ESERVICE_INTERNAL": "E-tjänst (intern)",
+    "WEB_UI": "Draken webbgränssnitt",
+    "MIGRATION": "Migrerat ärende"
+  }
+}

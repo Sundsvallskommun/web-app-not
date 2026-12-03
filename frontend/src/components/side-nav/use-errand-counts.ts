@@ -8,7 +8,6 @@ import {
   getSupportErrandCount,
 } from '@services/supportmanagement/errand-count-service';
 import {
-  ACTIVE_STATUSES,
   CLOSED_STATUSES,
   NEW_STATUSES,
   ONGOING_STATUSES,
@@ -22,7 +21,7 @@ const POLL_INTERVAL_MS = 60_000;
 const countFilters = (username: string): Record<ErrandCountKey, ErrandCountFilter> => ({
   // Closed errands included until it's decided whether Mina should leave them out.
   mine: { assignee: username },
-  all: { status: ACTIVE_STATUSES },
+  all: {},
   new: { status: NEW_STATUSES },
   ongoing: { status: ONGOING_STATUSES },
   suspended: { status: SUSPENDED_STATUSES },

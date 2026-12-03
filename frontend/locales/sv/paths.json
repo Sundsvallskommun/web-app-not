@@ -5,5 +5,8 @@
   },
   "/oversikt": {
     "title": "Översikt"
+  },
+  "/arenden": {
+    "title": "Alla ärenden"
   }
 }

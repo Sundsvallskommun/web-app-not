@@ -43,7 +43,7 @@ export const sideNavGroups: SideNavGroup[] = [
   {
     labelKey: 'errands',
     items: [
-      { labelKey: 'all_errands', icon: Files, countKey: 'all' },
+      { labelKey: 'all_errands', icon: Files, href: '/arenden', countKey: 'all' },
       { labelKey: 'new_errands', icon: Inbox, countKey: 'new' },
       { labelKey: 'ongoing_errands', icon: FilePen, countKey: 'ongoing' },
       { labelKey: 'suspended_errands', icon: CirclePause, countKey: 'suspended' },

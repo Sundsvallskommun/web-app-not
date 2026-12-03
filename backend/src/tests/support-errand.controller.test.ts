@@ -169,7 +169,7 @@ describe('SupportErrandController', () => {
             filter: "exists(stakeholders.role:'PRIMARY') and (priority:'HIGH') and (status:'NEW' or status:'ONGOING')",
             page: 2,
             size: 5,
-            sort: 'modified,desc',
+            sort: ['modified,desc', 'id,desc'],
           },
         }),
       );

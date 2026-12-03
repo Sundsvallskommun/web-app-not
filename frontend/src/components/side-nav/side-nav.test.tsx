@@ -43,7 +43,7 @@ describe('SideNav', () => {
     render(<SideNav />);
 
     expect(screen.getByRole('button', { name: /my_errands/ })).toHaveTextContent('3');
-    expect(screen.getByRole('button', { name: /all_errands/ })).toHaveTextContent('999+');
+    expect(screen.getByRole('link', { name: /all_errands/ })).toHaveTextContent('999+');
   });
 
   it('collapses to icons with accessible names', () => {

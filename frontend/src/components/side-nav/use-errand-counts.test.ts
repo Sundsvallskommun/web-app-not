@@ -26,14 +26,15 @@ describe('useErrandCounts', () => {
     useUiStore.setState({ errandCounts: {} });
   });
 
-  it('counts all my errands, active errands and every status group', async () => {
+  it('counts all my errands, all errands and every status group', async () => {
     const { result } = renderHook(() => useErrandCounts());
 
     await waitFor(() => {
       expect(result.current).toEqual({ mine: 4, all: 4, new: 4, ongoing: 4, suspended: 4, closed: 4 });
     });
     expect(mockedCount).toHaveBeenCalledWith({ assignee: 'anna01' });
-    expect(mockedCount).toHaveBeenCalledWith({ status: ['NEW', 'ONGOING', 'SUSPENDED'] });
+    expect(mockedCount).toHaveBeenCalledWith({});
+    expect(mockedCount).toHaveBeenCalledWith({ status: ['ONGOING', 'PENDING'] });
     expect(mockedCount).toHaveBeenCalledWith({ status: ['SOLVED'] });
   });
 

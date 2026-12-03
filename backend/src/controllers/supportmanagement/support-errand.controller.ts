@@ -28,6 +28,10 @@ const ERRAND_NUMBER = /^[A-Z]+-\d+$/;
 
 const DEFAULT_PAGE_SIZE = 10;
 
+/** Ends with the id, so errands with equal values keep their order and none is repeated or skipped between pages. */
+const stableSort = (sort?: string): string[] | undefined =>
+  sort === undefined ? undefined : [sort, `id,${sort.endsWith(',desc') ? 'desc' : 'asc'}`];
+
 @Controller('/supportmanagement/errands')
 @UseBefore(authMiddleware, hasPermissions(['canEditSupportManagement']))
 export class SupportErrandController {
@@ -40,8 +44,9 @@ export class SupportErrandController {
     @Req() req: RequestWithUser,
     @QueryParams(STRICT_VALIDATION) { page, size, sort, ...filter }: ErrandListQuery,
   ): Promise<SupportErrandPageApiResponse> {
-    const params = { filter: buildErrandFilter(filter), page: page ?? 0, size: size ?? DEFAULT_PAGE_SIZE, sort };
-    const res = await this.apiService.get<PageErrand>({ url: supportErrandsPath(), params, sentBy: req.user });
+    const params = { filter: buildErrandFilter(filter), page: page ?? 0, size: size ?? DEFAULT_PAGE_SIZE, sort: stableSort(sort) };
+    // Spring reads repeated `sort` params; axios would otherwise send `sort[]`.
+    const res = await this.apiService.get<PageErrand>({ url: supportErrandsPath(), params, paramsSerializer: { indexes: null }, sentBy: req.user });
     return { data: res.data, message: 'success' };
   }
 
