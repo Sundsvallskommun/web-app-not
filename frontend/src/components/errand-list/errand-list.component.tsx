@@ -54,10 +54,10 @@ const ErrandList = ({ title, statuses }: ErrandListProps) => {
           </Alert.Content>
         </Alert>
       )}
-      <div className="flex items-center gap-12" role="status">
+      <output className="flex items-center gap-12">
         {result && <span>{t('errands:shown', { shown: errands.length, total: result.totalElements ?? 0 })}</span>}
         {status === 'loading' && <Spinner size={result ? 2 : 8} aria-label={t('errands:loading')} />}
-      </div>
+      </output>
       {status === 'loaded' && totalPages === 0 && <p>{t('errands:empty')}</p>}
       {errands.length > 0 && (
         // As a flex item, Table gets a gap above its footer.
