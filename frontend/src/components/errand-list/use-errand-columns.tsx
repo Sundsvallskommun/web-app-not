@@ -1,11 +1,12 @@
 'use client';
 
 import { SupportErrand } from '@data-contracts/backend/data-contracts';
-import { useMetadataStore } from '@stores/index';
 import dayjs from 'dayjs';
 import { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 
+import ErrandPriority from '../errand/header/errand-priority.component';
+import ErrandStatusLabel from '../errand/header/errand-status-label.component';
 import { ErrandSortKey } from './errand-list-params';
 import { useAdminNames } from './use-admin-names';
 
@@ -22,14 +23,12 @@ const formatTime = (time?: string) => (time ? dayjs(time).format('YYYY-MM-DD, HH
 export const useErrandColumns = (): ErrandColumn[] => {
   const { t } = useTranslation();
   const adminNames = useAdminNames();
-  const statuses = useMetadataStore((store) => store.supportMetadata?.statuses);
 
   return [
     {
-      // TODO: Show as a label once ErrandStatusLabel (errand header) is merged.
       labelKey: 'status',
       sortKey: 'status',
-      render: ({ status }) => statuses?.find(({ name }) => name === status)?.displayName ?? status,
+      render: ({ status }) => status && <ErrandStatusLabel status={status} />,
     },
     { labelKey: 'errand_number', sortKey: 'errandNumber', render: ({ errandNumber }) => errandNumber },
     {
@@ -41,15 +40,14 @@ export const useErrandColumns = (): ErrandColumn[] => {
     { labelKey: 'created', sortKey: 'created', render: ({ created }) => formatTime(created) },
     { labelKey: 'touched', sortKey: 'touched', render: ({ touched }) => formatTime(touched) },
     {
-      // TODO: Show with a dot once ErrandPriority (errand header) is merged.
       labelKey: 'priority',
       sortKey: 'priority',
-      render: ({ priority }) => priority && t(`errands:priority.${priority}`),
+      render: ({ priority }) => priority && <ErrandPriority priority={priority} />,
     },
     {
       labelKey: 'channel',
       sortKey: 'channel',
-      render: ({ channel }) => channel && t(`errands:channel.${channel}`, { defaultValue: channel }),
+      render: ({ channel }) => channel && t(`supporterrand:channel.${channel}`, { defaultValue: channel }),
     },
     {
       // Sorted by username: SupportManagement doesn't know the names.

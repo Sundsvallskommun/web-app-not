@@ -1,7 +1,8 @@
+import { SupportErrandPriorityEnum } from '@data-contracts/backend/data-contracts';
 import { getSupportErrands } from '@services/supportmanagement/errand-list-service';
 import { getAdmins } from '@services/user-service/admin-service';
 import { emptyUser } from '@services/user-service/defaults';
-import { useUserStore } from '@stores/index';
+import { useMetadataStore, useUserStore } from '@stores/index';
 import { fireEvent, render, screen, within } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -24,6 +25,7 @@ const errand = {
   id: '3f0e57b2-2876-4cb8-aa71-537b5805be27',
   errandNumber: 'NOT-26115412',
   status: 'NEW',
+  priority: SupportErrandPriorityEnum.HIGH,
   assignedUserId: 'abc01abc',
   labels: [
     { classification: 'ROOT', displayName: 'Rot' },
@@ -44,6 +46,7 @@ describe('ErrandList', () => {
     mockedGet.mockReset().mockResolvedValue({ content: [errand], totalElements: 61, totalPages: 3 });
     mockedGetAdmins.mockReset().mockResolvedValue([{ name: 'abc01abc', displayName: 'Adminsson Admin' }]);
     signIn(true);
+    useMetadataStore.getState().setSupportMetadata({ statuses: [{ name: 'NEW', displayName: 'Inkommet' }] });
   });
 
   it('shows the latest errands first, with a link to each', async () => {
@@ -55,6 +58,12 @@ describe('ErrandList', () => {
     expect(screen.getByRole('link', { name: 'errands:open_errand' })).toHaveAttribute('href', '/arende/NOT-26115412');
     expect(screen.getByText('errands:shown')).toBeInTheDocument();
     expect(mockedGet).toHaveBeenCalledWith({ status: statuses, page: 0, size: 12, sort: 'touched,desc' });
+  });
+
+  it('shows the status and priority by name', async () => {
+    renderList();
+    expect(await screen.findByRole('cell', { name: 'Inkommet' })).toBeInTheDocument();
+    expect(screen.getByRole('cell', { name: 'supporterrand:priority.HIGH' })).toBeInTheDocument();
   });
 
   it('shows the name of the handler', async () => {

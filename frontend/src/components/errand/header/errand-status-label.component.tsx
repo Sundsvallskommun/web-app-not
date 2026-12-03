@@ -8,6 +8,7 @@ type LabelColor = 'vattjom' | 'gronsta' | 'primary' | 'warning' | 'tertiary';
 const STATUS_COLORS: Record<string, { color: LabelColor; inverted: boolean }> = {
   NEW: { color: 'vattjom', inverted: false },
   ONGOING: { color: 'gronsta', inverted: false },
+  PENDING: { color: 'gronsta', inverted: true },
   SUSPENDED: { color: 'warning', inverted: true },
   SOLVED: { color: 'primary', inverted: false },
 };

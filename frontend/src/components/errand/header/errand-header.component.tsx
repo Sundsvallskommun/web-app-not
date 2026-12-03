@@ -31,7 +31,10 @@ const ErrandHeader = ({ errand }: ErrandHeaderProps) => {
             <ErrandStatusLabel status={errand.status} />
           : null}
           {errand?.priority ?
-            <ErrandPriority priority={errand.priority} />
+            <span className="font-normal text-base">
+              <span className="sr-only">{t('supporterrand:header.priority')} </span>
+              <ErrandPriority priority={errand.priority} />
+            </span>
           : null}
         </div>
         {errand ?
