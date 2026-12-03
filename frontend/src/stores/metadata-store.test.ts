@@ -1,33 +1,33 @@
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it } from 'vitest';
 
 import { useMetadataStore } from './metadata-store';
 
+const storageKey = `${process.env.NEXT_PUBLIC_APP_NAME}-metadata-store`;
+
 describe('useMetadataStore', () => {
   beforeEach(() => {
-    vi.useFakeTimers();
     useMetadataStore.getState().reset();
+    sessionStorage.clear();
+    localStorage.clear();
   });
 
-  afterEach(() => {
-    vi.useRealTimers();
-  });
-
-  it('is stale until metadata has been fetched', () => {
-    expect(useMetadataStore.getState().isStale()).toBe(true);
-
+  it('stores the fetched metadata', () => {
     useMetadataStore.getState().setSupportMetadata({ statuses: [{ name: 'NEW' }] });
 
-    expect(useMetadataStore.getState().isStale()).toBe(false);
     expect(useMetadataStore.getState().supportMetadata).toEqual({ statuses: [{ name: 'NEW' }] });
   });
 
-  it('turns stale again after 30 minutes', () => {
-    useMetadataStore.getState().setSupportMetadata({});
+  it('clears the metadata on reset', () => {
+    useMetadataStore.getState().setSupportMetadata({ statuses: [{ name: 'NEW' }] });
+    useMetadataStore.getState().reset();
 
-    vi.advanceTimersByTime(30 * 60 * 1000);
-    expect(useMetadataStore.getState().isStale()).toBe(false);
+    expect(useMetadataStore.getState().supportMetadata).toBeUndefined();
+  });
 
-    vi.advanceTimersByTime(1);
-    expect(useMetadataStore.getState().isStale()).toBe(true);
+  it('persists to sessionStorage, not localStorage', () => {
+    useMetadataStore.getState().setSupportMetadata({ statuses: [{ name: 'NEW' }] });
+
+    expect(sessionStorage.getItem(storageKey)).toContain('"NEW"');
+    expect(localStorage.getItem(storageKey)).toBeNull();
   });
 });

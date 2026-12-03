@@ -48,8 +48,7 @@ const AppLayout = ({ children }: ClientApplicationProps) => {
       .then(async (res) => {
         if (!res.data) return;
         setUser(res.data);
-        // The metadata endpoint is limited to handlers, and kept in localStorage between reloads.
-        if (res.data.permissions.canEditSupportManagement && useMetadataStore.getState().isStale()) {
+        if (res.data.permissions.canEditSupportManagement) {
           setSupportMetadata(await getSupportMetadata());
         }
       })

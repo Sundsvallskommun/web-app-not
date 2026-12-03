@@ -3,27 +3,61 @@
 import { EnrichedSupportErrand } from '@data-contracts/backend/data-contracts';
 import { useTranslation } from 'react-i18next';
 
+import ErrandActions from './errand-actions.component';
+import ErrandAssignee from './errand-assignee.component';
+import ErrandMoreMenu from './errand-more-menu.component';
+import ErrandPriority from './errand-priority.component';
+import ErrandSavedAt from './errand-saved-at.component';
+import ErrandStatusLabel from './errand-status-label.component';
+import { errandTypeOf } from './errand-type';
+import { isStoredErrand } from './stored-errand';
+
 interface ErrandHeaderProps {
   errand?: EnrichedSupportErrand;
 }
 
-/** The bar above the errand: what the errand is and, later, its status, handler and actions. */
+/** The bar above the errand: its type, status, priority, number and handler, and what can be done with it. */
 const ErrandHeader = ({ errand }: ErrandHeaderProps) => {
   const { t } = useTranslation();
+  const savedAt = errand?.modified ?? errand?.created;
   return (
-    <header className="relative z-10 bg-background-content shadow-[0_2px_6px_rgba(10,12,15,0.06)] px-24 py-16 flex flex-wrap items-center gap-x-32 gap-y-16">
-      <div className="flex flex-col gap-4">
-        <h1 className="text-h4-sm md:text-h4-md mb-0 break-words">
-          {errand ? (errand.title ?? errand.errandNumber) : t('supporterrand:new_errand')}
-        </h1>
-        {errand?.errandNumber ?
-          <p className="m-0">
-            <span aria-hidden="true"># </span>
-            <span className="sr-only">{t('supporterrand:field.errandNumber')} </span>
-            {errand.errandNumber}
-          </p>
+    <header className="relative bg-background-content shadow-[0_2px_6px_rgba(10,12,15,0.06)] px-24 py-16 flex flex-wrap items-center gap-x-32 gap-y-16">
+      <div className="flex flex-col gap-6">
+        <div className="flex flex-wrap items-center gap-x-14 gap-y-4">
+          <h1 className="font-sans text-h4-sm md:text-h4-md mb-0 break-words">
+            {errand ? errandTypeOf(errand) : t('supporterrand:new_errand')}
+          </h1>
+          {errand?.status ?
+            <ErrandStatusLabel status={errand.status} />
+          : null}
+          {errand?.priority ?
+            <ErrandPriority priority={errand.priority} />
+          : null}
+        </div>
+        {errand ?
+          <div className="flex flex-wrap items-center gap-x-24 gap-y-4">
+            {errand.errandNumber ?
+              <span>
+                <span aria-hidden="true"># </span>
+                <span className="sr-only">{t('supporterrand:field.errandNumber')} </span>
+                {errand.errandNumber}
+              </span>
+            : null}
+            <ErrandAssignee assignedUserId={errand.assignedUserId} />
+          </div>
         : null}
       </div>
+      {isStoredErrand(errand) ?
+        <>
+          <ErrandActions errand={errand} />
+          <div className="ml-auto flex items-center gap-24">
+            {savedAt ?
+              <ErrandSavedAt savedAt={savedAt} />
+            : null}
+            <ErrandMoreMenu errand={errand} />
+          </div>
+        </>
+      : null}
     </header>
   );
 };
