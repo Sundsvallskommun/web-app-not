@@ -19,6 +19,17 @@ Conventions:
 - `ApiService` passes upstream 400/404/409/412 on and turns anything else into 500. Check its errors with `isUpstreamStatus` (not `instanceof HttpException`, which is always false). Use `logUrl` when a url carries a personal number.
 - Enum fields in query classes must be declared as an inline template literal (`` `${MyEnum}` ``), see `SupportNoteTypeValue`.
 
+## Errand versions (optimistic locking)
+
+Several handlers can have the same errand open. Every write that changes an errand must be checked against the version the client read, or the last save silently overwrites the others.
+
+- Writes take the errand version in an `If-Match` header, required and checked with `assertIfMatch` (missing → 428, malformed → 400), and forward it to SupportManagement, which answers a stale version with 412. See `PATCH /supportmanagement/errands/:errandId`.
+- SupportManagement only accepts a quoted version (`"3"`); a bare `3` counts as a mismatch and `W/"3"` is rejected.
+- Read `If-Match` with `req.get('if-match')`, not `@HeaderParam`: routing-controllers JSON-parses it and turns `"3"` into `3`.
+- SupportManagement's PATCH answer carries the version from _before_ the write, and every write bumps it, even one that changes nothing. Read the errand again after writing and return that, so the client's next write is not refused as stale.
+- Writes to errand sub-resources that bump the errand version (e.g. `PATCH .../parameters`, used by `/facilities`) must also return the new errand version. Notes do not bump it.
+- Frontend side: `useSaveErrand` sends the stored errand's version and, on 409/412, marks the errand stale so the view offers "Ladda om ärendet". New errand writes should go through it.
+
 ## Controllers and services
 
 | Route | Controller | Service / helpers | Upstream |

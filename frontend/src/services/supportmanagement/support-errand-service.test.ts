@@ -26,13 +26,17 @@ describe('support errand service', () => {
     expect(mockedGet).toHaveBeenCalledWith('supportmanagement/errands/errandnumber/NOT-26115412');
   });
 
-  it('sends only the changes and returns the errand as saved', async () => {
+  it('sends only the changes, with the version they are based on, and returns the errand as saved', async () => {
     const saved = { ...errand, status: 'SOLVED' };
     mockedPatch.mockResolvedValue({ data: { data: saved, message: 'success' } } as Awaited<
       ReturnType<typeof apiService.patch>
     >);
 
-    await expect(updateSupportErrand(errand.id, { status: 'SOLVED' })).resolves.toEqual(saved);
-    expect(mockedPatch).toHaveBeenCalledWith(`supportmanagement/errands/${errand.id}`, { status: 'SOLVED' });
+    await expect(updateSupportErrand(errand.id, 3, { status: 'SOLVED' })).resolves.toEqual(saved);
+    expect(mockedPatch).toHaveBeenCalledWith(
+      `supportmanagement/errands/${errand.id}`,
+      { status: 'SOLVED' },
+      { headers: { 'If-Match': '"3"' } }
+    );
   });
 });

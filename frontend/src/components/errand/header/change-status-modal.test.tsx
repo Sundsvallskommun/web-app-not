@@ -1,6 +1,7 @@
 import { updateSupportErrand } from '@services/supportmanagement/support-errand-service';
 import { useErrandStore, useMetadataStore } from '@stores/index';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { AxiosError, AxiosHeaders } from 'axios';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import ChangeStatusModal from './change-status-modal.component';
@@ -14,7 +15,7 @@ vi.mock('@sk-web-gui/react', async (importOriginal) => ({
 }));
 
 const mockedUpdate = vi.mocked(updateSupportErrand);
-const errand = { id: '3f0e57b2-2876-4cb8-aa71-537b5805be27', errandNumber: 'NOT-26120001', status: 'NEW' };
+const errand = { id: '3f0e57b2-2876-4cb8-aa71-537b5805be27', version: 3, errandNumber: 'NOT-26120001', status: 'NEW' };
 
 const renderModal = () => {
   const onClose = vi.fn();
@@ -63,7 +64,7 @@ describe('ChangeStatusModal', () => {
     await waitFor(() => {
       expect(onClose).toHaveBeenCalled();
     });
-    expect(mockedUpdate).toHaveBeenCalledWith(errand.id, { status: 'ONGOING', suspension: {} });
+    expect(mockedUpdate).toHaveBeenCalledWith(errand.id, 3, { status: 'ONGOING', suspension: {} });
   });
 
   it('saves the new status, keeps the saved errand and closes', async () => {
@@ -76,7 +77,7 @@ describe('ChangeStatusModal', () => {
     await waitFor(() => {
       expect(onClose).toHaveBeenCalled();
     });
-    expect(mockedUpdate).toHaveBeenCalledWith(errand.id, { status: 'ONGOING' });
+    expect(mockedUpdate).toHaveBeenCalledWith(errand.id, 3, { status: 'ONGOING' });
     expect(useErrandStore.getState().errand?.status).toBe('ONGOING');
     expect(toast).toHaveBeenCalledWith(expect.objectContaining({ status: 'success' }));
   });
@@ -100,6 +101,28 @@ describe('ChangeStatusModal', () => {
     });
     expect(onClose).not.toHaveBeenCalled();
     expect(useErrandStore.getState().errand?.status).toBe('NEW');
+  });
+
+  it('marks the errand stale and closes, without an error, when someone else changed it first', async () => {
+    mockedUpdate.mockRejectedValue(
+      new AxiosError('Precondition Failed', 'ERR_BAD_REQUEST', undefined, undefined, {
+        status: 412,
+        statusText: 'Precondition Failed',
+        data: {},
+        headers: {},
+        config: { headers: new AxiosHeaders() },
+      })
+    );
+    const onClose = renderModal();
+
+    chooseStatus('ONGOING');
+    fireEvent.click(screen.getByRole('button', { name: 'common:save' }));
+
+    await waitFor(() => {
+      expect(onClose).toHaveBeenCalled();
+    });
+    expect(useErrandStore.getState().stale).toBe(true);
+    expect(toast).not.toHaveBeenCalled();
   });
 
   it('closes on cancel', () => {

@@ -67,10 +67,14 @@ describe('SupportErrandController', () => {
     upstream.patch.mockReset();
   });
 
-  const call = (method: string, path: string, { body, cookie = handlerCookie }: { body?: unknown; cookie?: string } = {}) =>
+  const call = (
+    method: string,
+    path: string,
+    { body, cookie = handlerCookie, headers = {} }: { body?: unknown; cookie?: string; headers?: Record<string, string> } = {},
+  ) =>
     fetch(`${server.baseUrl}${BASE_URL_PREFIX}/supportmanagement/errands${path}`, {
       method,
-      headers: { cookie, ...(body === undefined ? {} : { 'content-type': 'application/json' }) },
+      headers: { cookie, ...headers, ...(body === undefined ? {} : { 'content-type': 'application/json' }) },
       body: body === undefined ? undefined : JSON.stringify(body),
     });
 
@@ -270,30 +274,74 @@ describe('SupportErrandController', () => {
   });
 
   describe('PATCH /:errandId', () => {
-    it('sends only the changed fields', async () => {
+    /** The version the client read; SupportManagement wants it quoted. */
+    const READ_VERSION = '"3"';
+    /** `null` sends no If-Match at all. */
+    const patchErrand = (body: unknown, ifMatch: string | null = READ_VERSION) =>
+      call('PATCH', `/${ERRAND_ID}`, { body, headers: ifMatch === null ? {} : { 'if-match': ifMatch } });
+
+    beforeEach(() => {
+      upstream.get.mockResolvedValue({ data: { ...errand, version: 4 }, message: 'success' });
+    });
+
+    it('sends only the changed fields, with the version the client read', async () => {
       upstream.patch.mockResolvedValue({ data: { ...errand, title: 'Ny titel' }, message: 'success' });
 
-      const response = await call('PATCH', `/${ERRAND_ID}`, { body: { title: 'Ny titel', assignedUserId: mockAdUsername } });
+      const response = await patchErrand({ title: 'Ny titel', assignedUserId: mockAdUsername });
 
       expect(response.status).toBe(200);
       expect(upstream.patch).toHaveBeenCalledWith({
         url: `${ERRANDS_URL}/${ERRAND_ID}`,
         data: { title: 'Ny titel', assignedUserId: mockAdUsername },
+        headers: { 'If-Match': READ_VERSION },
         sentBy: sentByHandler,
       });
     });
 
+    it('returns the errand read again after saving, since the PATCH answer carries the version from before it', async () => {
+      upstream.patch.mockResolvedValue({ data: { ...errand, status: 'SOLVED', version: 3 }, message: 'success' });
+      upstream.get.mockResolvedValue({ data: { ...errand, status: 'SOLVED', version: 4 }, message: 'success' });
+
+      const response = await patchErrand({ status: 'SOLVED' });
+
+      expect(await response.json()).toMatchObject({ data: { status: 'SOLVED', version: 4 } });
+      expect(upstream.get).toHaveBeenCalledWith({ url: `${ERRANDS_URL}/${ERRAND_ID}`, sentBy: sentByHandler });
+    });
+
     it("returns the saved errand with the person stakeholders' personal numbers, like GET", async () => {
       const stakeholder = { externalId: mockCitizenPartyId, externalIdType: 'PRIVATE', role: 'PRIMARY' };
-      upstream.patch.mockResolvedValue({ data: { ...errand, status: 'SOLVED', stakeholders: [stakeholder] }, message: 'success' });
-      upstream.get.mockResolvedValue({ data: mockPersonNumber, message: 'success' });
+      upstream.patch.mockResolvedValue({ data: errand, message: 'success' });
+      upstream.get.mockImplementation(({ url }: { url: string }) =>
+        Promise.resolve({
+          data: url.startsWith('citizen/') ? mockPersonNumber : { ...errand, status: 'SOLVED', stakeholders: [stakeholder] },
+          message: 'success',
+        }),
+      );
 
-      const response = await call('PATCH', `/${ERRAND_ID}`, { body: { status: 'SOLVED' } });
+      const response = await patchErrand({ status: 'SOLVED' });
 
       expect(response.status).toBe(200);
       expect(await response.json()).toMatchObject({
         data: { status: 'SOLVED', stakeholders: [{ ...stakeholder, personNumber: mockPersonNumber }] },
       });
+    });
+
+    it('answers 428 to an update without If-Match, so no change overwrites another unseen', async () => {
+      const response = await patchErrand({ title: 'Ny titel' }, null);
+
+      expect(response.status).toBe(428);
+      expect(upstream.patch).not.toHaveBeenCalled();
+    });
+
+    it.each([
+      ['a bare number', '3'],
+      ['a weak ETag', 'W/"3"'],
+      ['a wildcard', '*'],
+    ])('answers 400 to If-Match as %s', async (_label, ifMatch) => {
+      const response = await patchErrand({ title: 'Ny titel' }, ifMatch);
+
+      expect(response.status).toBe(400);
+      expect(upstream.patch).not.toHaveBeenCalled();
     });
 
     it.each([
@@ -305,7 +353,7 @@ describe('SupportErrandController', () => {
       ],
       ['an unknown priority', { priority: 'URGENT' }],
     ])('answers 400 to %s, naming the problem', async (_label, body) => {
-      const response = await call('PATCH', `/${ERRAND_ID}`, { body });
+      const response = await patchErrand(body);
 
       expect(response.status).toBe(400);
       expect(((await response.json()) as { message: string }).message).not.toMatch(/check 'errors'/);
@@ -314,16 +362,20 @@ describe('SupportErrandController', () => {
 
     it('keeps the saved facilities when the update replaces the parameters', async () => {
       const facility = { key: 'propertyDesignation', displayName: 'Fastighetsbeteckning', group: 'facility', values: [mockPropertyDesignation] };
-      upstream.get.mockResolvedValue({
-        data: [
-          { key: 'contactReason', values: ['Fråga'], version: 1 },
-          { ...facility, version: 3 },
-        ],
-        message: 'success',
-      });
+      upstream.get.mockImplementation(({ url }: { url: string }) =>
+        Promise.resolve({
+          data: url.endsWith('/parameters')
+            ? [
+                { key: 'contactReason', values: ['Fråga'], version: 1 },
+                { ...facility, version: 3 },
+              ]
+            : errand,
+          message: 'success',
+        }),
+      );
       upstream.patch.mockResolvedValue({ data: errand, message: 'success' });
 
-      const response = await call('PATCH', `/${ERRAND_ID}`, { body: { parameters: [{ key: 'contactReason', values: ['Klagomål'] }] } });
+      const response = await patchErrand({ parameters: [{ key: 'contactReason', values: ['Klagomål'] }] });
 
       expect(response.status).toBe(200);
       expect(upstream.get).toHaveBeenCalledWith(expect.objectContaining({ url: `${ERRANDS_URL}/${ERRAND_ID}/parameters` }));
@@ -332,13 +384,16 @@ describe('SupportErrandController', () => {
       );
     });
 
-    it('passes on an upstream conflict with its message', async () => {
-      upstream.patch.mockRejectedValue(new HttpException(409, 'The errand was changed by someone else'));
+    it.each([
+      [412, 'If-Match version does not match current resource version'],
+      [409, 'The errand was changed by someone else'],
+    ])('passes on an upstream %i with its message', async (status, message) => {
+      upstream.patch.mockRejectedValue(new HttpException(status, message));
 
-      const response = await call('PATCH', `/${ERRAND_ID}`, { body: { title: 'Ny titel' } });
+      const response = await patchErrand({ title: 'Ny titel' });
 
-      expect(response.status).toBe(409);
-      expect(await response.json()).toEqual({ message: 'The errand was changed by someone else' });
+      expect(response.status).toBe(status);
+      expect(await response.json()).toEqual({ message });
     });
   });
 });

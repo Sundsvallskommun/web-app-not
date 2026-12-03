@@ -30,7 +30,7 @@ const ErrandView = ({ errand }: ErrandViewProps) => {
             <Placeholder />
           </ErrandCard>
         </div>
-        <ErrandSidebar />
+        <ErrandSidebar errand={errand} />
       </div>
     </div>
   );

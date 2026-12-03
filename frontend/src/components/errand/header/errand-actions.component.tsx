@@ -25,7 +25,7 @@ const ErrandActions = ({ errand }: { errand: StoredErrand }) => {
   const isClosed = isClosedErrand(errand.status);
 
   const onResume = () =>
-    save(errand.id, resuming(errand), {
+    save(errand, resuming(errand), {
       success: t('supporterrand:resume_errand.saved'),
       failure: t('supporterrand:resume_errand.failed'),
     });
