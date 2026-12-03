@@ -5,7 +5,7 @@ import { EllipsisVertical } from 'lucide-react';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import { isClosedErrand } from '../../../config/supportmanagement';
+import { isClosedErrand, isSuspendedErrand } from '../../../config/supportmanagement';
 import ChangeStatusModal from './change-status-modal.component';
 import { StoredErrand } from './stored-errand';
 
@@ -25,7 +25,11 @@ const ErrandMoreMenu = ({ errand }: { errand: StoredErrand }) => {
   return (
     <div className="relative">
       <PopupMenu position="under" align="end">
-        <PopupMenu.Button variant="secondary" leftIcon={<EllipsisVertical />} disabled={isClosedErrand(errand.status)}>
+        <PopupMenu.Button
+          variant="secondary"
+          leftIcon={<EllipsisVertical />}
+          disabled={isClosedErrand(errand.status) || isSuspendedErrand(errand.status)}
+        >
           {t('supporterrand:header.more')}
         </PopupMenu.Button>
         <PopupMenu.Panel>

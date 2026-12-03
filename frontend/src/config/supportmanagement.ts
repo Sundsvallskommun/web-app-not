@@ -25,5 +25,7 @@ export const CLOSED_STATUSES = [SOLVED_STATUS];
 /** Whether an errand with this status is closed: then it can only be reopened. */
 export const isClosedErrand = (status?: string): boolean => !!status && CLOSED_STATUSES.includes(status);
 
+export const isSuspendedErrand = (status?: string): boolean => !!status && SUSPENDED_STATUSES.includes(status);
+
 /** Statuses set only through their own buttons, so the status dialog leaves them out. */
 export const STATUSES_SET_BY_BUTTONS: ReadonlySet<string> = new Set([SOLVED_STATUS, SUSPENDED_STATUS]);
