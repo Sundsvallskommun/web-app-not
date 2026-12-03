@@ -14,18 +14,37 @@ beforeEach(() => {
     .mockResolvedValue({ data: { data: page, message: 'success' } } as Awaited<ReturnType<typeof apiService.get>>);
 });
 
-it('sends statuses comma-separated and returns the page', async () => {
-  await expect(
-    getSupportErrands({ status: ['NEW', 'ONGOING'], page: 1, size: 30, sort: 'touched,desc' })
-  ).resolves.toEqual(page);
+const noFilters = { status: [], type: [], priority: [], channel: [], assignee: [], from: '', to: '' };
+const paging = { page: 1, size: 30, sort: 'touched,desc' };
+
+it('sends the filters as the backend wants them and returns the page', async () => {
+  const filters = {
+    status: ['NEW', 'ONGOING'],
+    type: ['ROOT/A'],
+    priority: ['HIGH', 'LOW'],
+    channel: ['PHONE'],
+    assignee: ['abc01abc', 'def02def'],
+    from: '2026-11-01',
+    to: '2026-11-30',
+  };
+  await expect(getSupportErrands({ filters, query: 'text', ...paging })).resolves.toEqual(page);
   expect(mockedGet).toHaveBeenCalledWith('supportmanagement/errands', {
-    params: { status: 'NEW,ONGOING', page: 1, size: 30, sort: 'touched,desc' },
+    params: {
+      ...paging,
+      query: 'text',
+      status: 'NEW,ONGOING',
+      labelCategory: 'ROOT/A',
+      priority: 'HIGH,LOW',
+      channel: 'PHONE',
+      assignedTo: 'abc01abc,def02def',
+      createdFrom: expect.stringMatching(/^2026-10-31T23:59:59\.999[+-]/) as string,
+      createdTo: expect.stringMatching(/^2026-12-01T00:00:00\.000[+-]/) as string,
+    },
   });
 });
 
-it('sends no status when asked for every status', async () => {
-  await getSupportErrands({ page: 0, size: 12, sort: 'touched,desc' });
-  expect(mockedGet).toHaveBeenCalledWith('supportmanagement/errands', {
-    params: { status: undefined, page: 0, size: 12, sort: 'touched,desc' },
-  });
+it('sends no limits without filters', async () => {
+  await getSupportErrands({ filters: noFilters, ...paging });
+  const [, options] = mockedGet.mock.lastCall ?? [];
+  expect(JSON.parse(JSON.stringify(options?.params))).toEqual(paging);
 });

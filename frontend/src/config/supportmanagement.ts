@@ -28,5 +28,18 @@ export const isClosedErrand = (status?: string): boolean => !!status && CLOSED_S
 
 export const isSuspendedErrand = (status?: string): boolean => !!status && SUSPENDED_STATUSES.includes(status);
 
+/** The channels an errand can come through, named in `supporterrand:channel`. */
+export const CHANNELS = [
+  'CHAT',
+  'EMAIL',
+  'IN_PERSON',
+  'SOCIAL_MEDIA',
+  'PHONE',
+  'WEB_UI',
+  'ESERVICE',
+  'ESERVICE_INTERNAL',
+  'MIGRATION',
+];
+
 /** Statuses set only through their own buttons, so the status dialog leaves them out. */
 export const STATUSES_SET_BY_BUTTONS: ReadonlySet<string> = new Set([SOLVED_STATUS, SUSPENDED_STATUS]);

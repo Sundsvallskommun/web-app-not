@@ -204,6 +204,8 @@ export interface ErrandFilterQuery {
    * @pattern ^[A-Za-z0-9_.-]+$
    */
   assignee?: string;
+  /** Comma-separated usernames: errands assigned to any of them */
+  assignedTo?: string[];
   /** Only errands with a customer (a PRIMARY stakeholder) */
   hasCustomer?: boolean;
   /** Comma-separated list */
@@ -259,6 +261,8 @@ export interface ErrandListQuery {
    * @pattern ^[A-Za-z0-9_.-]+$
    */
   assignee?: string;
+  /** Comma-separated usernames: errands assigned to any of them */
+  assignedTo?: string[];
   /** Only errands with a customer (a PRIMARY stakeholder) */
   hasCustomer?: boolean;
   /** Comma-separated list */

@@ -22,6 +22,10 @@ describe('buildErrandFilter', () => {
     );
   });
 
+  it('matches only the assigned handlers', () => {
+    expect(buildErrandFilter({ assignedTo: ['abc01abc', 'def02def'] })).toBe("(assignedUserId:'abc01abc' or assignedUserId:'def02def')");
+  });
+
   it('filters on the most specific label paths', () => {
     expect(buildErrandFilter({ labelCategory: ['AOT'], labelType: ['AOT/UNCATEGORIZED'] })).toBe(
       "(exists(labels.metadataLabel.resourcePath:'AOT/UNCATEGORIZED'))",

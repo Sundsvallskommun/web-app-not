@@ -14,6 +14,8 @@ import { useErrandColumns } from './use-errand-columns';
 interface ErrandTableProps {
   label: string;
   errands: SupportErrand[];
+  /** Undefined while they are fetched. */
+  adminNames: ReadonlyMap<string, string> | undefined;
   sortKey: ErrandSortKey;
   direction: SortDirection;
   onSort: (sortKey: ErrandSortKey) => void;
@@ -22,10 +24,10 @@ interface ErrandTableProps {
 
 const SORT_MODES = { asc: SortMode.ASC, desc: SortMode.DESC };
 
-const ErrandTable = ({ label, errands, sortKey, direction, onSort, footer }: ErrandTableProps) => {
+const ErrandTable = ({ label, errands, adminNames, sortKey, direction, onSort, footer }: ErrandTableProps) => {
   const { t } = useTranslation();
   const router = useRouter();
-  const columns = useErrandColumns();
+  const columns = useErrandColumns(adminNames);
 
   return (
     <Table aria-label={label} scrollable="x">
