@@ -9,6 +9,9 @@ export const supportErrandsPath = (...subPaths: string[]): string =>
 export const supportMetadataPath = (...subPaths: string[]): string =>
   [getApiBase('supportmanagement'), MUNICIPALITY_ID, SUPPORTMANAGEMENT_NAMESPACE, 'metadata', ...subPaths].join('/');
 
+/** resourceName of the ROOT label that holds the errand categorization in the namespace's label tree. */
+export const CATEGORIZATION_ROOT = 'CATEGORYROOT';
+
 export const NEW_SUPPORT_ERRAND_DEFAULTS = {
   title: 'Nytt ärende',
   priority: Priority.MEDIUM,

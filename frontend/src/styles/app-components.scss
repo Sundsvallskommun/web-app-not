@@ -17,3 +17,16 @@
     @apply max-width-content;
   }
 }
+
+/* The rich text editor for the errand's description, shown without a toolbar. */
+.errand-description-editor {
+  min-height: 15rem;
+  max-height: 60rem;
+  height: 15rem;
+  resize: vertical;
+  overflow: hidden;
+
+  .ql-container {
+    height: 100%;
+  }
+}

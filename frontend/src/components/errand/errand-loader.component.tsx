@@ -3,6 +3,7 @@
 import { getSupportErrandByNumber } from '@services/supportmanagement/support-errand-service';
 import { Spinner } from '@sk-web-gui/react';
 import { useErrandStore } from '@stores/index';
+import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import ErrandLoadFailure from './errand-load-failure.component';
@@ -15,6 +16,7 @@ const ErrandLoader = ({ errandNumber }: { errandNumber: string }) => {
   const { t } = useTranslation();
   const state = useLoadErrand(errandNumber, getSupportErrandByNumber);
   const errand = useErrandStore((store) => store.errand);
+  const [reloads, setReloads] = useState(0);
   const stale = useErrandStore((store) => store.stale);
 
   if (state.status === 'loading')
@@ -32,9 +34,15 @@ const ErrandLoader = ({ errandNumber }: { errandNumber: string }) => {
   if (!errand) return null;
   return (
     <>
-      <ErrandView errand={errand} />
+      {/* Remounted on a reload, to drop unsaved edits that would hide what someone else changed. */}
+      <ErrandView key={reloads} errand={errand} />
       {stale && errand.id ?
-        <StaleErrandModal errandId={errand.id} />
+        <StaleErrandModal
+          errandId={errand.id}
+          onReloaded={() => {
+            setReloads((count) => count + 1);
+          }}
+        />
       : null}
     </>
   );

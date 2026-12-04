@@ -6,7 +6,34 @@
     "closed": "Ärendet är avslutat."
   },
   "details": {
-    "title": "Uppgifter"
+    "title": "Uppgifter",
+    "company": "Företag",
+    "no_company": "Inget företag har lagts till.",
+    "other_parties": "Övriga parter",
+    "no_other_parties": "Inga övriga parter har lagts till.",
+    "unnamed_stakeholder": "Namn saknas",
+    "errand_type": "Ärendetyp",
+    "sub_type": "Undertyp",
+    "choose": "Välj {{label}}",
+    "description": "Beskrivning",
+    "place": "Plats",
+    "no_place": "Ingen plats är angiven.",
+    "loading_place": "Hämtar plats",
+    "place_failed": "Kunde inte hämta platsen.",
+    "property": "Fastighet: {{designation}}",
+    "district": "Distriktnamn: {{name}}",
+    "more_choices": "Fler val för {{name}}",
+    "change_company": "Byt företag",
+    "remove_company": "Ta bort företag",
+    "edit": "Redigera",
+    "remove": "Ta bort",
+    "show_map": "Visa karta",
+    "change_place": "Ändra plats",
+    "remove_place": "Ta bort plats",
+    "add": "Lägg till",
+    "add_company": "Lägg till företag",
+    "add_party": "Lägg till part",
+    "add_place": "Lägg till plats"
   },
   "activity": {
     "title": "Aktivitet"
