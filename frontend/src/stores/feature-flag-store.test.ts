@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 
+import { envFeatureFlags } from '../config/feature-flags';
 import { useFeatureFlagStore } from './feature-flag-store';
 
 describe('useFeatureFlagStore', () => {
@@ -7,20 +8,23 @@ describe('useFeatureFlagStore', () => {
     useFeatureFlagStore.getState().reset();
   });
 
-  it('treats unknown flags as disabled', () => {
-    useFeatureFlagStore.getState().setFlags({ useBilling: true, useFacilities: false });
-
-    expect(useFeatureFlagStore.getState().isEnabled('useBilling')).toBe(true);
-    expect(useFeatureFlagStore.getState().isEnabled('useFacilities')).toBe(false);
-    expect(useFeatureFlagStore.getState().isEnabled('useSomethingElse')).toBe(false);
+  it('starts out with the flags from the env file', () => {
+    expect(useFeatureFlagStore.getState().flags).toEqual(envFeatureFlags());
   });
 
-  it('forgets the flags on reset', () => {
-    useFeatureFlagStore.getState().setFlags({ useBilling: true });
-    useFeatureFlagStore.getState().setLoaded(true);
+  it('answers whether a flag is enabled', () => {
+    useFeatureFlagStore.getState().setFlags({ useActivityLog: true });
+    expect(useFeatureFlagStore.getState().isEnabled('useActivityLog')).toBe(true);
+
+    useFeatureFlagStore.getState().setFlags({ useActivityLog: false });
+    expect(useFeatureFlagStore.getState().isEnabled('useActivityLog')).toBe(false);
+  });
+
+  it('goes back to the env flags on reset', () => {
+    useFeatureFlagStore.getState().setFlags({ useActivityLog: !envFeatureFlags().useActivityLog });
 
     useFeatureFlagStore.getState().reset();
 
-    expect(useFeatureFlagStore.getState()).toMatchObject({ flags: {}, loaded: false });
+    expect(useFeatureFlagStore.getState().flags).toEqual(envFeatureFlags());
   });
 });

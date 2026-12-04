@@ -6,10 +6,42 @@
     "closed": "Ärendet är avslutat."
   },
   "details": {
-    "title": "Uppgifter"
+    "title": "Uppgifter",
+    "company": "Företag",
+    "no_company": "Inget företag har lagts till.",
+    "other_parties": "Övriga parter",
+    "no_other_parties": "Inga övriga parter har lagts till.",
+    "unnamed_stakeholder": "Namn saknas",
+    "errand_type": "Ärendetyp",
+    "sub_type": "Undertyp",
+    "choose": "Välj {{label}}",
+    "description": "Beskrivning",
+    "place": "Plats",
+    "no_place": "Ingen plats är angiven.",
+    "loading_place": "Hämtar plats",
+    "place_failed": "Kunde inte hämta platsen.",
+    "property": "Fastighet: {{designation}}",
+    "district": "Distriktnamn: {{name}}",
+    "more_choices": "Fler val för {{name}}",
+    "change_company": "Byt företag",
+    "remove_company": "Ta bort företag",
+    "edit": "Redigera",
+    "remove": "Ta bort",
+    "show_map": "Visa karta",
+    "change_place": "Ändra plats",
+    "remove_place": "Ta bort plats",
+    "add": "Lägg till",
+    "add_company": "Lägg till företag",
+    "add_party": "Lägg till part",
+    "add_place": "Lägg till plats"
   },
   "activity": {
-    "title": "Aktivitet"
+    "title": "Aktivitet",
+    "tabs": {
+      "notes": "Anteckningar",
+      "messages": "Meddelande",
+      "log": "Logg"
+    }
   },
   "sidebar": {
     "label": "Om ärendet, relaterade ärenden, att göra och bilagor",
@@ -59,7 +91,8 @@
       "hand_over": "Överlämna till annan verksamhet"
     },
     "resume": "Återuppta ärende",
-    "reopen": "Återöppna ärende"
+    "reopen": "Återöppna ärende",
+    "assignee_menu": "Ändra handläggare"
   },
   "priority": {
     "HIGH": "Hög",
@@ -103,5 +136,18 @@
     "reload": "Ladda om ärendet",
     "reloading": "Laddar om",
     "failed": "Kunde inte ladda om ärendet"
+  },
+  "assign_errand": {
+    "take": "Ta ärende",
+    "assign_other": "Tilldela annan kollega",
+    "taken": "Du är nu handläggare för ärendet",
+    "title": "Tilldela kollega",
+    "label": "Välj handläggare",
+    "choose": "Välj handläggare",
+    "you": "{{name}} (du)",
+    "confirm": "Tilldela",
+    "saved": "Ärendet tilldelades {{name}}",
+    "failed": "Kunde inte tilldela ärendet",
+    "no_admins": "Kunde inte hämta handläggarna. Försök igen senare."
   }
 }

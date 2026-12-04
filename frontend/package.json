@@ -33,6 +33,7 @@
   "dependencies": {
     "@sk-web-gui/core": "4.6.2",
     "@sk-web-gui/react": "3.1.3",
+    "@sk-web-gui/text-editor": "2.1.0",
     "axios": "^1.21.1",
     "dayjs": "^1.11.23",
     "i18next": "^26.7.2",
@@ -43,6 +44,7 @@
     "next-i18n-router": "^5.5.8",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
+    "react-hook-form": "^7.71.2",
     "react-i18next": "^17.1.13",
     "sass": "^1.108.2",
     "sharp": "^0.35.5",

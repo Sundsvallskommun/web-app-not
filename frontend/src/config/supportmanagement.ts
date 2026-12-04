@@ -1,5 +1,5 @@
 /** The status of a newly received errand. */
-const NEW_STATUS = 'NEW';
+export const NEW_STATUS = 'NEW';
 
 /** The status Avsluta ärende sets. */
 export const SOLVED_STATUS = 'SOLVED';

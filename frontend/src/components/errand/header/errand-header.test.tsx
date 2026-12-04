@@ -1,6 +1,7 @@
 import { EnrichedSupportErrandPriorityEnum } from '@data-contracts/backend/data-contracts';
-import { useMetadataStore } from '@stores/index';
-import { fireEvent, render, screen } from '@testing-library/react';
+import { emptyUser } from '@services/user-service/defaults';
+import { useMetadataStore, useUserStore } from '@stores/index';
+import { fireEvent, render, screen, within } from '@testing-library/react';
 import { beforeEach, describe, expect, it } from 'vitest';
 
 import ErrandHeader from './errand-header.component';
@@ -13,11 +14,13 @@ const errand = {
   priority: EnrichedSupportErrandPriorityEnum.MEDIUM,
   labels: [{ classification: 'CATEGORY', displayName: 'Etableringsärende' }],
   created: '2026-11-23T08:50:00',
+  assignedUserId: 'mym01me',
 };
 
 describe('ErrandHeader', () => {
   beforeEach(() => {
     useMetadataStore.getState().setSupportMetadata({ statuses: [{ name: 'NEW', displayName: 'Inkommet' }] });
+    useUserStore.setState({ user: { ...emptyUser, username: 'mym01me' } });
   });
 
   it('shows the type, status, priority, number and handler', () => {
@@ -30,7 +33,7 @@ describe('ErrandHeader', () => {
   });
 
   it('says the errand is unassigned when no one handles it', () => {
-    render(<ErrandHeader errand={errand} />);
+    render(<ErrandHeader errand={{ ...errand, assignedUserId: undefined }} />);
     expect(screen.getByText('supporterrand:header.unassigned')).toBeInTheDocument();
   });
 
@@ -45,8 +48,14 @@ describe('ErrandHeader', () => {
     expect(screen.getByRole('button', { name: 'supporterrand:header.park' })).toBeInTheDocument();
     expect(screen.getByText('supporterrand:header.saved')).toBeInTheDocument();
 
-    fireEvent.click(screen.getByRole('button', { name: 'supporterrand:header.more' }));
-    expect(screen.getAllByRole('menuitem').map((item) => item.textContent)).toEqual([
+    const more = screen.getByRole('button', { name: 'supporterrand:header.more' });
+    fireEvent.click(more);
+    const moreMenu = screen.getByRole('menu', { name: 'supporterrand:header.more' });
+    expect(
+      within(moreMenu)
+        .getAllByRole('menuitem')
+        .map((item) => item.textContent)
+    ).toEqual([
       'supporterrand:header.menu.change_priority',
       'supporterrand:header.menu.change_status',
       'supporterrand:header.menu.mark_secret',
@@ -66,6 +75,14 @@ describe('ErrandHeader', () => {
     expect(screen.getByRole('button', { name: 'supporterrand:header.reopen' })).toBeEnabled();
     expect(screen.getByRole('button', { name: 'supporterrand:header.more' })).toBeDisabled();
     expect(screen.queryByRole('button', { name: 'supporterrand:header.close' })).not.toBeInTheDocument();
+  });
+
+  it('offers only taking an errand someone else has, beside when it was saved and the menu', () => {
+    render(<ErrandHeader errand={{ ...errand, assignedUserId: 'kol01leg' }} />);
+    expect(screen.getByRole('button', { name: 'supporterrand:assign_errand.take' })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'supporterrand:header.close' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'supporterrand:header.park' })).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'supporterrand:header.more' })).toBeInTheDocument();
   });
 
   it('shows only the heading for a new errand', () => {
