@@ -1,3 +1,5 @@
+import { ErrandFilters, parseErrandFilters, toFilterParams } from './errand-filters';
+
 export const PAGE_SIZES = [12, 30, 50, 100];
 const DEFAULT_PAGE_SIZE = 12;
 
@@ -12,6 +14,7 @@ export interface ErrandListParams {
   size: number;
   sortKey: ErrandSortKey;
   direction: SortDirection;
+  filters: ErrandFilters;
 }
 
 /** Reads the list's state from the URL; anything missing or invalid gets its default. */
@@ -25,8 +28,14 @@ export const parseErrandListParams = (searchParams: Pick<URLSearchParams, 'get'>
     size: PAGE_SIZES.includes(size) ? size : DEFAULT_PAGE_SIZE,
     sortKey: sortKey ?? 'touched',
     direction: sortKey && direction === 'asc' ? 'asc' : 'desc',
+    filters: parseErrandFilters(searchParams),
   };
 };
 
-export const toErrandListQuery = ({ page, size, sortKey, direction }: ErrandListParams): string =>
-  new URLSearchParams({ page: String(page), size: String(size), sort: `${sortKey},${direction}` }).toString();
+export const toErrandListQuery = ({ page, size, sortKey, direction, filters }: ErrandListParams): string =>
+  new URLSearchParams({
+    page: String(page),
+    size: String(size),
+    sort: `${sortKey},${direction}`,
+    ...toFilterParams(filters),
+  }).toString();

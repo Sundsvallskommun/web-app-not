@@ -8,7 +8,6 @@ import { useTranslation } from 'react-i18next';
 import ErrandPriority from '../errand/header/errand-priority.component';
 import ErrandStatusLabel from '../errand/header/errand-status-label.component';
 import { ErrandSortKey } from './errand-list-params';
-import { useAdminNames } from './use-admin-names';
 
 interface ErrandColumn {
   labelKey: string;
@@ -20,9 +19,8 @@ interface ErrandColumn {
 const formatTime = (time?: string) => (time ? dayjs(time).format('YYYY-MM-DD, HH.mm') : '');
 
 // TODO: Förvaltning (Figma) is not shown yet: NOT has no such label; waiting for UX.
-export const useErrandColumns = (): ErrandColumn[] => {
+export const useErrandColumns = (adminNames: ReadonlyMap<string, string> | undefined): ErrandColumn[] => {
   const { t } = useTranslation();
-  const adminNames = useAdminNames();
 
   return [
     {

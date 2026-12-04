@@ -33,12 +33,13 @@ import errorMiddleware from '@middlewares/error.middleware';
 import { buildPublicPathSet, PublicRouteInfo } from '@middlewares/public.decorator';
 import { Profile as SamlProfile, Strategy, VerifiedCallback } from '@node-saml/passport-saml';
 import { logger, stream } from '@utils/logger';
+import { redactUrl } from '@utils/redact-url';
 import bodyParser from 'body-parser';
 import { defaultMetadataStorage } from 'class-transformer/cjs/storage';
 import { validationMetadatasToSchemas } from 'class-validator-jsonschema';
 import compression from 'compression';
 import cookieParser from 'cookie-parser';
-import express, { RequestHandler } from 'express';
+import express, { Request, RequestHandler } from 'express';
 import rateLimit from 'express-rate-limit';
 import session from 'express-session';
 import helmet from 'helmet';
@@ -203,6 +204,8 @@ class App {
   private initializeMiddlewares(publicPaths: Set<string>, publicRoutes: PublicRouteInfo[]) {
     // Trust the nearest reverse proxy so req.ip and rate limiting use the client address.
     this.app.set('trust proxy', 1);
+    // The request log gets the url without search text, which may hold a personal number.
+    morgan.token<Request>('url', req => redactUrl(req.originalUrl));
     this.app.use(morgan(LOG_FORMAT, { stream }));
     // Baseline rate limiting for every route (auth flows, swagger, proxied APIs). Tune per
     // deployment; deployments behind a gateway may also rate-limit at the edge.

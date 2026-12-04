@@ -2,16 +2,16 @@ import { SupportErrandPriorityEnum } from '@data-contracts/backend/data-contract
 import { getSupportErrands } from '@services/supportmanagement/errand-list-service';
 import { getAdmins } from '@services/user-service/admin-service';
 import { emptyUser } from '@services/user-service/defaults';
-import { useMetadataStore, useUserStore } from '@stores/index';
+import { useMetadataStore, useUiStore, useUserStore } from '@stores/index';
 import { fireEvent, render, screen, within } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { NO_FILTERS } from './errand-filters';
 import ErrandList from './errand-list.component';
 
-const mocks = vi.hoisted(() => ({ query: '', router: { push: vi.fn(), replace: vi.fn() } }));
+const mocks = vi.hoisted(() => ({ query: '', router: { push: vi.fn() } }));
 
 vi.mock('next/navigation', () => ({
-  usePathname: () => '/arenden',
   useRouter: () => mocks.router,
   useSearchParams: () => new URLSearchParams(mocks.query),
 }));
@@ -36,17 +36,42 @@ const signIn = (canEditSupportManagement: boolean) => {
   useUserStore.setState({ user: { ...emptyUser, permissions: { canEditSupportManagement } } });
 };
 const renderList = () => render(<ErrandList title="Alla" statuses={statuses} />);
-const lastQuery = () => new URLSearchParams(String(mocks.router.replace.mock.lastCall?.[0]).split('?')[1]);
+const openSearch = () => {
+  fireEvent.click(screen.getByRole('button', { name: 'errands:search.label' }));
+  return screen.getByRole('textbox', { name: 'errands:search.label' });
+};
+const openFilter = (name: string) => {
+  const button = screen.getByRole('button', { name, expanded: false });
+  fireEvent.click(button);
+  return within(button.parentElement ?? document.body);
+};
+const replaceState = vi.spyOn(globalThis.history, 'replaceState');
+const lastQuery = () => new URLSearchParams(String(replaceState.mock.lastCall?.[2]));
 
 describe('ErrandList', () => {
   beforeEach(() => {
     mocks.query = '';
     mocks.router.push.mockReset();
-    mocks.router.replace.mockReset();
+    replaceState.mockReset();
     mockedGet.mockReset().mockResolvedValue({ content: [errand], totalElements: 61, totalPages: 3 });
     mockedGetAdmins.mockReset().mockResolvedValue([{ name: 'abc01abc', displayName: 'Adminsson Admin' }]);
     signIn(true);
-    useMetadataStore.getState().setSupportMetadata({ statuses: [{ name: 'NEW', displayName: 'Inkommet' }] });
+    useUiStore.setState({ errandSearch: '' });
+    useMetadataStore.getState().setSupportMetadata({
+      statuses: [{ name: 'NEW', displayName: 'Inkommet' }],
+      labels: {
+        labelStructure: [
+          {
+            classification: 'ROOT',
+            resourceName: 'ROOT',
+            labels: [
+              { classification: 'CATEGORY', resourceName: 'B', resourcePath: 'ROOT/B', displayName: 'Service' },
+              { classification: 'CATEGORY', resourceName: 'A', resourcePath: 'ROOT/A', displayName: 'Etablering' },
+            ],
+          },
+        ],
+      },
+    });
   });
 
   it('shows the latest errands first, with a link to each', async () => {
@@ -57,7 +82,13 @@ describe('ErrandList', () => {
     expect(screen.getByRole('cell', { name: 'Etablering' })).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'errands:open_errand' })).toHaveAttribute('href', '/arende/NOT-26115412');
     expect(screen.getByText('errands:shown')).toBeInTheDocument();
-    expect(mockedGet).toHaveBeenCalledWith({ status: statuses, page: 0, size: 12, sort: 'touched,desc' });
+    expect(mockedGet).toHaveBeenCalledWith({
+      filters: { ...NO_FILTERS, status: statuses },
+      query: undefined,
+      page: 0,
+      size: 12,
+      sort: 'touched,desc',
+    });
   });
 
   it('shows the status and priority by name', async () => {
@@ -113,11 +144,12 @@ describe('ErrandList', () => {
     fireEvent.click(within(header).getByRole('button'));
     expect(Object.fromEntries(lastQuery())).toEqual({ page: '1', size: '30', sort: 'status,desc' });
 
-    fireEvent.click(screen.getByRole('button', { name: 'errands:column.channel' }));
+    const table = within(screen.getByRole('table'));
+    fireEvent.click(table.getByRole('button', { name: 'errands:column.channel' }));
     expect(lastQuery().get('sort')).toBe('channel,asc');
-    fireEvent.click(screen.getByRole('button', { name: 'errands:column.assignee' }));
+    fireEvent.click(table.getByRole('button', { name: 'errands:column.assignee' }));
     expect(lastQuery().get('sort')).toBe('assignedUserId,asc');
-    expect(screen.queryByRole('button', { name: 'errands:column.errand_type' })).not.toBeInTheDocument();
+    expect(table.queryByRole('button', { name: 'errands:column.errand_type' })).not.toBeInTheDocument();
   });
 
   it('changes page, and starts over when the page size changes', async () => {
@@ -130,6 +162,131 @@ describe('ErrandList', () => {
 
     fireEvent.change(screen.getByLabelText('errands:rows_per_page'), { target: { value: '50' } });
     expect(Object.fromEntries(lastQuery())).toMatchObject({ page: '1', size: '50' });
+  });
+
+  it('searches on Enter, from the first page', async () => {
+    mocks.query = 'page=3';
+    renderList();
+    const field = openSearch();
+    expect(field).toHaveFocus();
+
+    fireEvent.change(field, { target: { value: ' etablering ' } });
+    expect(mockedGet).toHaveBeenCalledTimes(1);
+    fireEvent.keyDown(field, { key: 'Enter' });
+
+    expect(mockedGet).toHaveBeenLastCalledWith(expect.objectContaining({ query: 'etablering' }));
+    expect(lastQuery().get('page')).toBe('1');
+    expect(lastQuery().has('query')).toBe(false);
+    expect(await screen.findByRole('table')).toBeInTheDocument();
+  });
+
+  it('searches with the button and shows everything again when cleared', async () => {
+    renderList();
+    fireEvent.change(openSearch(), { target: { value: 'etablering' } });
+    fireEvent.click(screen.getByRole('button', { name: 'errands:search.button' }));
+    expect(mockedGet).toHaveBeenLastCalledWith(expect.objectContaining({ query: 'etablering' }));
+
+    fireEvent.click(screen.getByRole('button', { name: 'errands:search.reset' }));
+    expect(mockedGet).toHaveBeenLastCalledWith(expect.objectContaining({ query: undefined }));
+    expect(screen.queryByRole('textbox', { name: 'errands:search.label' })).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'errands:search.label' })).toHaveFocus();
+    expect(await screen.findByRole('table')).toBeInTheDocument();
+  });
+
+  it('closes the search field when left empty or on Escape', async () => {
+    renderList();
+    fireEvent.blur(openSearch());
+    expect(screen.queryByRole('textbox', { name: 'errands:search.label' })).not.toBeInTheDocument();
+
+    fireEvent.keyDown(openSearch(), { key: 'Escape' });
+    expect(screen.queryByRole('textbox', { name: 'errands:search.label' })).not.toBeInTheDocument();
+    expect(await screen.findByRole('table')).toBeInTheDocument();
+  });
+
+  it('keeps the search when coming back, and says when nothing matches', async () => {
+    useUiStore.setState({ errandSearch: 'etablering' });
+    mockedGet.mockResolvedValue({ content: [], totalElements: 0, totalPages: 0 });
+    renderList();
+    expect(screen.getByRole('textbox', { name: 'errands:search.label' })).toHaveValue('etablering');
+    expect(await screen.findByText('errands:no_match')).toBeInTheDocument();
+  });
+
+  it('filters from the first page, keeping the other filters', async () => {
+    mocks.query = 'page=3&size=30&priority=HIGH';
+    renderList();
+    expect(await screen.findByRole('table')).toBeInTheDocument();
+
+    const menu = openFilter('errands:column.errand_type');
+    expect(menu.getAllByRole('menuitemcheckbox').map((box) => box.getAttribute('value'))).toEqual(['ROOT/A', 'ROOT/B']);
+    fireEvent.click(menu.getByRole('menuitemcheckbox', { name: 'Service' }));
+    expect(Object.fromEntries(lastQuery())).toMatchObject({ page: '1', size: '30', priority: 'HIGH', type: 'ROOT/B' });
+  });
+
+  it('lists the errands that match the filters', async () => {
+    mocks.query = 'type=ROOT/A&priority=HIGH,LOW&channel=PHONE&assignee=abc01abc&from=2026-11-01&to=2026-11-30';
+    renderList();
+    expect(await screen.findByRole('table')).toBeInTheDocument();
+    expect(mockedGet).toHaveBeenCalledWith(
+      expect.objectContaining({
+        filters: {
+          status: statuses,
+          type: ['ROOT/A'],
+          priority: ['HIGH', 'LOW'],
+          channel: ['PHONE'],
+          assignee: ['abc01abc'],
+          from: '2026-11-01',
+          to: '2026-11-30',
+        },
+      })
+    );
+  });
+
+  it('finds handlers by name', async () => {
+    mockedGetAdmins.mockResolvedValue([
+      { name: 'abc01abc', displayName: 'Adminsson Admin' },
+      { name: 'xyz01xyz', displayName: 'Annan Admin' },
+    ]);
+    renderList();
+    await screen.findByRole('cell', { name: 'Adminsson Admin' });
+
+    const menu = openFilter('errands:column.assignee');
+    fireEvent.change(menu.getByRole('textbox', { name: 'errands:filter.search' }), { target: { value: 'annan' } });
+    expect(menu.getAllByRole('menuitemcheckbox')).toHaveLength(1);
+    fireEvent.click(menu.getByRole('menuitemcheckbox', { name: 'Annan Admin' }));
+    expect(lastQuery().get('assignee')).toBe('xyz01xyz');
+  });
+
+  it('filters on registration dates with the button', async () => {
+    renderList();
+    expect(await screen.findByRole('table')).toBeInTheDocument();
+    openFilter('errands:column.created');
+    fireEvent.change(screen.getByLabelText('errands:filter.from'), { target: { value: '2026-11-10' } });
+    fireEvent.change(screen.getByLabelText('errands:filter.to'), { target: { value: '2026-11-01' } });
+    expect(screen.getByRole('button', { name: 'errands:filter.apply' })).toBeDisabled();
+    fireEvent.change(screen.getByLabelText('errands:filter.to'), { target: { value: '2026-11-20' } });
+    expect(replaceState).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole('button', { name: 'errands:filter.apply' }));
+    expect(Object.fromEntries(lastQuery())).toMatchObject({ from: '2026-11-10', to: '2026-11-20' });
+  });
+
+  it('removes one filter, or all of them', async () => {
+    mocks.query = 'priority=HIGH,LOW&from=2026-11-01';
+    renderList();
+    expect(await screen.findByRole('table')).toBeInTheDocument();
+
+    const [firstChip] = screen.getAllByRole('button', { name: 'errands:filter.remove' });
+    if (firstChip) fireEvent.click(firstChip);
+    expect(Object.fromEntries(lastQuery())).toMatchObject({ priority: 'LOW', from: '2026-11-01' });
+
+    fireEvent.click(screen.getByRole('button', { name: 'errands:filter.clear' }));
+    expect([...lastQuery().keys()]).toEqual(['page', 'size', 'sort']);
+  });
+
+  it('says when nothing matches the filters', async () => {
+    mocks.query = 'priority=HIGH';
+    mockedGet.mockResolvedValue({ content: [], totalElements: 0, totalPages: 0 });
+    renderList();
+    expect(await screen.findByText('errands:no_match')).toBeInTheDocument();
   });
 
   it('goes to the last page when asked for one beyond it', async () => {

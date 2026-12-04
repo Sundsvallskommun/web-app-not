@@ -29,6 +29,13 @@ export class ErrandFilterQuery {
   @JSONSchema({ description: 'Username: errands assigned to the user, or unassigned errands reported by the user' })
   assignee?: string;
 
+  @CsvQueryParam()
+  @IsArray()
+  @Matches(USERNAME, { each: true })
+  @IsOptional()
+  @JSONSchema({ description: 'Comma-separated usernames: errands assigned to any of them' })
+  assignedTo?: string[];
+
   @Transform(({ value }: { value: unknown }) => value === true || value === 'true')
   @IsBoolean()
   @IsOptional()

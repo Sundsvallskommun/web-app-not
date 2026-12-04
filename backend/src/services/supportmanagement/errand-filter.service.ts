@@ -45,6 +45,7 @@ export const buildErrandFilter = (filter: ErrandFilterQuery): string | undefined
   if (filter.assignee) {
     clauses.push(`(assignedUserId:'${filter.assignee}' or (assignedUserId is null and reporterUserId:'${filter.assignee}'))`);
   }
+  if (filter.assignedTo?.length) clauses.push(anyOf('assignedUserId', filter.assignedTo));
   if (filter.hasCustomer) clauses.push(`exists(stakeholders.role:'PRIMARY')`);
   if (filter.priority?.length) clauses.push(anyOf('priority', filter.priority));
   if (filter.status?.length) clauses.push(anyOf('status', filter.status));

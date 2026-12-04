@@ -4,6 +4,23 @@
   "loading": "Hämtar ärenden",
   "error": "Kunde inte hämta ärendena",
   "empty": "Det finns inga ärenden",
+  "no_match": "Inga ärenden matchar",
+  "search": {
+    "label": "Sök i listan",
+    "button": "Sök",
+    "reset": "Rensa sökningen"
+  },
+  "filter": {
+    "search": "Sök i {{filter}}",
+    "search_placeholder": "Skriv för att söka",
+    "from": "Från och med",
+    "to": "Till och med",
+    "from_date": "Från {{date}}",
+    "to_date": "Till {{date}}",
+    "apply": "Visa",
+    "remove": "Ta bort filtret {{filter}}",
+    "clear": "Rensa alla"
+  },
   "open_errand": "Öppna ärende {{errandNumber}}",
   "rows_per_page": "Rader per sida:",
   "rows": "{{rows}} st",
