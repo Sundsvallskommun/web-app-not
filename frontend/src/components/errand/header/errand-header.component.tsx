@@ -7,6 +7,7 @@ import ErrandActions from './errand-actions.component';
 import ErrandAssignee from './errand-assignee.component';
 import ErrandMoreMenu from './errand-more-menu.component';
 import ErrandPriority from './errand-priority.component';
+import ErrandSaveButton from './errand-save-button.component';
 import ErrandSavedAt from './errand-saved-at.component';
 import ErrandStatusLabel from './errand-status-label.component';
 import { errandTypeOf } from './errand-type';
@@ -59,6 +60,7 @@ const ErrandHeader = ({ errand }: ErrandHeaderProps) => {
             {savedAt ?
               <ErrandSavedAt savedAt={savedAt} />
             : null}
+            <ErrandSaveButton errand={errand} />
             <ErrandMoreMenu errand={errand} />
           </div>
         </>

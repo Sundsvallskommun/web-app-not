@@ -1,7 +1,7 @@
 import { SupportMetadataLabel } from '@data-contracts/backend/data-contracts';
 import { describe, expect, it } from 'vitest';
 
-import { findLabelPath, labelLevels, replaceCategorization, resolveLabelPath } from './label-tree';
+import { categorizationError, findLabelPath, labelLevels, replaceCategorization, resolveLabelPath } from './label-tree';
 
 const label = (
   id: string,
@@ -69,5 +69,30 @@ describe('label tree', () => {
       ['old', ['a', 'b', 'old']],
       ['old1', ['old1']],
     ]);
+  });
+
+  describe('categorizationError', () => {
+    const labels = (...ids: string[]) => ids.map((id) => ({ id }));
+
+    it('accepts a path down to a label with nothing below it to pick', () => {
+      expect(categorizationError(tree, labels('b', 'b1', 'b1x'), [])).toBeUndefined();
+      expect(categorizationError(tree, labels('a'), [])).toBeUndefined();
+    });
+
+    it('asks for more when the chosen label has something below it to pick, or nothing is chosen', () => {
+      expect(categorizationError(tree, labels('b', 'b1'), [])).toBe('incomplete');
+      expect(categorizationError(tree, labels('b'), [])).toBe('incomplete');
+      expect(categorizationError(tree, [], [])).toBe('incomplete');
+    });
+
+    it('refuses a newly chosen deprecated label, or one below it', () => {
+      expect(categorizationError(tree, labels('b', 'b2'), [])).toBe('deprecated');
+      expect(categorizationError(tree, labels('old', 'old1'), labels('old'))).toBe('deprecated');
+    });
+
+    it('keeps a deprecated label the errand already carries, with nothing more to pick below it', () => {
+      expect(categorizationError(tree, labels('old'), labels('old'))).toBeUndefined();
+      expect(categorizationError(tree, labels('b', 'b2'), labels('b', 'b2'))).toBeUndefined();
+    });
   });
 });

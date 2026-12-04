@@ -33,7 +33,11 @@
     "add": "Lägg till",
     "add_company": "Lägg till företag",
     "add_party": "Lägg till part",
-    "add_place": "Lägg till plats"
+    "add_place": "Lägg till plats",
+    "categorization_error": {
+      "incomplete": "Välj ett alternativ för att kunna spara",
+      "deprecated": "Typen används inte längre. Välj en annan."
+    }
   },
   "activity": {
     "title": "Aktivitet",
@@ -149,5 +153,9 @@
     "saved": "Ärendet tilldelades {{name}}",
     "failed": "Kunde inte tilldela ärendet",
     "no_admins": "Kunde inte hämta handläggarna. Försök igen senare."
+  },
+  "save_errand": {
+    "saved": "Ärendet sparades",
+    "failed": "Kunde inte spara ärendet"
   }
 }
