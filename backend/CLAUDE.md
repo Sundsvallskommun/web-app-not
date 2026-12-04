@@ -39,7 +39,7 @@ Several handlers can have the same errand open. Every write that changes an erra
 | `/legalentity/…` (search, profile, engagements) | `legalentity/legal-entity.controller` | `legalentity/legal-entity.service`, `party/party.service` | LegalEntity, Party, Citizen |
 | `/users/admins` | `activedirectory/active-directory.controller` | - (members cached in memory for an hour; group is `ADMIN_GROUP` in `DOMAIN`) | ActiveDirectory |
 | `/supportmanagement/errands` (list, count, by number, get, create, update) | `supportmanagement/support-errand.controller` | `errand-filter.service`, `new-errand.service`, `stakeholder-person-numbers` | SupportManagement |
-| `/supportmanagement/metadata` | `supportmanagement/support-metadata.controller` | - | SupportManagement |
+| `/supportmanagement/metadata` | `supportmanagement/support-metadata.controller` | `utils/categorization-labels` (the label tree below `CATEGORIZATION_ROOT`) | SupportManagement |
 | `…/errands/:errandId/attachments` | `supportmanagement/support-attachment.controller` | `support-attachment.service` (upload + purpose), `utils/file-upload` (allowed types, safe download headers) | SupportManagement |
 | `…/errands/:errandId/notes` | `supportmanagement/support-note.controller` | `support-note.service`, `support-note-rules` (write rules: open errand, tjänsteanteckning is read-only) | SupportManagement |
 | `…/errands/:errandId/facilities` | `supportmanagement/support-facility.controller` | `support-facility.service`, `facility-parameters` | SupportManagement |

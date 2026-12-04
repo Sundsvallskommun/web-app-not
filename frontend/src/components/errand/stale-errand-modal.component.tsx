@@ -6,11 +6,16 @@ import { useErrandStore } from '@stores/index';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
+interface StaleErrandModalProps {
+  errandId: string;
+  onReloaded: () => void;
+}
+
 /**
  * Shown when a save was refused because someone else changed the errand since it was read.
  * The handler reads the errand again and then redoes the change on what is there now.
  */
-const StaleErrandModal = ({ errandId }: { errandId: string }) => {
+const StaleErrandModal = ({ errandId, onReloaded }: StaleErrandModalProps) => {
   const { t } = useTranslation();
   const toast = useSnackbar();
   const setErrand = useErrandStore((store) => store.setErrand);
@@ -20,6 +25,7 @@ const StaleErrandModal = ({ errandId }: { errandId: string }) => {
     setLoading(true);
     try {
       setErrand(await getSupportErrandById(errandId));
+      onReloaded();
     } catch {
       toast({ status: 'error', message: t('supporterrand:stale.failed') });
     } finally {

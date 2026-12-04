@@ -2,45 +2,33 @@ import { __DEV__ } from '@sk-web-gui/react';
 import { create } from 'zustand';
 import { devtools } from 'zustand/middleware';
 
-type FeatureFlags = Record<string, boolean>;
+import { envFeatureFlags, FeatureFlag, FeatureFlags } from '../config/feature-flags';
 
 interface FeatureFlagState {
   flags: FeatureFlags;
-  /** True once the runtime feature flags have been fetched (or the fetch failed), i.e. `flags` holds its final values. */
-  loaded: boolean;
 }
 
 interface FeatureFlagActions {
   setFlags: (flags: FeatureFlags) => void;
-  setLoaded: (loaded: boolean) => void;
-  isEnabled: (flag: string) => boolean;
+  isEnabled: (flag: FeatureFlag) => boolean;
   reset: () => void;
 }
 
 type FeatureFlagStore = FeatureFlagState & FeatureFlagActions;
 
-const initialState: FeatureFlagState = {
-  flags: {},
-  loaded: false,
-};
+/** Starts out with the flags from the frontend env file; see config/feature-flags.ts. */
+const initialState = (): FeatureFlagState => ({ flags: envFeatureFlags() });
 
-/**
- * Scaffolding: NOT's backend does not expose feature flags yet.
- * @public
- */
 export const useFeatureFlagStore = create<FeatureFlagStore>()(
   devtools(
     (set, get) => ({
-      ...initialState,
+      ...initialState(),
       setFlags: (flags) => {
         set({ flags });
       },
-      setLoaded: (loaded) => {
-        set({ loaded });
-      },
-      isEnabled: (flag) => get().flags[flag] ?? false,
+      isEnabled: (flag) => get().flags[flag],
       reset: () => {
-        set(initialState);
+        set(initialState());
       },
     }),
     { name: 'feature-flag-store', enabled: __DEV__ }

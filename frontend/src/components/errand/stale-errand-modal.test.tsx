@@ -1,9 +1,35 @@
 import { getSupportErrandById } from '@services/supportmanagement/support-errand-service';
 import { useErrandStore } from '@stores/index';
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import ErrandLoader from './errand-loader.component';
+
+interface EditorProps {
+  value: { markup: string };
+  onChange: (event: { target: { value: { markup: string } } }) => void;
+  onTextChange: (delta: unknown, previous: unknown, source: string) => void;
+}
+
+// Stands in for the Quill editor, as a plain text field.
+vi.mock('next/dynamic', () => ({
+  default: () => {
+    const Editor = ({ value, onChange, onTextChange }: EditorProps) => (
+      <textarea
+        value={value.markup}
+        onChange={(event) => {
+          onChange({ target: { value: { markup: event.target.value } } });
+          onTextChange(undefined, undefined, 'user');
+        }}
+      />
+    );
+    return Editor;
+  },
+}));
+
+vi.mock('@services/supportmanagement/support-facility-service', () => ({
+  getSupportFacilities: vi.fn().mockResolvedValue([]),
+}));
 
 vi.mock('@services/supportmanagement/support-errand-service', () => ({
   getSupportErrandByNumber: vi.fn().mockResolvedValue({
@@ -44,5 +70,26 @@ describe('a stale errand', () => {
     expect(mockedGetById).toHaveBeenCalledWith('3f0e57b2-2876-4cb8-aa71-537b5805be27');
     expect(useErrandStore.getState().errand?.version).toBe(5);
     expect(screen.queryByRole('dialog', { name: 'supporterrand:stale.title' })).not.toBeInTheDocument();
+  });
+
+  it('drops unsaved edits on reload, so they do not hide what someone else changed', async () => {
+    mockedGetById.mockResolvedValue({
+      id: '3f0e57b2-2876-4cb8-aa71-537b5805be27',
+      version: 5,
+      errandNumber: 'NOT-26120001',
+      description: 'theirs',
+    });
+    render(<ErrandLoader errandNumber="NOT-26120001" />);
+    const description = async () =>
+      within(await screen.findByRole('group', { name: 'supporterrand:details.description' })).getByRole('textbox');
+    fireEvent.change(await description(), { target: { value: 'mine' } });
+    expect(await description()).toHaveValue('mine');
+
+    useErrandStore.getState().markStale();
+    fireEvent.click(await screen.findByRole('button', { name: 'supporterrand:stale.reload' }));
+
+    await waitFor(async () => {
+      expect(await description()).toHaveValue('theirs');
+    });
   });
 });

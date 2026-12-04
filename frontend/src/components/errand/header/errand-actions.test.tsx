@@ -1,5 +1,6 @@
 import { updateSupportErrand } from '@services/supportmanagement/support-errand-service';
-import { useErrandStore } from '@stores/index';
+import { emptyUser } from '@services/user-service/defaults';
+import { useErrandStore, useUserStore } from '@stores/index';
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -8,12 +9,35 @@ import ErrandActions from './errand-actions.component';
 vi.mock('@services/supportmanagement/support-errand-service', () => ({ updateSupportErrand: vi.fn() }));
 
 const mockedUpdate = vi.mocked(updateSupportErrand);
-const errand = { id: '3f0e57b2-2876-4cb8-aa71-537b5805be27', version: 3, errandNumber: 'NOT-26120001', status: 'NEW' };
+const errand = {
+  id: '3f0e57b2-2876-4cb8-aa71-537b5805be27',
+  version: 3,
+  errandNumber: 'NOT-26120001',
+  status: 'NEW',
+  assignedUserId: 'mym01me',
+};
 
 describe('ErrandActions', () => {
   beforeEach(() => {
     mockedUpdate.mockReset();
     useErrandStore.getState().reset();
+    useUserStore.setState({ user: { ...emptyUser, username: 'mym01me' } });
+  });
+
+  it.each([
+    ['someone else has', 'kol01leg'],
+    ['no one has', undefined],
+  ])('offers only taking an open errand %s', async (_case, assignedUserId) => {
+    mockedUpdate.mockResolvedValue({ ...errand, status: 'ONGOING' });
+    render(<ErrandActions errand={{ ...errand, assignedUserId }} />);
+
+    expect(screen.queryByRole('button', { name: 'supporterrand:header.close' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'supporterrand:header.park' })).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'supporterrand:assign_errand.take' }));
+
+    await waitFor(() => {
+      expect(mockedUpdate).toHaveBeenCalledWith(errand.id, 3, { assignedUserId: 'mym01me', status: 'ONGOING' });
+    });
   });
 
   it('offers closing and parking an open errand', () => {

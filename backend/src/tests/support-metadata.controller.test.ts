@@ -5,6 +5,7 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vites
 
 import App from '@/app';
 import { BASE_URL_PREFIX } from '@/config';
+import { CATEGORIZATION_ROOT } from '@/config/supportmanagement';
 import { CONTROLLERS } from '@/controllers';
 import { HttpException } from '@/exceptions/HttpException';
 
@@ -64,6 +65,16 @@ describe('SupportMetadataController', () => {
     expect(response.status).toBe(200);
     expect(await response.json()).toEqual({ data: metadata, message: 'success' });
     expect(upstream.get).toHaveBeenCalledWith({ url: METADATA_URL, sentBy: sentByHandler });
+  });
+
+  it('returns the labels below the categorization root', async () => {
+    const root = { classification: 'ROOT', resourceName: CATEGORIZATION_ROOT, labels: metadata.labels.labelStructure };
+    const tagRoot = { classification: 'ROOT', resourceName: 'TAGROOT', labels: [] };
+    upstream.get.mockResolvedValue({ data: { ...metadata, labels: { labelStructure: [tagRoot, root] } }, message: 'success' });
+
+    const response = await getMetadata();
+
+    expect(await response.json()).toEqual({ data: metadata, message: 'success' });
   });
 
   it('passes on an upstream error', async () => {
