@@ -1,0 +1,51 @@
+'use client';
+
+import { Tabs } from '@sk-web-gui/react';
+import { ComponentType } from 'react';
+import { useTranslation } from 'react-i18next';
+
+import { FeatureFlag } from '../../../config/feature-flags';
+import { useFeatureFlagStore } from '../../../stores';
+import ErrandCard from '../errand-card.component';
+import ActivityLog from './activity-log.component';
+import ActivityMessages from './activity-messages.component';
+import ActivityNotes from './activity-notes.component';
+
+interface ActivityTab {
+  key: 'notes' | 'messages' | 'log';
+  Panel: ComponentType;
+  /** Shown only while this feature flag is on. */
+  flag?: FeatureFlag;
+}
+
+const activityTabs: ActivityTab[] = [
+  { key: 'notes', Panel: ActivityNotes },
+  { key: 'messages', Panel: ActivityMessages },
+  { key: 'log', Panel: ActivityLog, flag: 'useActivityLog' },
+];
+
+/** The errand's activity: notes, messages and the event log, one tab each. */
+const ErrandActivity = () => {
+  const { t } = useTranslation();
+  const flags = useFeatureFlagStore((state) => state.flags);
+  // Filtered rather than rendered as `{flag && <Tabs.Item>}`: Tabs counts every child, `false` included,
+  // which would throw off its arrow-key wrap-around.
+  const tabs = activityTabs.filter((tab) => !tab.flag || flags[tab.flag]);
+
+  return (
+    <ErrandCard title={t('supporterrand:activity.title')}>
+      <Tabs>
+        {tabs.map(({ key, Panel }) => (
+          <Tabs.Item key={key}>
+            <Tabs.Button>{t(`supporterrand:activity.tabs.${key}`)}</Tabs.Button>
+            <Tabs.Content>
+              <Panel />
+            </Tabs.Content>
+          </Tabs.Item>
+        ))}
+      </Tabs>
+    </ErrandCard>
+  );
+};
+
+export default ErrandActivity;

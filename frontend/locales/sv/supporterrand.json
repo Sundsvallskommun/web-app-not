@@ -36,7 +36,12 @@
     "add_place": "Lägg till plats"
   },
   "activity": {
-    "title": "Aktivitet"
+    "title": "Aktivitet",
+    "tabs": {
+      "notes": "Anteckningar",
+      "messages": "Meddelande",
+      "log": "Logg"
+    }
   },
   "sidebar": {
     "label": "Om ärendet, relaterade ärenden, att göra och bilagor",
