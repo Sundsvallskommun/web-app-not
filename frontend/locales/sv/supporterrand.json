@@ -86,7 +86,8 @@
       "hand_over": "Överlämna till annan verksamhet"
     },
     "resume": "Återuppta ärende",
-    "reopen": "Återöppna ärende"
+    "reopen": "Återöppna ärende",
+    "assignee_menu": "Ändra handläggare"
   },
   "priority": {
     "HIGH": "Hög",
@@ -130,5 +131,18 @@
     "reload": "Ladda om ärendet",
     "reloading": "Laddar om",
     "failed": "Kunde inte ladda om ärendet"
+  },
+  "assign_errand": {
+    "take": "Ta ärende",
+    "assign_other": "Tilldela annan kollega",
+    "taken": "Du är nu handläggare för ärendet",
+    "title": "Tilldela kollega",
+    "label": "Välj handläggare",
+    "choose": "Välj handläggare",
+    "you": "{{name}} (du)",
+    "confirm": "Tilldela",
+    "saved": "Ärendet tilldelades {{name}}",
+    "failed": "Kunde inte tilldela ärendet",
+    "no_admins": "Kunde inte hämta handläggarna. Försök igen senare."
   }
 }

@@ -1,7 +1,7 @@
 import { EnrichedSupportErrand, UpdateSupportErrandDto } from '@data-contracts/backend/data-contracts';
 import dayjs, { Dayjs } from 'dayjs';
 
-import { ONGOING_STATUS, SOLVED_STATUS, SUSPENDED_STATUS } from '../../../config/supportmanagement';
+import { NEW_STATUS, ONGOING_STATUS, SOLVED_STATUS, SUSPENDED_STATUS } from '../../../config/supportmanagement';
 
 /** The hour of the day a parked errand wakes up, as in Draken. */
 const RESUME_HOUR = 7;
@@ -26,4 +26,10 @@ export const parking = (until: string, now: Dayjs = dayjs()): UpdateSupportErran
     suspendedFrom: now.toISOString(),
     suspendedTo: dayjs(until).hour(RESUME_HOUR).toISOString(),
   },
+});
+
+/** Hands the errand to a handler. A new errand is then being worked on, as in the prototype. */
+export const assigning = (errand: EnrichedSupportErrand, username: string): UpdateSupportErrandDto => ({
+  assignedUserId: username,
+  ...(errand.status === NEW_STATUS && { status: ONGOING_STATUS }),
 });

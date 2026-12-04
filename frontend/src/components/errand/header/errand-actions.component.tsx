@@ -11,14 +11,19 @@ import { closing, reopening, resuming } from './errand-status-changes';
 import ParkErrandModal from './park-errand-modal.component';
 import { StoredErrand } from './stored-errand';
 import { useSaveErrand } from './use-save-errand';
+import { useTakeErrand } from './use-take-errand';
 
 type Dialog = 'close' | 'park' | 'reopen';
 
-/** Closing the errand and parking or resuming it; reopening it once it is closed. */
+/**
+ * Closing the errand and parking or resuming it; reopening it once it is closed.
+ * An open errand someone else has, or no one has, offers only taking it, as in the prototype.
+ */
 const ErrandActions = ({ errand }: { errand: StoredErrand }) => {
   const { t } = useTranslation();
   const [openDialog, setOpenDialog] = useState<Dialog>();
   const { save, saving } = useSaveErrand();
+  const { take, saving: taking, isMine } = useTakeErrand(errand);
   const closeDialog = () => {
     setOpenDialog(undefined);
   };
@@ -32,7 +37,17 @@ const ErrandActions = ({ errand }: { errand: StoredErrand }) => {
 
   return (
     <div className="flex flex-wrap gap-16">
-      {isClosed ?
+      {!isClosed && !isMine ?
+        <Button
+          variant="primary"
+          color="vattjom"
+          onClick={() => void take()}
+          loading={taking}
+          loadingText={t('common:saving')}
+        >
+          {t('supporterrand:assign_errand.take')}
+        </Button>
+      : isClosed ?
         <Button
           variant="primary"
           color="vattjom"

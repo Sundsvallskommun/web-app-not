@@ -46,7 +46,9 @@ const ErrandHeader = ({ errand }: ErrandHeaderProps) => {
                 {errand.errandNumber}
               </span>
             : null}
-            <ErrandAssignee assignedUserId={errand.assignedUserId} />
+            {isStoredErrand(errand) ?
+              <ErrandAssignee errand={errand} />
+            : null}
           </div>
         : null}
       </div>
