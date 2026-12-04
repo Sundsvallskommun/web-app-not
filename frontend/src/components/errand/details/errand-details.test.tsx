@@ -1,7 +1,7 @@
 import { EnrichedSupportErrand, SupportMetadataLabel } from '@data-contracts/backend/data-contracts';
 import { getSupportFacilities } from '@services/supportmanagement/support-facility-service';
 import { useMetadataStore } from '@stores/index';
-import { fireEvent, render, screen, within } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { useWatch } from 'react-hook-form';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -201,17 +201,18 @@ describe('ErrandDetails', () => {
     renderDetails({ errand: { ...errand, id: 'errand-id' } });
     await screen.findByText('Gatan 1');
 
-    const choices = screen.getAllByRole('menu', { hidden: true }).map((menu) =>
-      within(menu)
-        .getAllByRole('menuitem', { hidden: true })
-        .map(({ textContent }) => textContent)
-    );
-
-    expect(choices).toEqual([
-      ['supporterrand:details.change_company', 'supporterrand:details.remove_company'],
-      ['supporterrand:details.edit', 'supporterrand:details.remove'],
-      ['supporterrand:details.show_map', 'supporterrand:details.change_place', 'supporterrand:details.remove_place'],
-    ]);
+    await waitFor(() => {
+      const choices = screen.getAllByRole('menu', { hidden: true }).map((menu) =>
+        within(menu)
+          .getAllByRole('menuitem', { hidden: true })
+          .map(({ textContent }) => textContent)
+      );
+      expect(choices).toEqual([
+        ['supporterrand:details.change_company', 'supporterrand:details.remove_company'],
+        ['supporterrand:details.edit', 'supporterrand:details.remove'],
+        ['supporterrand:details.show_map', 'supporterrand:details.change_place', 'supporterrand:details.remove_place'],
+      ]);
+    });
   });
 
   it('closes the menu when a choice is picked', () => {
