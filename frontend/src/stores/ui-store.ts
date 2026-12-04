@@ -9,12 +9,15 @@ interface UiState {
   errandCounts: ErrandCounts;
   /** In memory only: it may hold a personal number, so it stays out of the URL and the browser's storage. */
   errandSearch: string;
+  /** The latest errand list's URL query, so the side nav keeps its filters when switching list. */
+  errandListQuery: string;
 }
 
 interface UiActions {
   toggleSideNav: () => void;
   setErrandCounts: (errandCounts: ErrandCounts) => void;
   setErrandSearch: (errandSearch: string) => void;
+  setErrandListQuery: (errandListQuery: string) => void;
 }
 
 type UiStore = UiState & UiActions;
@@ -27,9 +30,11 @@ export const useUiStore = create<UiStore>()(
         sideNavOpen: true,
         errandCounts: {},
         errandSearch: '',
+        errandListQuery: '',
         toggleSideNav: () => set((state) => ({ sideNavOpen: !state.sideNavOpen })),
         setErrandCounts: (errandCounts) => set({ errandCounts }),
         setErrandSearch: (errandSearch) => set({ errandSearch }),
+        setErrandListQuery: (errandListQuery) => set({ errandListQuery }),
       }),
       {
         name: `${process.env.NEXT_PUBLIC_APP_NAME}-ui-store`,

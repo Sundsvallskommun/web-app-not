@@ -12,23 +12,20 @@ interface ErrandListState {
   result?: SupportErrandPage;
 }
 
-/** Fetches a page of errands. `statuses` must be a stable reference. */
-export const useErrandList = (
-  statuses: string[] | undefined,
-  search: string,
-  params: ErrandListParams
-): ErrandListState => {
+/** Fetches a page of errands with exactly the given filters; nothing until `enabled`. */
+export const useErrandList = (search: string, params: ErrandListParams, enabled: boolean): ErrandListState => {
   const [state, setState] = useState<ErrandListState>({ status: 'loading' });
 
   // As text, so equal params don't fetch again.
   const listQuery = toErrandListQuery(params);
 
   useEffect(() => {
+    if (!enabled) return;
     const { page, size, sortKey, direction, filters } = parseErrandListParams(new URLSearchParams(listQuery));
     let cancelled = false;
     setState((previous) => ({ ...previous, status: 'loading' }));
     getSupportErrands({
-      filters: { ...filters, status: statuses ?? filters.status },
+      filters,
       query: search || undefined,
       page: page - 1,
       size,
@@ -44,7 +41,7 @@ export const useErrandList = (
     return () => {
       cancelled = true;
     };
-  }, [statuses, search, listQuery]);
+  }, [enabled, search, listQuery]);
 
   return state;
 };

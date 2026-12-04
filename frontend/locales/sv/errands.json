@@ -1,5 +1,4 @@
 {
-  "all_errands": "Alla ärenden",
   "shown": "Visar {{shown}} av {{total}} ärenden",
   "loading": "Hämtar ärenden",
   "error": "Kunde inte hämta ärendena",

@@ -1,16 +1,6 @@
+import { ErrandListView } from '@components/errand-list/errand-list-views';
 import { ErrandCountKey } from '@services/supportmanagement/errand-count-service';
-import {
-  Building,
-  CircleCheckBig,
-  CirclePause,
-  FilePen,
-  Files,
-  FileUser,
-  House,
-  Inbox,
-  type LucideIcon,
-  Users,
-} from 'lucide-react';
+import { Building, CirclePause, FilePen, Files, FileUser, House, Inbox, type LucideIcon, Users } from 'lucide-react';
 
 export interface SideNavItem {
   labelKey: string;
@@ -18,6 +8,8 @@ export interface SideNavItem {
   /** Items without a page yet have no href and are shown disabled. */
   href?: string;
   countKey?: ErrandCountKey;
+  /** For the errand lists, which all live on /arenden. */
+  view?: ErrandListView;
 }
 
 interface SideNavGroup {
@@ -30,7 +22,7 @@ export const sideNavGroups: SideNavGroup[] = [
     labelKey: 'my_work',
     items: [
       { labelKey: 'overview', icon: House, href: '/oversikt' },
-      { labelKey: 'my_errands', icon: FileUser, countKey: 'mine' },
+      { labelKey: 'my_errands', icon: FileUser, href: '/arenden', view: 'mina', countKey: 'mine' },
     ],
   },
   {
@@ -43,11 +35,10 @@ export const sideNavGroups: SideNavGroup[] = [
   {
     labelKey: 'errands',
     items: [
-      { labelKey: 'all_errands', icon: Files, href: '/arenden', countKey: 'all' },
-      { labelKey: 'new_errands', icon: Inbox, countKey: 'new' },
-      { labelKey: 'ongoing_errands', icon: FilePen, countKey: 'ongoing' },
-      { labelKey: 'suspended_errands', icon: CirclePause, countKey: 'suspended' },
-      { labelKey: 'closed_errands', icon: CircleCheckBig, countKey: 'closed' },
+      { labelKey: 'all_errands', icon: Files, href: '/arenden', view: 'alla', countKey: 'all' },
+      { labelKey: 'new_errands', icon: Inbox, href: '/arenden', view: 'nya', countKey: 'new' },
+      { labelKey: 'ongoing_errands', icon: FilePen, href: '/arenden', view: 'oppna', countKey: 'ongoing' },
+      { labelKey: 'suspended_errands', icon: CirclePause, href: '/arenden', view: 'parkerade', countKey: 'suspended' },
     ],
   },
 ];

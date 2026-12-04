@@ -20,7 +20,6 @@ vi.mock('@services/user-service/admin-service', () => ({ getAdmins: vi.fn() }));
 
 const mockedGet = vi.mocked(getSupportErrands);
 const mockedGetAdmins = vi.mocked(getAdmins);
-const statuses = ['NEW', 'ONGOING'];
 const errand = {
   id: '3f0e57b2-2876-4cb8-aa71-537b5805be27',
   errandNumber: 'NOT-26115412',
@@ -35,7 +34,7 @@ const errand = {
 const signIn = (canEditSupportManagement: boolean) => {
   useUserStore.setState({ user: { ...emptyUser, permissions: { canEditSupportManagement } } });
 };
-const renderList = () => render(<ErrandList title="Alla" statuses={statuses} />);
+const renderList = () => render(<ErrandList />);
 const openSearch = () => {
   fireEvent.click(screen.getByRole('button', { name: 'errands:search.label' }));
   return screen.getByRole('textbox', { name: 'errands:search.label' });
@@ -74,16 +73,52 @@ describe('ErrandList', () => {
     });
   });
 
+  it('lists the view chosen in the side nav, with its own filter hidden and kept', async () => {
+    mocks.query = 'vy=oppna&status=NEW&priority=HIGH';
+    renderList();
+    expect(screen.getByRole('heading', { level: 1, name: 'layout:side_nav.ongoing_errands' })).toBeInTheDocument();
+    expect(await screen.findByRole('table')).toBeInTheDocument();
+    expect(mockedGet).toHaveBeenCalledWith(
+      expect.objectContaining({ filters: { ...NO_FILTERS, status: ['ONGOING', 'PENDING'], priority: ['HIGH'] } })
+    );
+    expect(screen.queryByRole('button', { name: 'errands:column.status', expanded: false })).not.toBeInTheDocument();
+    expect(screen.getAllByRole('button', { name: 'errands:filter.remove' })).toHaveLength(1);
+
+    fireEvent.click(screen.getByRole('button', { name: 'errands:filter.clear' }));
+    expect(Object.fromEntries(lastQuery())).toMatchObject({ vy: 'oppna', status: 'NEW' });
+    expect(lastQuery().has('priority')).toBe(false);
+    expect(useUiStore.getState().errandListQuery).toContain('vy=oppna');
+  });
+
+  it('lists the errands assigned to me, once it knows who I am', async () => {
+    mocks.query = 'vy=mina&assignee=xyz01xyz';
+    useUserStore.setState({ user: { ...emptyUser, username: '', permissions: { canEditSupportManagement: true } } });
+    const { rerender } = renderList();
+    expect(mockedGet).not.toHaveBeenCalled();
+
+    useUserStore.setState({
+      user: { ...emptyUser, username: 'abc01abc', permissions: { canEditSupportManagement: true } },
+    });
+    rerender(<ErrandList />);
+    expect(await screen.findByRole('table')).toBeInTheDocument();
+    expect(mockedGet).toHaveBeenCalledWith(
+      expect.objectContaining({ filters: { ...NO_FILTERS, assignee: ['abc01abc'] } })
+    );
+    expect(screen.getByRole('heading', { level: 1, name: 'layout:side_nav.my_errands' })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'errands:column.assignee', expanded: false })).not.toBeInTheDocument();
+  });
+
   it('shows the latest errands first, with a link to each', async () => {
     renderList();
 
     expect(screen.getByLabelText('errands:loading')).toBeInTheDocument();
+    expect(screen.getByRole('heading', { level: 1, name: 'layout:side_nav.all_errands' })).toBeInTheDocument();
     expect(await screen.findByRole('cell', { name: 'NOT-26115412' })).toBeInTheDocument();
     expect(screen.getByRole('cell', { name: 'Etablering' })).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'errands:open_errand' })).toHaveAttribute('href', '/arende/NOT-26115412');
     expect(screen.getByText('errands:shown')).toBeInTheDocument();
     expect(mockedGet).toHaveBeenCalledWith({
-      filters: { ...NO_FILTERS, status: statuses },
+      filters: NO_FILTERS,
       query: undefined,
       page: 0,
       size: 12,
@@ -229,7 +264,7 @@ describe('ErrandList', () => {
     expect(mockedGet).toHaveBeenCalledWith(
       expect.objectContaining({
         filters: {
-          status: statuses,
+          status: [],
           type: ['ROOT/A'],
           priority: ['HIGH', 'LOW'],
           channel: ['PHONE'],

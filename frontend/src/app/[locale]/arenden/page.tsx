@@ -1,4 +1,4 @@
-import AllErrands from '@components/errand-list/all-errands.component';
+import ErrandList from '@components/errand-list/errand-list.component';
 import DefaultLayout from '@layouts/default-layout/default-layout.component';
 import Main from '@layouts/main/main.component';
 import { Suspense } from 'react';
@@ -9,7 +9,7 @@ export default function ArendenPage() {
     <DefaultLayout>
       <Main>
         <Suspense>
-          <AllErrands />
+          <ErrandList />
         </Suspense>
       </Main>
     </DefaultLayout>
