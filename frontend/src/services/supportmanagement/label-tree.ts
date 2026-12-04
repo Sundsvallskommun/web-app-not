@@ -70,3 +70,25 @@ export const labelLevels = (tree: SupportMetadataLabel[], path: SupportMetadataL
 };
 
 export const labelDisplayName = (label: SupportMetadataLabel): string => label.displayName ?? label.resourceName;
+
+/**
+ * - `incomplete`: there is more to pick below the chosen label, or nothing is chosen.
+ * - `deprecated`: a deprecated label, or one below it, is chosen that the saved errand does not carry.
+ */
+export type CategorizationError = 'incomplete' | 'deprecated';
+
+/** Why the errand's categorization cannot be saved, if it cannot. */
+export const categorizationError = (
+  tree: SupportMetadataLabel[],
+  labels: SupportErrandLabel[],
+  savedLabels: SupportErrandLabel[]
+): CategorizationError | undefined => {
+  const path = resolveLabelPath(tree, labels);
+  const saved = new Set(savedLabels.map(({ id }) => id));
+  let deprecated = false;
+  for (const label of path) {
+    deprecated = deprecated || label.deprecated === true;
+    if (deprecated && !saved.has(label.id)) return 'deprecated';
+  }
+  return labelLevels(tree, path).length > path.length ? 'incomplete' : undefined;
+};

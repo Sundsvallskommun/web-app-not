@@ -306,6 +306,7 @@ export interface SupportJsonParameterInput {
 export interface SupportLabelInput {
   /** @format uuid */
   id: string;
+  version?: number;
 }
 
 export interface SupportContactChannel {
@@ -952,78 +953,78 @@ export interface UserApiResponse {
 }
 
 export enum SupportErrandAttachmentChannelEnum {
-  EMAIL = "EMAIL",
-  ESERVICE = "ESERVICE",
-  WEB_UI = "WEB_UI",
-  MY_PAGES = "MY_PAGES",
+  EMAIL = 'EMAIL',
+  ESERVICE = 'ESERVICE',
+  WEB_UI = 'WEB_UI',
+  MY_PAGES = 'MY_PAGES',
 }
 
 export enum ErrandFilterQueryPriorityEnum {
-  LOW = "LOW",
-  MEDIUM = "MEDIUM",
-  HIGH = "HIGH",
+  LOW = 'LOW',
+  MEDIUM = 'MEDIUM',
+  HIGH = 'HIGH',
 }
 
 export enum ErrandListQueryPriorityEnum {
-  LOW = "LOW",
-  MEDIUM = "MEDIUM",
-  HIGH = "HIGH",
+  LOW = 'LOW',
+  MEDIUM = 'MEDIUM',
+  HIGH = 'HIGH',
 }
 
 export enum UpdateSupportErrandDtoPriorityEnum {
-  LOW = "LOW",
-  MEDIUM = "MEDIUM",
-  HIGH = "HIGH",
+  LOW = 'LOW',
+  MEDIUM = 'MEDIUM',
+  HIGH = 'HIGH',
 }
 
 export enum SupportErrandPriorityEnum {
-  LOW = "LOW",
-  MEDIUM = "MEDIUM",
-  HIGH = "HIGH",
+  LOW = 'LOW',
+  MEDIUM = 'MEDIUM',
+  HIGH = 'HIGH',
 }
 
 export enum SupportErrandLifecycleEnum {
-  DRAFT = "DRAFT",
-  ACTIVE = "ACTIVE",
+  DRAFT = 'DRAFT',
+  ACTIVE = 'ACTIVE',
 }
 
 export enum EnrichedSupportErrandPriorityEnum {
-  LOW = "LOW",
-  MEDIUM = "MEDIUM",
-  HIGH = "HIGH",
+  LOW = 'LOW',
+  MEDIUM = 'MEDIUM',
+  HIGH = 'HIGH',
 }
 
 export enum EnrichedSupportErrandLifecycleEnum {
-  DRAFT = "DRAFT",
-  ACTIVE = "ACTIVE",
+  DRAFT = 'DRAFT',
+  ACTIVE = 'ACTIVE',
 }
 
 /** Defaults to INTERNAL */
 export enum NewSupportNoteInputNoteTypeEnum {
-  INTERNAL = "INTERNAL",
-  PUBLIC = "PUBLIC",
+  INTERNAL = 'INTERNAL',
+  PUBLIC = 'PUBLIC',
 }
 
 /** Defaults to INTERNAL */
 export enum SupportNoteListQueryNoteTypeEnum {
-  INTERNAL = "INTERNAL",
-  PUBLIC = "PUBLIC",
+  INTERNAL = 'INTERNAL',
+  PUBLIC = 'PUBLIC',
 }
 
 export enum SupportErrandControllerGetErrandsParamsPriorityEnum {
-  LOW = "LOW",
-  MEDIUM = "MEDIUM",
-  HIGH = "HIGH",
+  LOW = 'LOW',
+  MEDIUM = 'MEDIUM',
+  HIGH = 'HIGH',
 }
 
 export enum SupportErrandControllerCountErrandsParamsPriorityEnum {
-  LOW = "LOW",
-  MEDIUM = "MEDIUM",
-  HIGH = "HIGH",
+  LOW = 'LOW',
+  MEDIUM = 'MEDIUM',
+  HIGH = 'HIGH',
 }
 
 /** Defaults to INTERNAL */
 export enum SupportNoteControllerListParamsNoteTypeEnum {
-  INTERNAL = "INTERNAL",
-  PUBLIC = "PUBLIC",
+  INTERNAL = 'INTERNAL',
+  PUBLIC = 'PUBLIC',
 }
