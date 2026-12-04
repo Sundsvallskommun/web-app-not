@@ -20,8 +20,7 @@
     "all_errands": "Alla ärenden",
     "new_errands": "Nya ärenden",
     "ongoing_errands": "Öppna ärenden",
-    "suspended_errands": "Parkerade ärenden",
-    "closed_errands": "Avslutade ärenden"
+    "suspended_errands": "Parkerade ärenden"
   },
   "cookies": {
     "title": "Kakor på {{app}}",

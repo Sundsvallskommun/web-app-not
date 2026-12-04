@@ -1,5 +1,6 @@
 'use client';
 
+import { errandListHref, parseErrandListParams } from '@components/errand-list/errand-list-params';
 import { Button, cx } from '@sk-web-gui/react';
 import { useUiStore } from '@stores/index';
 import { ChevronsLeft, ChevronsRight, SquareArrowOutUpRight } from 'lucide-react';
@@ -17,12 +18,17 @@ const CONTENT_INSET = 'px-18';
 const isActivePath = (pathname: string, href?: string) =>
   !!href && (pathname === href || pathname.startsWith(`${href}/`));
 
+const ERRAND_LIST_PATH = '/arenden';
+
 export default function SideNav() {
   const { t } = useTranslation();
   const pathname = usePathname();
   const open = useUiStore((state) => state.sideNavOpen);
   const toggleSideNav = useUiStore((state) => state.toggleSideNav);
   const counts = useErrandCounts();
+  // From the store, since search params would need a Suspense boundary around every page.
+  const latestListQuery = useUiStore((state) => state.errandListQuery);
+  const currentView = parseErrandListParams(new URLSearchParams(latestListQuery)).view;
 
   useEffect(() => {
     void useUiStore.persist.rehydrate();
@@ -63,9 +69,16 @@ export default function SideNav() {
                 </span>
               )}
               <ul aria-label={groupLabel} className="flex flex-col gap-8">
-                {group.items.map((item) => (
+                {group.items.map(({ view, ...item }) => (
                   <li key={item.labelKey} className="flex flex-col">
-                    <SideNavLink item={item} open={open} active={isActivePath(pathname, item.href)} counts={counts} />
+                    <SideNavLink
+                      item={view ? { ...item, href: errandListHref(latestListQuery, view) } : item}
+                      open={open}
+                      active={
+                        view ? pathname === ERRAND_LIST_PATH && view === currentView : isActivePath(pathname, item.href)
+                      }
+                      counts={counts}
+                    />
                   </li>
                 ))}
               </ul>

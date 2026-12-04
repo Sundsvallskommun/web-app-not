@@ -17,16 +17,18 @@ describe('getSupportErrandCount', () => {
   });
 
   it('leaves out the status when none is given', async () => {
-    await getSupportErrandCount({ assignee: 'anna01' });
+    await getSupportErrandCount({ assignedTo: ['anna01'] });
     expect(mockedGet).toHaveBeenCalledWith('supportmanagement/errands/count', {
-      params: { status: undefined, assignee: 'anna01' },
+      params: { status: undefined, assignedTo: 'anna01' },
     });
   });
 
   it('sends statuses comma-separated and returns the count', async () => {
-    await expect(getSupportErrandCount({ status: ['NEW', 'ONGOING'], assignee: 'anna01' })).resolves.toBe(7);
+    await expect(getSupportErrandCount({ status: ['NEW', 'ONGOING'], assignedTo: ['anna01', 'bob02'] })).resolves.toBe(
+      7
+    );
     expect(mockedGet).toHaveBeenCalledWith('supportmanagement/errands/count', {
-      params: { status: 'NEW,ONGOING', assignee: 'anna01' },
+      params: { status: 'NEW,ONGOING', assignedTo: 'anna01,bob02' },
     });
   });
 });
