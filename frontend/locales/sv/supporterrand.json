@@ -32,7 +32,9 @@
     "SOCIAL_MEDIA": "Sociala medier",
     "PHONE": "Telefon",
     "WEB_UI": "Draken",
-    "ESERVICE": "E-tjänst"
+    "ESERVICE": "E-tjänst",
+    "ESERVICE_INTERNAL": "E-tjänst (intern)",
+    "MIGRATION": "Migrerat ärende"
   },
   "field": {
     "errandNumber": "Ärendenummer"

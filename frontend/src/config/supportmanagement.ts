@@ -10,11 +10,12 @@ export const SUSPENDED_STATUS = 'SUSPENDED';
 /** The status Återuppta ärende and Återöppna ärende set. */
 export const ONGOING_STATUS = 'ONGOING';
 
+const PENDING_STATUS = 'PENDING';
+
 /** NOT's namespace statuses, grouped the way the side nav counts them. */
 export const NEW_STATUSES = [NEW_STATUS];
-export const ONGOING_STATUSES = [ONGOING_STATUS];
+export const ONGOING_STATUSES = [ONGOING_STATUS, PENDING_STATUS];
 export const SUSPENDED_STATUSES = [SUSPENDED_STATUS];
-export const ACTIVE_STATUSES = [...NEW_STATUSES, ...ONGOING_STATUSES, ...SUSPENDED_STATUSES];
 
 /**
  * Statuses of an errand that is closed.

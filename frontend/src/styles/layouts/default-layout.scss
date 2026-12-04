@@ -12,7 +12,7 @@
   }
 
   .main-content-padding {
-    @apply pt-[30px] pb-20 md:px-lg w-full flex flex-col grow;
+    @apply p-24 md:p-40 w-full flex flex-col grow bg-background-content rounded-cards;
   }
 
   .next-link-a {

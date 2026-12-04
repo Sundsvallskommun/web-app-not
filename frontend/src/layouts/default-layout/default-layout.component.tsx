@@ -4,7 +4,7 @@ import HeaderLogo from '@components/header-logo/header-logo.component';
 import SideNav from '@components/side-nav/side-nav.component';
 import MobileMenu from '@components/user-menu/mobile-menu.component';
 import UserMenu from '@components/user-menu/user-menu.component';
-import { CookieConsent, Header, Link } from '@sk-web-gui/react';
+import { CookieConsent, cx, Header, Link } from '@sk-web-gui/react';
 import NextLink from 'next/link';
 import { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -49,7 +49,7 @@ export default function DefaultLayout({
 
       <div className="flex flex-grow w-full">
         {!hideSideNav && <SideNav />}
-        <div className="main-container flex-grow relative min-w-0 flex flex-col">
+        <div className={cx('main-container flex-grow relative min-w-0 flex flex-col', !fullBleed && 'pr-16 pb-24')}>
           <div className={fullBleed ? 'w-full flex flex-col grow' : 'main-content-padding'}>{children}</div>
         </div>
       </div>

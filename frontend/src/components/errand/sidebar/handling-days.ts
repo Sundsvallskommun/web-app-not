@@ -1,7 +1,7 @@
 import { EnrichedSupportErrand } from '@data-contracts/backend/data-contracts';
 import dayjs from 'dayjs';
 
-import { CLOSED_ERRAND_STATUSES } from '../../../config/supportmanagement';
+import { isClosedErrand } from '../../../config/supportmanagement';
 
 /**
  * Whole days the errand has been handled: from registration until today, or until it was last
@@ -9,7 +9,7 @@ import { CLOSED_ERRAND_STATUSES } from '../../../config/supportmanagement';
  */
 export const handlingDaysOf = (errand: EnrichedSupportErrand, now = dayjs()): number | undefined => {
   if (!errand.created) return undefined;
-  const closed = !!errand.status && CLOSED_ERRAND_STATUSES.has(errand.status);
+  const closed = isClosedErrand(errand.status);
   const end = closed && errand.modified ? dayjs(errand.modified) : now;
   return Math.max(0, end.startOf('day').diff(dayjs(errand.created).startOf('day'), 'day'));
 };

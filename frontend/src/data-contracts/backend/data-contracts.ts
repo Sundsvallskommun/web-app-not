@@ -10,6 +10,17 @@
  * ---------------------------------------------------------------
  */
 
+export interface AdUser {
+  displayName?: string;
+  name?: string;
+  guid?: string;
+}
+
+export interface AdUsersApiResponse {
+  data: AdUser[];
+  message: string;
+}
+
 export interface PersonNumberDto {
   /**
    * Personal number, YYYYMMDDNNNN
