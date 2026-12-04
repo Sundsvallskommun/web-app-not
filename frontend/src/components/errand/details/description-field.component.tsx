@@ -1,7 +1,7 @@
 'use client';
 
 import dynamic from 'next/dynamic';
-import { useId, useRef } from 'react';
+import { useRef } from 'react';
 import { useController } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 
@@ -13,15 +13,12 @@ const TextEditor = dynamic(() => import('@sk-web-gui/text-editor'), { ssr: false
 /** "Beskrivning": rich text, stored as HTML. */
 const DescriptionField = ({ disabled }: { disabled?: boolean }) => {
   const { t } = useTranslation();
-  const labelId = useId();
   const { field } = useController<ErrandFormValues, 'description'>({ name: 'description' });
   const latestMarkup = useRef(field.value);
 
   return (
-    <div role="group" aria-labelledby={labelId} className="flex flex-col gap-8">
-      <span id={labelId} className="text-label-medium">
-        {t('supporterrand:details.description')}
-      </span>
+    <fieldset className="m-0 p-0 border-0 min-w-0 flex flex-col gap-8">
+      <legend className="p-0 mb-8 text-label-medium">{t('supporterrand:details.description')}</legend>
       <TextEditor
         className="errand-description-editor w-full"
         disableToolbar
@@ -35,7 +32,7 @@ const DescriptionField = ({ disabled }: { disabled?: boolean }) => {
           if (source === 'user') field.onChange(latestMarkup.current);
         }}
       />
-    </div>
+    </fieldset>
   );
 };
 
