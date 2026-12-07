@@ -8,6 +8,7 @@ import ErrandDetails from './details/errand-details.component';
 import ErrandStatusBanner from './errand-status-banner.component';
 import ErrandForm from './form/errand-form.component';
 import ErrandHeader from './header/errand-header.component';
+import LeaveErrandGuard from './save/leave-errand-guard.component';
 import ErrandSidebar from './sidebar/errand-sidebar.component';
 
 interface ErrandViewProps {
@@ -19,6 +20,7 @@ interface ErrandViewProps {
 const ErrandView = ({ errand }: ErrandViewProps) => {
   return (
     <ErrandForm errand={errand}>
+      <LeaveErrandGuard />
       <div className="flex flex-col grow">
         <ErrandHeader errand={errand} />
         <div className="flex flex-col lg:flex-row grow">

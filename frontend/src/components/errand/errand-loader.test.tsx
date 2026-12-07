@@ -6,6 +6,9 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import ErrandLoader from './errand-loader.component';
 
+// The errand view guards leaving it, which needs the App Router.
+vi.mock('next/navigation', () => ({ useRouter: () => ({ push: vi.fn() }) }));
+
 vi.mock('@services/supportmanagement/support-errand-service', () => ({ getSupportErrandByNumber: vi.fn() }));
 
 const mockedGetByNumber = vi.mocked(getSupportErrandByNumber);

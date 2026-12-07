@@ -5,6 +5,9 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import ErrandLoader from './errand-loader.component';
 
+// The errand view guards leaving it, which needs the App Router.
+vi.mock('next/navigation', () => ({ useRouter: () => ({ push: vi.fn() }) }));
+
 interface EditorProps {
   value: { markup: string };
   onChange: (event: { target: { value: { markup: string } } }) => void;
@@ -81,7 +84,7 @@ describe('a stale errand', () => {
     });
     render(<ErrandLoader errandNumber="NOT-26120001" />);
     const description = async () =>
-      within(await screen.findByRole('group', { name: 'supporterrand:details.description' })).getByRole('textbox');
+      within(await screen.findByRole('group', { name: /^supporterrand:details.description/ })).getByRole('textbox');
     fireEvent.change(await description(), { target: { value: 'mine' } });
     expect(await description()).toHaveValue('mine');
 

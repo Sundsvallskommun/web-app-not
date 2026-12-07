@@ -3,10 +3,12 @@ import { updateSupportErrand } from '@services/supportmanagement/support-errand-
 import { useErrandStore, useMetadataStore } from '@stores/index';
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { AxiosError, AxiosHeaders } from 'axios';
+import { useController } from 'react-hook-form';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import ErrandTypeField from '../details/errand-type/errand-type-field.component';
 import ErrandForm from '../form/errand-form.component';
+import { ErrandFormValues } from '../form/errand-form-values';
 import { StoredErrand } from '../save/stored-errand';
 import ErrandSaveButton from './errand-save-button.component';
 
@@ -39,11 +41,18 @@ const errand: StoredErrand = {
   ],
 };
 
+/** A description saved by hand, as one without autosave is. */
+const Description = () => {
+  const { field } = useController<ErrandFormValues, 'description'>({ name: 'description' });
+  return <input aria-label="description" {...field} />;
+};
+
 const renderSave = (shown: StoredErrand = errand) => {
   useErrandStore.getState().setErrand(shown);
   return render(
     <ErrandForm errand={shown}>
       <ErrandTypeField />
+      <Description />
       <ErrandSaveButton errand={shown} />
     </ErrandForm>
   );
@@ -167,5 +176,30 @@ describe('Saving the categorization', () => {
     } finally {
       vi.useRealTimers();
     }
+  });
+
+  it('saves a field without autosave by hand, and is then disabled again', async () => {
+    mockedUpdate.mockResolvedValue({ ...errand, version: 4, description: 'mine' });
+    renderSave();
+
+    fireEvent.change(screen.getByLabelText('description'), { target: { value: 'mine' } });
+    fireEvent.click(saveButton());
+
+    await waitFor(() => {
+      expect(saveButton()).toBeDisabled();
+    });
+    expect(mockedUpdate).toHaveBeenCalledTimes(1);
+    expect(mockedUpdate).toHaveBeenCalledWith(errand.id, 3, { description: 'mine' });
+  });
+
+  it('saves nothing while a changed field cannot be saved yet', async () => {
+    renderSave();
+
+    fireEvent.change(screen.getByLabelText('description'), { target: { value: 'mine' } });
+    fireEvent.click(screen.getByLabelText('Namn deep'));
+    fireEvent.click(saveButton());
+
+    expect(await screen.findByText('supporterrand:details.categorization_error.incomplete')).toBeInTheDocument();
+    expect(mockedUpdate).not.toHaveBeenCalled();
   });
 });

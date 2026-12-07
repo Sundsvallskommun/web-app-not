@@ -1,6 +1,7 @@
 import { updateSupportErrand } from '@services/supportmanagement/support-errand-service';
 import { useErrandStore } from '@stores/index';
 import { act, renderHook } from '@testing-library/react';
+import { AxiosError, AxiosHeaders } from 'axios';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { useSaveErrand } from './use-save-errand';
@@ -10,6 +11,44 @@ vi.mock('@services/supportmanagement/support-errand-service', () => ({ updateSup
 const mockedUpdate = vi.mocked(updateSupportErrand);
 const errand = { id: '3f0e57b2-2876-4cb8-aa71-537b5805be27', version: 3, status: 'ONGOING' };
 const messages = { failure: 'failed' };
+const otherErrand = { id: 'e1c0c1f4-5b8e-4a55-9d36-0f6a1f0f3c11', version: 1, status: 'NEW' };
+
+const conflict = () =>
+  new AxiosError('conflict', AxiosError.ERR_BAD_REQUEST, undefined, undefined, {
+    status: 409,
+    statusText: 'Conflict',
+    data: undefined,
+    headers: {},
+    config: { headers: new AxiosHeaders() },
+  });
+
+/** Starts a save of `errand` that is still on its way when the handler opens the other errand. */
+const saveThenOpenOther = async (finish: (respond: (saved: typeof errand) => void, refuse: () => void) => void) => {
+  let respond: (saved: typeof errand) => void = () => undefined;
+  let refuse: () => void = () => undefined;
+  mockedUpdate.mockImplementationOnce(
+    () =>
+      new Promise((resolve, reject) => {
+        respond = resolve;
+        refuse = () => {
+          reject(conflict());
+        };
+      })
+  );
+  const { result } = renderHook(() => useSaveErrand());
+  let saving: Promise<unknown> = Promise.resolve();
+  act(() => {
+    saving = result.current.save(errand, { title: 'on the way out' }, messages);
+  });
+  await vi.waitFor(() => {
+    expect(mockedUpdate).toHaveBeenCalledTimes(1);
+  });
+  useErrandStore.getState().setErrand(otherErrand);
+  await act(async () => {
+    finish(respond, refuse);
+    await saving;
+  });
+};
 
 describe('useSaveErrand', () => {
   beforeEach(() => {
@@ -55,6 +94,32 @@ describe('useSaveErrand', () => {
       expect(await result.current.save(errand, { title: 'later' }, messages)).toBe('conflict');
     });
     expect(mockedUpdate).not.toHaveBeenCalled();
+  });
+
+  it('keeps the errand the handler opened when a save of the one they left finishes after it', async () => {
+    await saveThenOpenOther((respond) => {
+      respond({ ...errand, version: 4 });
+    });
+
+    expect(useErrandStore.getState().errand).toEqual(otherErrand);
+  });
+
+  it('does not mark the errand the handler opened stale when a save of the one they left is refused', async () => {
+    await saveThenOpenOther((_respond, refuse) => {
+      refuse();
+    });
+
+    expect(useErrandStore.getState()).toMatchObject({ errand: otherErrand, stale: false });
+  });
+
+  it('marks the open errand stale when its save is refused as a conflict', async () => {
+    mockedUpdate.mockRejectedValueOnce(conflict());
+    const { result } = renderHook(() => useSaveErrand());
+
+    await act(async () => {
+      expect(await result.current.save(errand, { title: 'theirs first' }, messages)).toBe('conflict');
+    });
+    expect(useErrandStore.getState().stale).toBe(true);
   });
 
   it('notes a failed save until one succeeds', async () => {

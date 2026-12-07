@@ -36,6 +36,8 @@ const latestVersionOf = (errand: StoredErrand): StoredErrand => {
   return isStoredErrand(held) && held.id === errand.id ? held : errand;
 };
 
+const isOpen = (errand: StoredErrand): boolean => useErrandStore.getState().errand?.id === errand.id;
+
 /** Saves changes to an errand against the version it was read at, one save at a time, and says how it went. */
 export const useSaveErrand = () => {
   const toast = useSnackbar();
@@ -51,12 +53,13 @@ export const useSaveErrand = () => {
     if (stale) return 'conflict';
     try {
       const current = latestVersionOf(errand);
-      setErrand(await updateSupportErrand(current.id, current.version, changes));
+      const saved = await updateSupportErrand(current.id, current.version, changes);
+      if (isOpen(errand)) setErrand(saved);
       if (messages.success) toast({ status: 'success', message: messages.success });
       return 'saved';
     } catch (error) {
       if (axios.isAxiosError(error) && CONFLICT_STATUSES.has(error.response?.status ?? 0)) {
-        markStale();
+        if (isOpen(errand)) markStale();
         return 'conflict';
       }
       toast({ status: 'error', message: messages.failure });

@@ -27,7 +27,6 @@ const Labels = () => {
   const { field } = useController<ErrandFormValues, 'labels'>({ name: 'labels' });
   useAutosave('labels', {
     delay: DELAY,
-    toChanges: (labels) => ({ labels: labels.flatMap(({ id }) => (id ? [{ id }] : [])) }),
     ready: (labels) => labels.every(({ id }) => id !== 'partial'),
   });
   const pick = (id: string) => {
@@ -51,7 +50,7 @@ const Labels = () => {
 
 const renderAutosave = (shown: StoredErrand = errand) => {
   useErrandStore.getState().setErrand(shown);
-  render(
+  return render(
     <ErrandForm errand={shown}>
       <Labels />
     </ErrandForm>
@@ -127,5 +126,47 @@ describe('useAutosave', () => {
     await rest();
 
     expect(mockedUpdate).not.toHaveBeenCalled();
+  });
+
+  it('sends a resting change at once when the errand is left, instead of dropping it', async () => {
+    mockedUpdate.mockResolvedValue(savedAs(4, [{ id: 'first' }]));
+    const { unmount } = renderAutosave();
+
+    fireEvent.click(screen.getByRole('button', { name: 'first' }));
+    await rest(DELAY - 1);
+    unmount();
+    await rest(0);
+
+    expect(mockedUpdate).toHaveBeenCalledTimes(1);
+    expect(mockedUpdate).toHaveBeenCalledWith(errand.id, 3, { labels: [{ id: 'first' }] });
+  });
+
+  it('never saves a change made before the errand went stale, not even once it is reloaded or left', async () => {
+    const { unmount } = renderAutosave();
+
+    fireEvent.click(screen.getByRole('button', { name: 'first' }));
+    act(() => {
+      useErrandStore.getState().markStale();
+    });
+    act(() => {
+      useErrandStore.getState().setErrand(savedAs(7, [{ id: 'theirs' }]));
+    });
+    await rest();
+    unmount();
+    await rest(0);
+
+    expect(mockedUpdate).not.toHaveBeenCalled();
+  });
+
+  it('does not send a change again when the errand is left after it was sent', async () => {
+    mockedUpdate.mockResolvedValue(savedAs(4, [{ id: 'first' }]));
+    const { unmount } = renderAutosave();
+
+    fireEvent.click(screen.getByRole('button', { name: 'first' }));
+    await rest();
+    unmount();
+    await rest(0);
+
+    expect(mockedUpdate).toHaveBeenCalledTimes(1);
   });
 });

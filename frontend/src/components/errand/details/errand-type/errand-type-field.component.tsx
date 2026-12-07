@@ -6,7 +6,7 @@ import { useErrandStore, useMetadataStore } from '@stores/index';
 import { useController, useFormContext } from 'react-hook-form';
 
 import { ErrandFormValues } from '../../form/errand-form-values';
-import { relabeling } from '../../save/errand-label-changes';
+import UnsavedMarker from '../../form/unsaved-marker.component';
 import { useAutosave } from '../../save/use-autosave';
 import LabelTreePicker from './label-tree-picker.component';
 
@@ -25,22 +25,26 @@ const ErrandTypeField = ({ disabled }: { disabled?: boolean }) => {
   });
   useAutosave('labels', {
     delay: 0,
-    toChanges: relabeling,
     ready: (labels) => !!tree && !errorIn(labels),
   });
   if (!tree) return null;
   return (
-    <LabelTreePicker
-      tree={tree}
-      value={field.value}
-      disabled={disabled}
-      error={fieldState.error?.message}
-      onChange={(path) => {
-        field.onChange(replaceCategorization(tree, field.value, path));
-        // The form validates on save only, so a shown error is checked again as the handler fixes it.
-        if (fieldState.error) void trigger('labels');
-      }}
-    />
+    <div className="flex flex-col gap-8">
+      <LabelTreePicker
+        tree={tree}
+        value={field.value}
+        disabled={disabled}
+        error={fieldState.error?.message}
+        onChange={(path) => {
+          field.onChange(replaceCategorization(tree, field.value, path));
+          // The form validates on save only, so a shown error is checked again as the handler fixes it.
+          if (fieldState.error) void trigger('labels');
+        }}
+      />
+      <div className="self-start">
+        <UnsavedMarker name="labels" />
+      </div>
+    </div>
   );
 };
 

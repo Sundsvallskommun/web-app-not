@@ -37,7 +37,8 @@
     "categorization_error": {
       "incomplete": "Välj ett alternativ för att kunna spara",
       "deprecated": "Typen används inte längre. Välj en annan."
-    }
+    },
+    "unsaved": "Ej sparad"
   },
   "activity": {
     "title": "Aktivitet",
@@ -89,6 +90,7 @@
     "saved": "Sparat {{when}}",
     "saving": "Sparar…",
     "save_failed": "Kunde inte spara",
+    "unsaved": "Osparade ändringar",
     "more": "Mer",
     "menu": {
       "change_priority": "Ändra prioritet",
@@ -166,5 +168,11 @@
   "save_errand": {
     "saved": "Ärendet sparades",
     "failed": "Kunde inte spara ärendet"
+  },
+  "leave_errand": {
+    "title": "Lämna ärendet?",
+    "question": "Ändringar som inte har sparats går förlorade.",
+    "stay": "Stanna kvar",
+    "leave": "Lämna ärendet"
   }
 }
