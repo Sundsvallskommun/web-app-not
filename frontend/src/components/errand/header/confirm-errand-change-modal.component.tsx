@@ -4,8 +4,8 @@ import { UpdateSupportErrandDto } from '@data-contracts/backend/data-contracts';
 import { Button, Modal } from '@sk-web-gui/react';
 import { useTranslation } from 'react-i18next';
 
-import { StoredErrand } from './stored-errand';
-import { useSaveErrand } from './use-save-errand';
+import { StoredErrand } from '../save/stored-errand';
+import { useSaveErrand } from '../save/use-save-errand';
 
 interface ConfirmErrandChangeModalProps {
   errand: StoredErrand;

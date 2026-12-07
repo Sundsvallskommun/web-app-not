@@ -3,9 +3,9 @@
 import { useUserStore } from '@stores/index';
 import { useTranslation } from 'react-i18next';
 
+import { StoredErrand } from '../save/stored-errand';
+import { useSaveErrand } from '../save/use-save-errand';
 import { assigning } from './errand-status-changes';
-import { StoredErrand } from './stored-errand';
-import { useSaveErrand } from './use-save-errand';
 
 /** Whether the signed-in handler has the errand, and a way for them to take it. */
 export const useTakeErrand = (errand: StoredErrand) => {

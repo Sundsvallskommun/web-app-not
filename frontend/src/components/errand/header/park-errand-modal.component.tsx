@@ -5,9 +5,9 @@ import dayjs from 'dayjs';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
+import { StoredErrand } from '../save/stored-errand';
+import { useSaveErrand } from '../save/use-save-errand';
 import { parking } from './errand-status-changes';
-import { StoredErrand } from './stored-errand';
-import { useSaveErrand } from './use-save-errand';
 
 interface ParkErrandModalProps {
   errand: StoredErrand;

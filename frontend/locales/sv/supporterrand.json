@@ -87,6 +87,8 @@
     "close": "Avsluta ärende",
     "park": "Parkera ärende",
     "saved": "Sparat {{when}}",
+    "saving": "Sparar…",
+    "save_failed": "Kunde inte spara",
     "more": "Mer",
     "menu": {
       "change_priority": "Ändra prioritet",

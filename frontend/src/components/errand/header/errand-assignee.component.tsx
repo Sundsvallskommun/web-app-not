@@ -7,8 +7,8 @@ import { useTranslation } from 'react-i18next';
 
 import { isClosedErrand } from '../../../config/supportmanagement';
 import { useAdmins } from '../../admins/use-admins';
+import { StoredErrand } from '../save/stored-errand';
 import AssignErrandModal from './assign-errand-modal.component';
-import { StoredErrand } from './stored-errand';
 import { useTakeErrand } from './use-take-errand';
 
 /** Who handles the errand, and a menu to take it or hand it to a colleague. Locked once the errand is closed. */
