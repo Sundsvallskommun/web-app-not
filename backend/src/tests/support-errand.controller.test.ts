@@ -384,6 +384,26 @@ describe('SupportErrandController', () => {
       );
     });
 
+    describe('labels', () => {
+      beforeEach(() => {
+        upstream.patch.mockResolvedValue({ data: errand, message: 'success' });
+      });
+
+      it('sends the labels upstream by id and version only', async () => {
+        const response = await patchErrand({ labels: [{ id: mockSupportLabelId, version: 2 }] });
+
+        expect(response.status).toBe(200);
+        expect(upstream.patch).toHaveBeenCalledWith(expect.objectContaining({ data: { labels: [{ id: mockSupportLabelId, version: 2 }] } }));
+      });
+
+      it('answers 400 to a label sent with more than its id and version', async () => {
+        const response = await patchErrand({ labels: [{ id: mockSupportLabelId, resourceName: 'TYPE', labels: [] }] });
+
+        expect(response.status).toBe(400);
+        expect(upstream.patch).not.toHaveBeenCalled();
+      });
+    });
+
     it.each([
       [412, 'If-Match version does not match current resource version'],
       [409, 'The errand was changed by someone else'],

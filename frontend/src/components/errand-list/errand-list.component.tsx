@@ -6,6 +6,7 @@ import { useSearchParams } from 'next/navigation';
 import { useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
 
+import { useAdminNames } from '../admins/use-admin-names';
 import ErrandFilterChips from './errand-filter-chips.component';
 import ErrandFilterMenus from './errand-filter-menus.component';
 import { ErrandFilters, hasFilters } from './errand-filters';
@@ -13,7 +14,6 @@ import { ErrandListParams, ErrandSortKey, parseErrandListParams, toErrandListQue
 import ErrandSearch from './errand-search.component';
 import ErrandTable from './errand-table.component';
 import ErrandTableFooter from './errand-table-footer.component';
-import { useAdminNames } from './use-admin-names';
 import { useErrandList } from './use-errand-list';
 import { useFilterOptions } from './use-filter-options';
 

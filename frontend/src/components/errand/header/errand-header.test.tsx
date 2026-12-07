@@ -1,9 +1,11 @@
 import { EnrichedSupportErrandPriorityEnum } from '@data-contracts/backend/data-contracts';
+import { EnrichedSupportErrand } from '@data-contracts/backend/data-contracts';
 import { emptyUser } from '@services/user-service/defaults';
 import { useMetadataStore, useUserStore } from '@stores/index';
 import { fireEvent, render, screen, within } from '@testing-library/react';
 import { beforeEach, describe, expect, it } from 'vitest';
 
+import ErrandForm from '../form/errand-form.component';
 import ErrandHeader from './errand-header.component';
 
 const errand = {
@@ -17,6 +19,14 @@ const errand = {
   assignedUserId: 'mym01me',
 };
 
+/** The header lives in the errand form, as on the errand page. */
+const renderHeader = (shown?: EnrichedSupportErrand) =>
+  render(
+    <ErrandForm errand={shown}>
+      <ErrandHeader errand={shown} />
+    </ErrandForm>
+  );
+
 describe('ErrandHeader', () => {
   beforeEach(() => {
     useMetadataStore.getState().setSupportMetadata({ statuses: [{ name: 'NEW', displayName: 'Inkommet' }] });
@@ -24,7 +34,7 @@ describe('ErrandHeader', () => {
   });
 
   it('shows the type, status, priority, number and handler', () => {
-    render(<ErrandHeader errand={{ ...errand, assignedUserId: 'car25chr' }} />);
+    renderHeader({ ...errand, assignedUserId: 'car25chr' });
     expect(screen.getByRole('heading', { level: 1, name: 'Etableringsärende' })).toBeInTheDocument();
     expect(screen.getByText('Inkommet')).toBeInTheDocument();
     expect(screen.getByText('supporterrand:priority.MEDIUM')).toBeInTheDocument();
@@ -33,17 +43,17 @@ describe('ErrandHeader', () => {
   });
 
   it('says the errand is unassigned when no one handles it', () => {
-    render(<ErrandHeader errand={{ ...errand, assignedUserId: undefined }} />);
+    renderHeader({ ...errand, assignedUserId: undefined });
     expect(screen.getByText('supporterrand:header.unassigned')).toBeInTheDocument();
   });
 
   it('falls back to the status name when the metadata does not know it', () => {
-    render(<ErrandHeader errand={{ ...errand, status: 'ONGOING' }} />);
+    renderHeader({ ...errand, status: 'ONGOING' });
     expect(screen.getByText('ONGOING')).toBeInTheDocument();
   });
 
   it('offers closing, parking, when it was saved and a menu of further actions', () => {
-    render(<ErrandHeader errand={errand} />);
+    renderHeader(errand);
     expect(screen.getByRole('button', { name: 'supporterrand:header.close' })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'supporterrand:header.park' })).toBeInTheDocument();
     expect(screen.getByText('supporterrand:header.saved')).toBeInTheDocument();
@@ -64,21 +74,21 @@ describe('ErrandHeader', () => {
   });
 
   it('opens the status dialog from the menu', () => {
-    render(<ErrandHeader errand={errand} />);
+    renderHeader(errand);
     fireEvent.click(screen.getByRole('button', { name: 'supporterrand:header.more' }));
     fireEvent.click(screen.getByRole('menuitem', { name: 'supporterrand:header.menu.change_status' }));
     expect(screen.getByRole('dialog', { name: 'supporterrand:change_status.title' })).toBeInTheDocument();
   });
 
   it('offers only reopening a closed errand, with the menu of further actions disabled', () => {
-    render(<ErrandHeader errand={{ ...errand, status: 'SOLVED' }} />);
+    renderHeader({ ...errand, status: 'SOLVED' });
     expect(screen.getByRole('button', { name: 'supporterrand:header.reopen' })).toBeEnabled();
     expect(screen.getByRole('button', { name: 'supporterrand:header.more' })).toBeDisabled();
     expect(screen.queryByRole('button', { name: 'supporterrand:header.close' })).not.toBeInTheDocument();
   });
 
   it('offers only taking an errand someone else has, beside when it was saved and the menu', () => {
-    render(<ErrandHeader errand={{ ...errand, assignedUserId: 'kol01leg' }} />);
+    renderHeader({ ...errand, assignedUserId: 'kol01leg' });
     expect(screen.getByRole('button', { name: 'supporterrand:assign_errand.take' })).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'supporterrand:header.close' })).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'supporterrand:header.park' })).not.toBeInTheDocument();
@@ -86,7 +96,7 @@ describe('ErrandHeader', () => {
   });
 
   it('shows only the heading for a new errand', () => {
-    render(<ErrandHeader />);
+    renderHeader();
     expect(screen.getByRole('heading', { level: 1, name: 'supporterrand:new_errand' })).toBeInTheDocument();
     expect(screen.queryByRole('button')).not.toBeInTheDocument();
   });

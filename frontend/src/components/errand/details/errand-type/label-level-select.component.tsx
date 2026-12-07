@@ -1,6 +1,6 @@
 'use client';
 
-import { Combobox, FormControl, FormLabel } from '@sk-web-gui/react';
+import { Combobox, FormControl, FormErrorMessage, FormLabel } from '@sk-web-gui/react';
 import { useId, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
@@ -9,11 +9,13 @@ interface LabelLevelSelectProps {
   options: { id: string; name: string }[];
   selectedId?: string;
   disabled?: boolean;
+  /** Shown below the select, which is then marked invalid. */
+  error?: string;
   onSelect: (id: string) => void;
 }
 
 /** A searchable select for one level of the label tree. */
-const LabelLevelSelect = ({ label, options, selectedId, disabled, onSelect }: LabelLevelSelectProps) => {
+const LabelLevelSelect = ({ label, options, selectedId, disabled, error, onSelect }: LabelLevelSelectProps) => {
   const { t } = useTranslation();
   const id = useId();
   const [search, setSearch] = useState('');
@@ -21,7 +23,7 @@ const LabelLevelSelect = ({ label, options, selectedId, disabled, onSelect }: La
   const selectedName = options.find((option) => option.id === selectedId)?.name;
 
   return (
-    <FormControl id={id} className="w-full" disabled={disabled}>
+    <FormControl id={id} className="w-full" disabled={disabled} invalid={!!error}>
       <FormLabel>{label}</FormLabel>
       <Combobox
         className="w-full"
@@ -57,6 +59,9 @@ const LabelLevelSelect = ({ label, options, selectedId, disabled, onSelect }: La
             ))}
         </Combobox.List>
       </Combobox>
+      {error ?
+        <FormErrorMessage>{error}</FormErrorMessage>
+      : null}
     </FormControl>
   );
 };
