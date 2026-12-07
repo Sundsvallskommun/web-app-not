@@ -109,3 +109,7 @@ export const DOMAIN = env.DOMAIN ?? '';
 export const MUNICIPALITY_ID = env.MUNICIPALITY_ID ?? '';
 /** SupportManagement namespace NOT reads and creates errands in. */
 export const SUPPORTMANAGEMENT_NAMESPACE = env.SUPPORTMANAGEMENT_NAMESPACE ?? '';
+/** Address errand emails are sent from. */
+export const SUPPORTMANAGEMENT_SENDER_EMAIL = env.SUPPORTMANAGEMENT_SENDER_EMAIL ?? '';
+/** Sender shown on errand SMS, at most 11 characters. */
+export const SUPPORTMANAGEMENT_SENDER_SMS = env.SUPPORTMANAGEMENT_SENDER_SMS ?? '';

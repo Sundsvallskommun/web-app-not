@@ -40,6 +40,8 @@ jobs:
       SAML_SUCCESS_REDIRECT: http://localhost:3000
       SECRET_KEY: test-session-secret
       SUPPORTMANAGEMENT_NAMESPACE: test-namespace
+      SUPPORTMANAGEMENT_SENDER_EMAIL: sender@example.com
+      SUPPORTMANAGEMENT_SENDER_SMS: Test
       MUNICIPALITY_ID: test-municipality
     steps:
       - name: Checkout

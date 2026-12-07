@@ -1,6 +1,14 @@
 import 'reflect-metadata';
 
-import { MOCK_AD_DOMAIN, MOCK_ADMIN_GROUP, MOCK_AUTHORIZED_GROUPS, mockMunicipalityId, mockSupportNamespace } from './src/tests/helpers/mock-data';
+import {
+  MOCK_AD_DOMAIN,
+  MOCK_ADMIN_GROUP,
+  MOCK_AUTHORIZED_GROUPS,
+  mockMunicipalityId,
+  mockSenderEmail,
+  mockSenderSms,
+  mockSupportNamespace,
+} from './src/tests/helpers/mock-data';
 
 // The AD groups are always the mock ones in tests, so a group set in the shell or a local
 // env file cannot make the authorization tests depend on real group names.
@@ -29,3 +37,5 @@ process.env.ORIGIN ??= 'http://localhost:3000';
 process.env.API_BASE_URL = 'https://api.test.local';
 process.env.MUNICIPALITY_ID = mockMunicipalityId;
 process.env.SUPPORTMANAGEMENT_NAMESPACE = mockSupportNamespace;
+process.env.SUPPORTMANAGEMENT_SENDER_EMAIL = mockSenderEmail;
+process.env.SUPPORTMANAGEMENT_SENDER_SMS = mockSenderSms;
