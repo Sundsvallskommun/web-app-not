@@ -16,19 +16,29 @@ const ErrandSaveStatus = ({ savedAt }: { savedAt?: string }) => {
   const failed = useErrandStore((store) => store.saveFailed);
   const { isDirty } = useFormState();
 
-  return (
-    <span role="status" className="inline-flex">
-      {saving ?
-        <span className="text-small whitespace-nowrap">{t('supporterrand:header.saving')}</span>
-      : failed ?
+  const renderStatus = () => {
+    if (saving) {
+      return <span className="text-small whitespace-nowrap">{t('supporterrand:header.saving')}</span>;
+    }
+    if (failed) {
+      return (
         <span className="text-small text-error-text-primary whitespace-nowrap">
           {t('supporterrand:header.save_failed')}
         </span>
-      : isDirty ?
-        <span className="text-small whitespace-nowrap">{t('supporterrand:header.unsaved')}</span>
-      : savedAt ?
-        <ErrandSavedAt savedAt={savedAt} />
-      : null}
+      );
+    }
+    if (isDirty) {
+      return <span className="text-small whitespace-nowrap">{t('supporterrand:header.unsaved')}</span>;
+    }
+    if (savedAt) {
+      return <ErrandSavedAt savedAt={savedAt} />;
+    }
+    return null;
+  };
+
+  return (
+    <span role="status" className="inline-flex">
+      {renderStatus()}
     </span>
   );
 };
