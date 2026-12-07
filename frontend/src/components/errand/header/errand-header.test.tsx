@@ -80,6 +80,22 @@ describe('ErrandHeader', () => {
     expect(screen.getByRole('dialog', { name: 'supporterrand:change_status.title' })).toBeInTheDocument();
   });
 
+  it('opens the priority dialog from the menu', () => {
+    renderHeader(errand);
+    fireEvent.click(screen.getByRole('button', { name: 'supporterrand:header.more' }));
+    fireEvent.click(screen.getByRole('menuitem', { name: 'supporterrand:header.menu.change_priority' }));
+    expect(screen.getByRole('dialog', { name: 'supporterrand:change_priority.title' })).toBeInTheDocument();
+  });
+
+  it.each(['change_priority', 'change_status'])("disables %s on someone else's errand", (action) => {
+    renderHeader({ ...errand, assignedUserId: 'kol01leg' });
+    fireEvent.click(screen.getByRole('button', { name: 'supporterrand:header.more' }));
+    expect(screen.getByRole('menuitem', { name: `supporterrand:header.menu.${action}` })).toHaveAttribute(
+      'aria-disabled',
+      'true'
+    );
+  });
+
   it('offers only reopening a closed errand, with the menu of further actions disabled', () => {
     renderHeader({ ...errand, status: 'SOLVED' });
     expect(screen.getByRole('button', { name: 'supporterrand:header.reopen' })).toBeEnabled();

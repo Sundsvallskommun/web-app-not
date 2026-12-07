@@ -17,6 +17,7 @@ import { SupportErrandCountApiResponse } from '@/responses/supportmanagement/sup
 import { SupportErrandPageApiResponse } from '@/responses/supportmanagement/support-errand-page.response';
 import ApiService from '@/services/api.service';
 import { buildErrandFilter } from '@/services/supportmanagement/errand-filter.service';
+import { assertErrandUpdateAllowed, needsErrandForRules } from '@/services/supportmanagement/errand-update-rules';
 import { createSupportErrand } from '@/services/supportmanagement/new-errand.service';
 import { withStakeholderPersonNumbers } from '@/services/supportmanagement/stakeholder-person-numbers';
 import { withSavedFacilityParameters } from '@/services/supportmanagement/support-facility.service';
@@ -102,7 +103,9 @@ export class SupportErrandController {
     summary: 'Update an errand; send only the fields that change. Returns the errand as saved, enriched like GET',
     description:
       'If-Match must carry the version of the errand the change is based on, as a quoted number ("3"). ' +
-      'An errand changed since then answers 412; read it again and redo the change.',
+      'An errand changed since then answers 412; read it again and redo the change. ' +
+      "Only the errand's handler may change its priority or status, except when taking a new errand or reopening a closed one; " +
+      'anyone else gets 403.',
   })
   @ResponseSchema(EnrichedSupportErrandApiResponse)
   async updateErrand(
@@ -113,6 +116,10 @@ export class SupportErrandController {
     assertUuid(errandId, 'errandId');
     // Read raw: @HeaderParam would JSON-parse the value and turn "3" into 3.
     const etag = assertIfMatch(req.get('if-match'));
+    if (needsErrandForRules(changes)) {
+      const current = await this.apiService.get<SupportErrand>({ url: supportErrandsPath(errandId), sentBy: req.user });
+      assertErrandUpdateAllowed({ errand: current.data, changes, user: req.user });
+    }
     if (changes.parameters) {
       changes.parameters = await withSavedFacilityParameters(this.apiService, errandId, changes.parameters, req.user);
     }
