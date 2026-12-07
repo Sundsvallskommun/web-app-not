@@ -12,10 +12,16 @@ export const supportMetadataPath = (...subPaths: string[]): string =>
 /** resourceName of the ROOT label that holds the errand categorization in the namespace's label tree. */
 export const CATEGORIZATION_ROOT = 'CATEGORYROOT';
 
+/** The status of a newly received errand. */
+export const NEW_STATUS = 'NEW';
+
+/** The status of an errand being worked on: taking a new errand and reopening a closed one set it. */
+export const ONGOING_STATUS = 'ONGOING';
+
 export const NEW_SUPPORT_ERRAND_DEFAULTS = {
   title: 'Nytt ärende',
   priority: Priority.MEDIUM,
-  status: 'NEW',
+  status: NEW_STATUS,
   channel: 'PHONE',
 } as const satisfies Errand;
 
@@ -26,5 +32,5 @@ export const NEW_SUPPORT_ERRAND_DEFAULTS = {
  */
 export const ATTACHMENT_STALL_TIMEOUT_MS = 30_000;
 
-/** Statuses of an errand that is closed: its notes can no longer be written, changed or removed. */
+/** Statuses of an errand that is closed: its notes can no longer be written, changed or removed, and anyone may reopen it. */
 export const CLOSED_ERRAND_STATUSES: ReadonlySet<string> = new Set(['SOLVED']);

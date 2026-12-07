@@ -1,3 +1,5 @@
+import { SupportErrandPriorityEnum } from '@data-contracts/backend/data-contracts';
+
 /** The status of a newly received errand. */
 export const NEW_STATUS = 'NEW';
 
@@ -39,6 +41,13 @@ export const CHANNELS = [
   'ESERVICE',
   'ESERVICE_INTERNAL',
   'MIGRATION',
+];
+
+/** An errand's priorities, highest first, named in `supporterrand:priority`. */
+export const PRIORITIES = [
+  SupportErrandPriorityEnum.HIGH,
+  SupportErrandPriorityEnum.MEDIUM,
+  SupportErrandPriorityEnum.LOW,
 ];
 
 /** Statuses set only through their own buttons, so the status dialog leaves them out. */

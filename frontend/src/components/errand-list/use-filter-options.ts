@@ -1,18 +1,16 @@
 'use client';
 
-import { SupportErrandPriorityEnum, SupportMetadataLabel } from '@data-contracts/backend/data-contracts';
+import { SupportMetadataLabel } from '@data-contracts/backend/data-contracts';
 import { useMetadataStore } from '@stores/index';
 import { useTranslation } from 'react-i18next';
 
-import { CHANNELS } from '../../config/supportmanagement';
+import { CHANNELS, PRIORITIES } from '../../config/supportmanagement';
 import { ListFilterKey } from './errand-filters';
 
 export interface FilterOption {
   value: string;
   label: string;
 }
-
-const PRIORITIES = [SupportErrandPriorityEnum.HIGH, SupportErrandPriorityEnum.MEDIUM, SupportErrandPriorityEnum.LOW];
 
 const byLabel = (first: FilterOption, second: FilterOption) => first.label.localeCompare(second.label, 'sv');
 

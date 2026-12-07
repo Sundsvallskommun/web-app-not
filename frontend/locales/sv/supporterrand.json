@@ -111,6 +111,13 @@
     "choose": "Välj status",
     "hint": "Använd knapparna Parkera ärende och Avsluta ärende för att parkera eller avsluta."
   },
+  "change_priority": {
+    "title": "Ändra prioritet",
+    "label": "Prioritet",
+    "saved": "Prioritet ändrad till {{priority}}",
+    "failed": "Kunde inte ändra prioritet",
+    "choose": "Välj prioritet"
+  },
   "close_errand": {
     "title": "Avsluta ärende",
     "confirm": "Vill du avsluta ärendet?",
