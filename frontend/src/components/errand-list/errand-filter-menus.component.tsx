@@ -10,8 +10,8 @@ import { FilterOption } from './use-filter-options';
 interface ErrandFilterMenusProps {
   filters: ErrandFilters;
   options: Record<ListFilterKey, FilterOption[]>;
-  /** For lists that are always of certain statuses. */
-  hideStatus?: boolean;
+  /** The filter the view sets itself. */
+  hidden?: ListFilterKey;
   onChange: (filters: ErrandFilters) => void;
 }
 
@@ -23,11 +23,11 @@ const FILTER_LABEL_KEYS: Record<ListFilterKey, string> = {
   assignee: 'errands:column.assignee',
 };
 
-const ErrandFilterMenus = ({ filters, options, hideStatus, onChange }: ErrandFilterMenusProps) => {
+const ErrandFilterMenus = ({ filters, options, hidden, onChange }: ErrandFilterMenusProps) => {
   const { t } = useTranslation();
   return (
     <>
-      {LIST_FILTER_KEYS.filter((key) => !(hideStatus && key === 'status')).map((key) => (
+      {LIST_FILTER_KEYS.filter((key) => key !== hidden).map((key) => (
         <FilterMenu
           key={key}
           label={t(FILTER_LABEL_KEYS[key])}

@@ -10,18 +10,17 @@ import {
 import { useUiStore, useUserStore } from '@stores/index';
 import { useEffect } from 'react';
 
-import { CLOSED_STATUSES, NEW_STATUSES, ONGOING_STATUSES, SUSPENDED_STATUSES } from '../../config/supportmanagement';
+import { NEW_STATUSES, ONGOING_STATUSES, SUSPENDED_STATUSES } from '../../config/supportmanagement';
 
 const POLL_INTERVAL_MS = 60_000;
 
 const countFilters = (username: string): Record<ErrandCountKey, ErrandCountFilter> => ({
-  // Closed errands included until it's decided whether Mina should leave them out.
-  mine: { assignee: username },
+  // Closed errands included, as in the list.
+  mine: { assignedTo: [username] },
   all: {},
   new: { status: NEW_STATUSES },
   ongoing: { status: ONGOING_STATUSES },
   suspended: { status: SUSPENDED_STATUSES },
-  closed: { status: CLOSED_STATUSES },
 });
 
 const countOrNull = (filter: ErrandCountFilter): Promise<number | null> =>

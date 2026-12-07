@@ -26,27 +26,27 @@ describe('useErrandCounts', () => {
     useUiStore.setState({ errandCounts: {} });
   });
 
-  it('counts all my errands, all errands and every status group', async () => {
+  it('counts my errands, all errands and every status group', async () => {
     const { result } = renderHook(() => useErrandCounts());
 
     await waitFor(() => {
-      expect(result.current).toEqual({ mine: 4, all: 4, new: 4, ongoing: 4, suspended: 4, closed: 4 });
+      expect(result.current).toEqual({ mine: 4, all: 4, new: 4, ongoing: 4, suspended: 4 });
     });
-    expect(mockedCount).toHaveBeenCalledWith({ assignee: 'anna01' });
+    expect(mockedCount).toHaveBeenCalledWith({ assignedTo: ['anna01'] });
     expect(mockedCount).toHaveBeenCalledWith({});
     expect(mockedCount).toHaveBeenCalledWith({ status: ['ONGOING', 'PENDING'] });
-    expect(mockedCount).toHaveBeenCalledWith({ status: ['SOLVED'] });
+    expect(mockedCount).toHaveBeenCalledWith({ status: ['SUSPENDED'] });
   });
 
   it('gives null for a count that fails', async () => {
     vi.spyOn(console, 'error').mockImplementation(() => undefined);
     mockedCount.mockImplementation(({ status }) =>
-      status?.includes('SOLVED') ? Promise.reject(new Error('down')) : Promise.resolve(1)
+      status?.includes('SUSPENDED') ? Promise.reject(new Error('down')) : Promise.resolve(1)
     );
     const { result } = renderHook(() => useErrandCounts());
 
     await waitFor(() => {
-      expect(result.current.closed).toBeNull();
+      expect(result.current.suspended).toBeNull();
     });
     expect(result.current.new).toBe(1);
   });
@@ -66,13 +66,13 @@ describe('useErrandCounts', () => {
   it('polls every minute', async () => {
     vi.useFakeTimers();
     renderHook(() => useErrandCounts());
-    expect(mockedCount).toHaveBeenCalledTimes(6);
+    expect(mockedCount).toHaveBeenCalledTimes(5);
 
     await act(async () => {
       await vi.advanceTimersByTimeAsync(60_000);
     });
 
-    expect(mockedCount).toHaveBeenCalledTimes(12);
+    expect(mockedCount).toHaveBeenCalledTimes(10);
   });
 
   it('fetches nothing without the handler permission', () => {
