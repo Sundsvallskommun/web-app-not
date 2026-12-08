@@ -44,7 +44,7 @@ describe('withStakeholderNumbers', () => {
   });
 
   it.each([
-    ['an unknown type', { externalId: mockOrganizationPartyId, externalIdType: 'ENTERPRISE' }],
+    ['an unknown type', { externalId: mockOrganizationPartyId, externalIdType: 'UNKNOWN' }],
     ['a stakeholder without externalId', { externalIdType: 'PRIVATE', firstName: 'Anna' }],
     ['an externalId that is not a party id', { externalId: '../metadata', externalIdType: 'PRIVATE' }],
   ])('leaves %s as it is, without asking Citizen', async (_kind, stakeholder) => {
@@ -59,6 +59,19 @@ describe('withStakeholderNumbers', () => {
     const stakeholder = {
       externalId: mockOrganizationPartyId,
       externalIdType: 'COMPANY',
+      parameters: [{ key: 'organizationNumber', values: [mockOrganizationNumberDigits] }],
+    };
+
+    const errand = await withStakeholderNumbers(apiService, { stakeholders: [stakeholder] }, mockUser);
+
+    expect(errand.stakeholders).toEqual([{ ...stakeholder, organizationNumber: mockOrganizationNumberDigits }]);
+    expect(mockedGetOrganizationNumber).not.toHaveBeenCalled();
+  });
+
+  it("adds an ENTERPRISE stakeholder's saved organization number, without asking LegalEntity", async () => {
+    const stakeholder = {
+      externalId: mockOrganizationPartyId,
+      externalIdType: 'ENTERPRISE',
       parameters: [{ key: 'organizationNumber', values: [mockOrganizationNumberDigits] }],
     };
 

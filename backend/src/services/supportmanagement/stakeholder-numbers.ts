@@ -7,7 +7,7 @@ import { getPersonNumber } from '@/services/citizen/citizen.service';
 import { getOrganizationNumber } from '@/services/legalentity/legal-entity.service';
 import { logger } from '@/utils/logger';
 
-import { ORGANIZATION_ID_TYPE, ORGANIZATION_NUMBER_KEY } from './organization-number-parameters';
+import { isOrganizationIdType, ORGANIZATION_NUMBER_KEY } from './organization-number-parameters';
 
 /** Stakeholder types whose externalId is a Citizen party id. */
 const PERSON_ID_TYPES = new Set(['PRIVATE', 'EMPLOYEE']);
@@ -41,12 +41,11 @@ const withOrganizationNumber = async (apiService: ApiService, stakeholder: Stake
 };
 
 const withNumbers = async (apiService: ApiService, stakeholder: Stakeholder, user: User): Promise<StakeholderWithNumbers> => {
-  const type = stakeholder.externalIdType ?? '';
-  if (type === ORGANIZATION_ID_TYPE) {
+  if (isOrganizationIdType(stakeholder.externalIdType)) {
     return withOrganizationNumber(apiService, stakeholder, user);
   }
   const partyId = partyIdOf(stakeholder);
-  return partyId && PERSON_ID_TYPES.has(type) ? withPersonNumber(apiService, stakeholder, partyId, user) : stakeholder;
+  return partyId && PERSON_ID_TYPES.has(stakeholder.externalIdType ?? '') ? withPersonNumber(apiService, stakeholder, partyId, user) : stakeholder;
 };
 
 /**

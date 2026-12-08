@@ -8,6 +8,7 @@ import App from '@/app';
 import { BASE_URL_PREFIX } from '@/config';
 import { CONTROLLERS } from '@/controllers';
 import { HttpException } from '@/exceptions/HttpException';
+import { logger } from '@/utils/logger';
 
 import {
   mockCitizenPartyId,
@@ -70,6 +71,12 @@ const upstreamAnswers = (answers: Record<string, unknown>) =>
   );
 
 describe('LegalEntityController', () => {
+  const auditLog = vi.spyOn(logger, 'info');
+  const auditLines = () =>
+    auditLog.mock.calls
+      .flat()
+      .map(argument => (typeof argument === 'string' ? argument : JSON.stringify(argument)))
+      .filter(line => line.startsWith('AUDIT'));
   let server: TestServer;
   let handlerCookie: string;
   let unprivilegedCookie: string;
@@ -86,6 +93,7 @@ describe('LegalEntityController', () => {
   beforeEach(() => {
     upstream.get.mockReset();
     upstream.post.mockReset();
+    auditLog.mockClear();
   });
 
   const get = (path: string, cookie = handlerCookie) => fetch(`${server.baseUrl}${BASE_URL_PREFIX}/legalentity${path}`, { headers: { cookie } });
@@ -108,6 +116,7 @@ describe('LegalEntityController', () => {
 
       expect(response.status).toBe(200);
       expect(await response.json()).toEqual({ data: profile, message: 'success' });
+      expect(auditLines()).toEqual([]);
     });
 
     it.each([
@@ -123,6 +132,26 @@ describe('LegalEntityController', () => {
 
       expect(response.status).toBe(200);
       expect(upstream.get).toHaveBeenCalledWith(expect.objectContaining({ logUrl: `${LEGALENTITY_URL}/***/guid` }));
+      expect(auditLines()).toEqual([`AUDIT person lookup: user=${mockUser.username} outcome=found partyId=${mockOrganizationPartyId}`]);
+    });
+
+    it('audits a sole-trader search that finds no one, without the personal number', async () => {
+      upstreamAnswers({});
+
+      const response = await search({ organizationNumber: mockPersonNumber });
+
+      expect(response.status).toBe(404);
+      expect(auditLines()).toEqual([`AUDIT person lookup: user=${mockUser.username} outcome=not found`]);
+      expect(JSON.stringify(auditLog.mock.calls)).not.toContain(mockPersonNumberShort);
+    });
+
+    it('audits a sole-trader search that fails upstream', async () => {
+      upstream.get.mockRejectedValue(new HttpException(500, 'Upstream down'));
+
+      const response = await search({ organizationNumber: mockPersonNumberShort });
+
+      expect(response.status).toBe(500);
+      expect(auditLines()).toEqual([`AUDIT person lookup: user=${mockUser.username} outcome=failed`]);
     });
 
     it('answers 404 when LegalEntity knows of no such company', async () => {

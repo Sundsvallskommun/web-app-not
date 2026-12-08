@@ -571,7 +571,7 @@ export interface SupportErrandApiResponse {
 export interface EnrichedSupportStakeholder {
   /** Resolved from Citizen for PRIVATE and EMPLOYEE stakeholders; missing when the lookup fails */
   personNumber?: string;
-  /** COMPANY stakeholders: the saved organizationNumber parameter, or else looked up in LegalEntity by party id (a sole trader's, which is a personal number and never saved). The parameter is set by the BFF on save, from the party id; missing when neither is known or the lookup fails */
+  /** COMPANY and ENTERPRISE stakeholders: the saved organizationNumber parameter, or else looked up in LegalEntity by party id (a sole trader's, which is a personal number and never saved). The parameter is set by the BFF on save, from the party id; missing when neither is known or the lookup fails */
   organizationNumber?: string;
   externalId?: string;
   externalIdType?: string;

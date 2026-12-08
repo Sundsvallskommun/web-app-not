@@ -96,6 +96,23 @@ describe('stakeholder drafts', () => {
     });
   });
 
+  it('treats an ENTERPRISE stakeholder as an organization, keeping its type', () => {
+    const original = {
+      role: 'PRIMARY',
+      externalIdType: 'ENTERPRISE',
+      organizationName: mockOrganizationName,
+      organizationNumber: mockOrganizationNumber,
+    };
+
+    const draft = toDraft(original);
+    expect(draft).toMatchObject({ externalIdType: 'ENTERPRISE', number: mockOrganizationNumber });
+
+    expect(fromDraft(draft, original)).toMatchObject({
+      externalIdType: 'ENTERPRISE',
+      organizationName: mockOrganizationName,
+    });
+  });
+
   it('keeps what the draft does not cover, and the role, of the stakeholder it edits', () => {
     const original = {
       role: 'CONTACT',

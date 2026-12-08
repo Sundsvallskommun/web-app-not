@@ -46,6 +46,14 @@ describe('withOrganizationNumberParameters', () => {
     expect(mockedGetOrganizationNumber).toHaveBeenCalledWith(apiService, mockOrganizationPartyId, mockUser);
   });
 
+  it('sets the organization number of an ENTERPRISE stakeholder from LegalEntity', async () => {
+    mockedGetOrganizationNumber.mockResolvedValue(mockOrganizationNumberDigits);
+
+    const [saved] = await withOrganizationNumberParameters(apiService, [{ ...company, externalIdType: 'ENTERPRISE' }], mockUser);
+
+    expect(saved?.parameters).toEqual([organizationNumberParameter]);
+  });
+
   it("never saves a sole trader's organization number, which is the owner's personal number", async () => {
     mockedGetOrganizationNumber.mockResolvedValue(mockPersonNumberShort);
 

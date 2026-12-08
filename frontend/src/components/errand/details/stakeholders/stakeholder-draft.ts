@@ -6,13 +6,15 @@ import {
 
 export const PRIVATE = 'PRIVATE';
 export const COMPANY = 'COMPANY';
+/** The organization types, as the BFF's ORGANIZATION_ID_TYPES (organization-number-parameters.ts) has them. */
+const ORGANIZATION_TYPES = new Set([COMPANY, 'ENTERPRISE']);
 
 /** The types a stakeholder can be searched or entered as. One being edited keeps its own, such as EMPLOYEE. */
 export type SearchType = typeof PRIVATE | typeof COMPANY;
 
 /** What the stakeholder modal edits. */
 export interface StakeholderDraft {
-  /** As the stakeholder has it: any type but COMPANY is a person. */
+  /** As the stakeholder has it: any type but COMPANY and ENTERPRISE is a person. */
   externalIdType?: string;
   /** The party id of a stakeholder found by its number; left out for one entered by hand. */
   partyId?: string;
@@ -33,7 +35,7 @@ const EMAIL = 'EMAIL';
 const PHONE = 'PHONE';
 
 export const isCompany = ({ externalIdType }: Pick<StakeholderDraft, 'externalIdType'>): boolean =>
-  externalIdType === COMPANY;
+  !!externalIdType && ORGANIZATION_TYPES.has(externalIdType);
 
 export const emptyDraft = (externalIdType: SearchType): StakeholderDraft => ({
   externalIdType,
