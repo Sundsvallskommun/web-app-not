@@ -8,6 +8,8 @@ import { User } from '@/interfaces/users.interface';
 import { SupportErrand } from '@/responses/supportmanagement/support-errand.response';
 import ApiService from '@/services/api.service';
 
+import { withOrganizationNumberParameters } from './organization-number-parameters';
+
 /** SupportManagement answers a create with an empty 201 and `Location: .../errands/{id}`. */
 const errandIdFromLocation = (location: string | undefined): string => {
   const errandId = location?.split('/').pop();
@@ -24,7 +26,7 @@ export const createSupportErrand = async (apiService: ApiService, prefill: NewSu
     reporterUserId: user.username,
     assignedUserId: user.username,
     labels: prefill.labels ?? [],
-    ...(prefill.stakeholders ? { stakeholders: prefill.stakeholders } : {}),
+    ...(prefill.stakeholders ? { stakeholders: await withOrganizationNumberParameters(apiService, prefill.stakeholders, user) } : {}),
     ...(prefill.jsonParameters ? { jsonParameters: prefill.jsonParameters } : {}),
   } satisfies Omit<Errand, 'jsonParameters'> & Pick<NewSupportErrandDto, 'jsonParameters'>;
 

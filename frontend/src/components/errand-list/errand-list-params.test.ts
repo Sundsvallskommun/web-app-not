@@ -1,3 +1,4 @@
+import { mockAdUsername } from '@utils/test/mock-data';
 import { describe, expect, it } from 'vitest';
 
 import { NO_FILTERS } from './errand-filters';
@@ -32,7 +33,7 @@ describe('parseErrandListParams', () => {
       type: ['ROOT/A'],
       priority: ['HIGH'],
       channel: ['PHONE'],
-      assignee: ['abc01abc'],
+      assignee: [mockAdUsername],
       from: '2026-11-01',
       to: '2026-11-30',
     };

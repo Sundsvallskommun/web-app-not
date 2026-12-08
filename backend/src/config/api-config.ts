@@ -13,10 +13,6 @@ export const APIS = [
     version: '2.0',
   },
   {
-    name: 'party',
-    version: '2.2',
-  },
-  {
     name: 'simulatorserver',
     version: '2.0',
   },

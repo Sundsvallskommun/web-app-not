@@ -1,4 +1,5 @@
 import { apiService } from '@services/api-service';
+import { mockAdUsername, mockTertiaryAdUsername } from '@utils/test/mock-data';
 import { beforeEach, expect, it, vi } from 'vitest';
 
 import { getSupportErrands } from './errand-list-service';
@@ -23,7 +24,7 @@ it('sends the filters as the backend wants them and returns the page', async () 
     type: ['ROOT/A'],
     priority: ['HIGH', 'LOW'],
     channel: ['PHONE'],
-    assignee: ['abc01abc', 'def02def'],
+    assignee: [mockAdUsername, mockTertiaryAdUsername],
     from: '2026-11-01',
     to: '2026-11-30',
   };
@@ -36,7 +37,7 @@ it('sends the filters as the backend wants them and returns the page', async () 
       labelCategory: 'ROOT/A',
       priority: 'HIGH,LOW',
       channel: 'PHONE',
-      assignedTo: 'abc01abc,def02def',
+      assignedTo: `${mockAdUsername},${mockTertiaryAdUsername}`,
       createdFrom: expect.stringMatching(/^2026-10-31T23:59:59\.999[+-]/) as string,
       createdTo: expect.stringMatching(/^2026-12-01T00:00:00\.000[+-]/) as string,
     },

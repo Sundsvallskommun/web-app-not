@@ -13,9 +13,13 @@ import {
 } from '@/responses/legalentity/legal-entity.response';
 import ApiService from '@/services/api.service';
 import { getPersonNumber } from '@/services/citizen/citizen.service';
-import { getLegalEntity, getOrganizationEngagements, getPersonEngagements } from '@/services/legalentity/legal-entity.service';
+import {
+  getLegalEntity,
+  getOrganizationEngagements,
+  getPartyIdByOrganizationNumber,
+  getPersonEngagements,
+} from '@/services/legalentity/legal-entity.service';
 import { toLegalEntityPersonEngagement, toLegalEntityProfile } from '@/services/legalentity/legal-entity-mappers';
-import { getPartyIdByOrganizationNumber } from '@/services/party/party.service';
 import { assertUuid } from '@/utils/assert-uuid';
 import { STRICT_VALIDATION } from '@/utils/strict-validation';
 import { isUpstreamStatus } from '@/utils/upstream-status';
@@ -27,7 +31,7 @@ export class LegalEntityController {
 
   @Post('/search')
   @HttpCode(200)
-  @OpenAPI({ summary: 'Look up a company by organization number' })
+  @OpenAPI({ summary: "Look up a company by organization number; a sole trader's may be written with its century" })
   @ResponseSchema(LegalEntityProfileApiResponse)
   async search(
     @Req() req: RequestWithUser,

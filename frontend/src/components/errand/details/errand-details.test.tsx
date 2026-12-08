@@ -1,7 +1,8 @@
 import { EnrichedSupportErrand, SupportMetadataLabel } from '@data-contracts/backend/data-contracts';
 import { getSupportFacilities } from '@services/supportmanagement/support-facility-service';
-import { useMetadataStore } from '@stores/index';
+import { useErrandStore, useMetadataStore } from '@stores/index';
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { mockOrganizationName, mockSecondaryFirstName, mockSecondaryLastName, mockStreet } from '@utils/test/mock-data';
 import { useWatch } from 'react-hook-form';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -62,18 +63,20 @@ const errand: EnrichedSupportErrand = {
   stakeholders: [
     {
       role: 'PRIMARY',
-      organizationName: 'Bolaget',
-      parameters: [{ key: 'organizationNumber', values: ['orgnummer'] }],
+      externalIdType: 'COMPANY',
+      organizationName: mockOrganizationName,
+      organizationNumber: 'orgnummer',
     },
-    { role: 'CONTACT', firstName: 'Test', lastName: 'Testsson' },
+    { role: 'CONTACT', firstName: mockSecondaryFirstName, lastName: mockSecondaryLastName },
   ],
 };
 
 const FormValues = () => <output>{JSON.stringify(useWatch<ErrandFormValues>())}</output>;
 const formValues = () => JSON.parse(screen.getByRole('status').textContent) as ErrandFormValues;
 
-const renderDetails = (props: { errand?: EnrichedSupportErrand; locked?: boolean } = {}) =>
-  render(
+const renderDetails = (props: { errand?: EnrichedSupportErrand; locked?: boolean } = {}) => {
+  useErrandStore.getState().setErrand(props.errand ?? errand);
+  return render(
     <ErrandForm errand={props.errand ?? errand}>
       <ErrandDetails
         errandId={props.errand?.id}
@@ -83,6 +86,7 @@ const renderDetails = (props: { errand?: EnrichedSupportErrand; locked?: boolean
       <FormValues />
     </ErrandForm>
   );
+};
 
 const description = () =>
   within(screen.getByRole('group', { name: 'supporterrand:details.description' })).getByRole('textbox');
@@ -96,18 +100,18 @@ describe('ErrandDetails', () => {
     });
   });
 
-  it('lists primary stakeholders as companies and the rest, with their role, as other parties', () => {
+  it('lists primary stakeholders as owners and the rest, with their role, as other parties', () => {
     renderDetails();
-    const companies = screen.getByRole('list', { name: 'supporterrand:details.company' });
-    expect(companies).toHaveTextContent('Bolagetorgnummer');
-    expect(companies).not.toHaveTextContent('Testsson');
+    const owners = screen.getByRole('list', { name: 'supporterrand:details.owners' });
+    expect(owners).toHaveTextContent(`${mockOrganizationName}orgnummer`);
+    expect(owners).not.toHaveTextContent(mockSecondaryLastName);
     const others = screen.getByRole('list', { name: 'supporterrand:details.other_parties' });
-    expect(others).toHaveTextContent('Test TestssonKontaktperson');
+    expect(others).toHaveTextContent(`${mockSecondaryFirstName} ${mockSecondaryLastName}Kontaktperson`);
   });
 
   it('says so when there are no stakeholders', () => {
     renderDetails({ errand: {} });
-    expect(screen.getByText('supporterrand:details.no_company')).toBeInTheDocument();
+    expect(screen.getByText('supporterrand:details.no_owners')).toBeInTheDocument();
     expect(screen.getByText('supporterrand:details.no_other_parties')).toBeInTheDocument();
   });
 
@@ -146,8 +150,8 @@ describe('ErrandDetails', () => {
 
     expect(button).toHaveAttribute('aria-expanded', 'false');
     expect(screen.getAllByRole('definition').map(({ textContent }) => textContent)).toEqual([
-      'Bolaget',
-      'Test Testsson',
+      mockOrganizationName,
+      `${mockSecondaryFirstName} ${mockSecondaryLastName}`,
       'supporterrand:details.no_place',
     ]);
 
@@ -159,7 +163,7 @@ describe('ErrandDetails', () => {
 
   it('fetches the facilities of the errand and shows what is known about each', async () => {
     mockedGetFacilities.mockResolvedValue([
-      { propertyDesignation: 'FASTIGHET 1', street: 'Gatan 1', districtName: 'DISTRIKT' },
+      { propertyDesignation: 'FASTIGHET 1', street: mockStreet, districtName: 'DISTRIKT' },
       { propertyDesignation: 'FASTIGHET 2' },
       { lat: 1, lon: 2 },
       { propertyDesignation: 'FASTIGHET 3', lat: 1, lon: 2 },
@@ -169,7 +173,7 @@ describe('ErrandDetails', () => {
     expect(screen.getByLabelText('supporterrand:details.loading_place')).toBeInTheDocument();
     const places = within(await screen.findByRole('list', { name: 'supporterrand:details.place' }));
     expect(places.getAllByRole('listitem').map(({ textContent }) => textContent)).toEqual([
-      'Gatan 1supporterrand:details.propertysupporterrand:details.district',
+      `${mockStreet}supporterrand:details.propertysupporterrand:details.district`,
       'supporterrand:details.property',
       'WGS 84 1,000000° N, 2,000000° E',
       'supporterrand:details.propertyWGS 84 1,000000° N, 2,000000° E',
@@ -178,10 +182,10 @@ describe('ErrandDetails', () => {
   });
 
   it('counts the places in the summary', async () => {
-    mockedGetFacilities.mockResolvedValue([{ street: 'Gatan 1' }, { propertyDesignation: 'FASTIGHET 2' }]);
+    mockedGetFacilities.mockResolvedValue([{ street: mockStreet }, { propertyDesignation: 'FASTIGHET 2' }]);
     renderDetails({ errand: { ...errand, id: 'errand-id' } });
     fireEvent.click(screen.getByRole('button', { name: 'supporterrand:details.title' }));
-    expect(await screen.findByText('Gatan 1 + 1')).toBeInTheDocument();
+    expect(await screen.findByText(`${mockStreet} + 1`)).toBeInTheDocument();
   });
 
   it('says so when the facilities cannot be fetched', async () => {
@@ -197,9 +201,9 @@ describe('ErrandDetails', () => {
   });
 
   it('offers a menu for every stakeholder and place', async () => {
-    mockedGetFacilities.mockResolvedValue([{ street: 'Gatan 1' }]);
+    mockedGetFacilities.mockResolvedValue([{ street: mockStreet }]);
     renderDetails({ errand: { ...errand, id: 'errand-id' } });
-    await screen.findByText('Gatan 1');
+    await screen.findByText(mockStreet);
 
     await waitFor(() => {
       const choices = screen.getAllByRole('menu', { hidden: true }).map((menu) =>
@@ -208,7 +212,7 @@ describe('ErrandDetails', () => {
           .map(({ textContent }) => textContent)
       );
       expect(choices).toEqual([
-        ['supporterrand:details.change_company', 'supporterrand:details.remove_company'],
+        ['supporterrand:details.edit', 'supporterrand:details.remove'],
         ['supporterrand:details.edit', 'supporterrand:details.remove'],
         ['supporterrand:details.show_map', 'supporterrand:details.change_place', 'supporterrand:details.remove_place'],
       ]);
@@ -216,33 +220,34 @@ describe('ErrandDetails', () => {
   });
 
   it('closes the menu when a choice is picked', () => {
-    renderDetails();
-    const company = within(screen.getByRole('list', { name: 'supporterrand:details.company' }));
-    const button = company.getByRole('button', { name: 'supporterrand:details.more_choices' });
+    mockedGetFacilities.mockResolvedValue([]);
+    renderDetails({ errand: { ...errand, id: 'errand-id' } });
+    const owners = within(screen.getByRole('list', { name: 'supporterrand:details.owners' }));
+    const button = owners.getByRole('button', { name: 'supporterrand:details.more_choices' });
     fireEvent.click(button);
     expect(button).toHaveAttribute('aria-expanded', 'true');
-    fireEvent.click(company.getByRole('menuitem', { name: 'supporterrand:details.change_company' }));
+    fireEvent.click(owners.getByRole('menuitem', { name: 'supporterrand:details.remove' }));
     expect(button).toHaveAttribute('aria-expanded', 'false');
   });
 
   it('offers no menus when locked', async () => {
-    mockedGetFacilities.mockResolvedValue([{ street: 'Gatan 1' }]);
+    mockedGetFacilities.mockResolvedValue([{ street: mockStreet }]);
     renderDetails({ errand: { ...errand, id: 'errand-id' }, locked: true });
-    await screen.findByText('Gatan 1');
+    await screen.findByText(mockStreet);
     expect(screen.queryByRole('button', { name: 'supporterrand:details.more_choices' })).not.toBeInTheDocument();
   });
 
   const addButtons = () =>
-    screen.queryAllByRole('button', { name: /details\.add_/ }).map((button) => button.getAttribute('aria-label'));
+    screen.queryAllByRole('button', { name: /\.add_/ }).map((button) => button.getAttribute('aria-label'));
 
   it('offers to add to what there is, but no place until the places are known', async () => {
-    mockedGetFacilities.mockResolvedValue([{ street: 'Gatan 1' }]);
+    mockedGetFacilities.mockResolvedValue([{ street: mockStreet }]);
     renderDetails({ errand: { ...errand, id: 'errand-id' } });
-    expect(addButtons()).toEqual(['supporterrand:details.add_company', 'supporterrand:details.add_party']);
-    await screen.findByText('Gatan 1');
+    expect(addButtons()).toEqual(['supporterrand:stakeholder.add_owner', 'supporterrand:stakeholder.add_party']);
+    await screen.findByText(mockStreet);
     expect(addButtons()).toEqual([
-      'supporterrand:details.add_company',
-      'supporterrand:details.add_party',
+      'supporterrand:stakeholder.add_owner',
+      'supporterrand:stakeholder.add_party',
       'supporterrand:details.add_place',
     ]);
   });

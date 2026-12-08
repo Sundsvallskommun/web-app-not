@@ -9,10 +9,17 @@ import {
   mockOrganizationNumberDigits,
   mockOrganizationPartyId,
   mockPersonNumber,
+  mockPersonNumberShort,
   mockUser,
 } from '@/tests/helpers/mock-data';
 
-import { getLegalEntity, getOrganizationEngagements, getPersonEngagements } from './legal-entity.service';
+import {
+  getLegalEntity,
+  getOrganizationEngagements,
+  getOrganizationNumber,
+  getPartyIdByOrganizationNumber,
+  getPersonEngagements,
+} from './legal-entity.service';
 
 vi.mock('@/services/api.service');
 
@@ -31,6 +38,65 @@ describe('legal-entity.service', () => {
 
     await expect(getLegalEntity(apiService, mockOrganizationPartyId, mockUser)).resolves.toEqual({ name: mockOrganizationName });
     expect(getSpy).toHaveBeenCalledWith({ url: `${legalEntityBase}/${mockOrganizationPartyId}`, sentBy: mockUser });
+  });
+
+  describe('getPartyIdByOrganizationNumber', () => {
+    it.each([
+      ['an organization number with dash', mockOrganizationNumber, mockOrganizationNumberDigits],
+      ["a sole trader's personal number with century", mockPersonNumber, mockPersonNumberShort],
+    ])('asks LegalEntity with ten digits for %s, masking the url in logs', async (_kind, number, digits) => {
+      getSpy.mockResolvedValue({ data: mockOrganizationPartyId, message: 'success' });
+
+      await expect(getPartyIdByOrganizationNumber(apiService, number, mockUser)).resolves.toBe(mockOrganizationPartyId);
+      expect(getSpy).toHaveBeenCalledWith({
+        url: `${legalEntityBase}/${digits}/guid`,
+        logUrl: `${legalEntityBase}/***/guid`,
+        sentBy: mockUser,
+      });
+    });
+
+    it('returns undefined when LegalEntity knows of no such company', async () => {
+      getSpy.mockRejectedValue(new HttpException(404, 'Not found'));
+
+      await expect(getPartyIdByOrganizationNumber(apiService, mockOrganizationNumber, mockUser)).resolves.toBeUndefined();
+    });
+
+    it('passes other upstream errors on', async () => {
+      getSpy.mockRejectedValue(new HttpException(500, 'Down'));
+
+      await expect(getPartyIdByOrganizationNumber(apiService, mockOrganizationNumber, mockUser)).rejects.toThrow('Down');
+    });
+  });
+
+  describe('getOrganizationNumber', () => {
+    it('fetches the organization number by party id', async () => {
+      getSpy.mockResolvedValue({ data: mockOrganizationNumberDigits, message: 'success' });
+
+      await expect(getOrganizationNumber(apiService, mockOrganizationPartyId, mockUser)).resolves.toBe(mockOrganizationNumberDigits);
+      expect(getSpy).toHaveBeenCalledWith({
+        url: `${legalEntityBase}/${mockOrganizationPartyId}/organizationnumber`,
+        responseType: 'text',
+        sentBy: mockUser,
+      });
+    });
+
+    it.each([
+      ['a JSON number', Number(mockOrganizationNumberDigits)],
+      ['a string that is not ten digits', mockOrganizationNumber],
+    ])('answers 502, without the number, when LegalEntity sends %s', async (_kind, data) => {
+      getSpy.mockResolvedValue({ data, message: 'success' });
+
+      const lookup = getOrganizationNumber(apiService, mockOrganizationPartyId, mockUser);
+
+      await expect(lookup).rejects.toMatchObject({ status: 502 });
+      await expect(lookup).rejects.not.toThrow(new RegExp(`${mockOrganizationNumberDigits}|${mockOrganizationNumber}`));
+    });
+
+    it('returns undefined when LegalEntity knows of no such party', async () => {
+      getSpy.mockRejectedValue(new HttpException(404, 'Not found'));
+
+      await expect(getOrganizationNumber(apiService, mockOrganizationPartyId, mockUser)).resolves.toBeUndefined();
+    });
   });
 
   describe('getOrganizationEngagements', () => {

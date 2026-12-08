@@ -12,7 +12,10 @@ import { HttpException } from '@/exceptions/HttpException';
 import {
   mockAdUsername,
   mockCitizenPartyId,
+  mockInvalidOrganizationNumberDigits,
   mockMunicipalityId,
+  mockOrganizationNumberDigits,
+  mockOrganizationPartyId,
   mockPersonNumber,
   mockPropertyDesignation,
   mockSupportErrandId,
@@ -296,6 +299,29 @@ describe('SupportErrandController', () => {
         headers: { 'If-Match': READ_VERSION },
         sentBy: sentByHandler,
       });
+    });
+
+    it('saves a company stakeholder with its organization number from LegalEntity when the one sent is not valid', async () => {
+      upstream.patch.mockResolvedValue({ data: errand, message: 'success' });
+      upstream.get.mockImplementation(({ url }: { url: string }) =>
+        Promise.resolve({ data: url.startsWith('legalentity/') ? mockOrganizationNumberDigits : errand, message: 'success' }),
+      );
+      const company = { externalId: mockOrganizationPartyId, externalIdType: 'COMPANY', role: 'PRIMARY' };
+
+      const response = await patchErrand({
+        stakeholders: [{ ...company, parameters: [{ key: 'organizationNumber', values: [mockInvalidOrganizationNumberDigits] }] }],
+      });
+
+      expect(response.status).toBe(200);
+      expect(upstream.patch).toHaveBeenCalledWith(
+        expect.objectContaining({
+          data: {
+            stakeholders: [
+              { ...company, parameters: [{ key: 'organizationNumber', displayName: 'Organisationsnummer', values: [mockOrganizationNumberDigits] }] },
+            ],
+          },
+        }),
+      );
     });
 
     it('returns the errand read again after saving, since the PATCH answer carries the version from before it', async () => {
