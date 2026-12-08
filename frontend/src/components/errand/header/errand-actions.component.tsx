@@ -6,11 +6,11 @@ import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { isClosedErrand, SUSPENDED_STATUS } from '../../../config/supportmanagement';
+import { StoredErrand } from '../save/stored-errand';
+import { useSaveErrand } from '../save/use-save-errand';
 import ConfirmErrandChangeModal from './confirm-errand-change-modal.component';
 import { closing, reopening, resuming } from './errand-status-changes';
 import ParkErrandModal from './park-errand-modal.component';
-import { StoredErrand } from './stored-errand';
-import { useSaveErrand } from './use-save-errand';
 import { useTakeErrand } from './use-take-errand';
 
 type Dialog = 'close' | 'park' | 'reopen';
@@ -37,56 +37,59 @@ const ErrandActions = ({ errand }: { errand: StoredErrand }) => {
 
   return (
     <div className="flex flex-wrap gap-16">
-      {!isClosed && !isMine ?
-        <Button
-          variant="primary"
-          color="vattjom"
-          onClick={() => void take()}
-          loading={taking}
-          loadingText={t('common:saving')}
-        >
-          {t('supporterrand:assign_errand.take')}
-        </Button>
-      : isClosed ?
-        <Button
-          variant="primary"
-          color="vattjom"
-          leftIcon={<RefreshCw />}
-          onClick={() => {
-            setOpenDialog('reopen');
-          }}
-        >
-          {t('supporterrand:header.reopen')}
-        </Button>
-      : <>
+      {
+        !isClosed && !isMine ?
           <Button
             variant="primary"
             color="vattjom"
+            onClick={() => void take()}
+            loading={taking}
+            loadingText={t('common:saving')}
+          >
+            {t('supporterrand:assign_errand.take')}
+          </Button>
+          // FIXME extract this nested ternary into a component to avoid the "too many nested ternaries" sonarcloud complaint
+        : isClosed ?
+          <Button
+            variant="primary"
+            color="vattjom"
+            leftIcon={<RefreshCw />}
             onClick={() => {
-              setOpenDialog('close');
+              setOpenDialog('reopen');
             }}
           >
-            {t('supporterrand:header.close')}
+            {t('supporterrand:header.reopen')}
           </Button>
-          {errand.status === SUSPENDED_STATUS ?
+        : <>
             <Button
-              variant="secondary"
-              onClick={() => void onResume()}
-              loading={saving}
-              loadingText={t('common:saving')}
-            >
-              {t('supporterrand:header.resume')}
-            </Button>
-          : <Button
-              variant="secondary"
+              variant="primary"
+              color="vattjom"
               onClick={() => {
-                setOpenDialog('park');
+                setOpenDialog('close');
               }}
             >
-              {t('supporterrand:header.park')}
+              {t('supporterrand:header.close')}
             </Button>
-          }
-        </>
+            {errand.status === SUSPENDED_STATUS ?
+              <Button
+                variant="secondary"
+                onClick={() => void onResume()}
+                loading={saving}
+                loadingText={t('common:saving')}
+              >
+                {t('supporterrand:header.resume')}
+              </Button>
+            : <Button
+                variant="secondary"
+                onClick={() => {
+                  setOpenDialog('park');
+                }}
+              >
+                {t('supporterrand:header.park')}
+              </Button>
+            }
+          </>
+
       }
       {openDialog === 'close' ?
         <ConfirmErrandChangeModal

@@ -6,8 +6,8 @@ import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { PRIORITIES } from '../../../config/supportmanagement';
-import { StoredErrand } from './stored-errand';
-import { useSaveErrand } from './use-save-errand';
+import { StoredErrand } from '../save/stored-errand';
+import { useSaveErrand } from '../save/use-save-errand';
 
 interface ChangePriorityModalProps {
   errand: StoredErrand;

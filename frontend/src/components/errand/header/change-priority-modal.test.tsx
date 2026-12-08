@@ -4,8 +4,8 @@ import { useErrandStore } from '@stores/index';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { StoredErrand } from '../save/stored-errand';
 import ChangePriorityModal from './change-priority-modal.component';
-import { StoredErrand } from './stored-errand';
 
 vi.mock('@services/supportmanagement/support-errand-service', () => ({ updateSupportErrand: vi.fn() }));
 const toast = vi.hoisted(() => vi.fn());

@@ -3,15 +3,15 @@
 import { EnrichedSupportErrand } from '@data-contracts/backend/data-contracts';
 import { useTranslation } from 'react-i18next';
 
+import { isStoredErrand } from '../save/stored-errand';
 import ErrandActions from './errand-actions.component';
 import ErrandAssignee from './errand-assignee.component';
 import ErrandMoreMenu from './errand-more-menu.component';
 import ErrandPriority from './errand-priority.component';
 import ErrandSaveButton from './errand-save-button.component';
-import ErrandSavedAt from './errand-saved-at.component';
+import ErrandSaveStatus from './errand-save-status.component';
 import ErrandStatusLabel from './errand-status-label.component';
 import { errandTypeOf } from './errand-type';
-import { isStoredErrand } from './stored-errand';
 
 interface ErrandHeaderProps {
   errand?: EnrichedSupportErrand;
@@ -57,9 +57,7 @@ const ErrandHeader = ({ errand }: ErrandHeaderProps) => {
         <>
           <ErrandActions errand={errand} />
           <div className="ml-auto flex items-center gap-24">
-            {savedAt ?
-              <ErrandSavedAt savedAt={savedAt} />
-            : null}
+            <ErrandSaveStatus savedAt={savedAt} />
             <ErrandSaveButton errand={errand} />
             <ErrandMoreMenu errand={errand} />
           </div>

@@ -6,9 +6,9 @@ import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { isClosedErrand, isSuspendedErrand } from '../../../config/supportmanagement';
+import { StoredErrand } from '../save/stored-errand';
 import ChangePriorityModal from './change-priority-modal.component';
 import ChangeStatusModal from './change-status-modal.component';
-import { StoredErrand } from './stored-errand';
 import { useTakeErrand } from './use-take-errand';
 
 type MenuAction = 'change_priority' | 'change_status' | 'mark_secret' | 'hand_over';

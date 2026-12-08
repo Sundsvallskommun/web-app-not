@@ -28,6 +28,8 @@ describe('ErrandAssignee', () => {
     mockedUpdate.mockReset();
     mockedGetAdmins.mockReset().mockResolvedValue(admins);
     useErrandStore.getState().reset();
+    // The errand shown is the one open in the store, which a save updates.
+    useErrandStore.getState().setErrand(errand);
     useUserStore.setState({
       user: { ...emptyUser, username: 'mym01me', permissions: { canEditSupportManagement: true } },
     });
