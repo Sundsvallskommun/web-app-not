@@ -129,7 +129,6 @@ describe('SupportConversationController', () => {
 
     it.each([
       ['the same relation', [mockSupportAttachmentId], 200],
-      ['no relation', [], 201],
       ['another relation', [mockSupportNoteId], 201],
     ])('keeps one internal conversation per relation: asked for %s', async (_label, relationIds, expected) => {
       const internal = { id: CONVERSATION_ID, type: 'INTERNAL', relationIds: [mockSupportAttachmentId] };
@@ -143,7 +142,9 @@ describe('SupportConversationController', () => {
     it.each([
       ['an unknown type', { ...newConversation, type: 'PRIVATE' }],
       ['a participant of an unknown kind', { ...newConversation, participants: [{ type: 'email', value: 'x' }] }],
-      ['no topic', { type: 'INTERNAL' }],
+      ['no topic', { type: 'INTERNAL', relationIds: [mockSupportAttachmentId] }],
+      ['an internal conversation without relations, as Draken never starts one', { topic: 'Fråga', type: 'INTERNAL' }],
+      ['an internal conversation with an empty list of relations', { topic: 'Fråga', type: 'INTERNAL', relationIds: [] }],
     ])('answers 400 to %s', async (_label, body) => {
       const response = await call('POST', '', body);
 
@@ -248,7 +249,7 @@ describe('SupportConversationController', () => {
     it('lets an internal conversation be held on an errand without a customer', async () => {
       upstreamHolds({ ...myErrand, stakeholders: [] });
 
-      const response = await call('POST', '', { topic: 'Fråga', type: 'INTERNAL' });
+      const response = await call('POST', '', { topic: 'Fråga', type: 'INTERNAL', relationIds: [mockSupportAttachmentId] });
 
       expect(response.status).toBe(201);
     });

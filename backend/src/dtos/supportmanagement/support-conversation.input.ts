@@ -13,6 +13,7 @@ import {
   MaxLength,
   Min,
   MinLength,
+  ValidateIf,
   ValidateNested,
 } from 'class-validator';
 import { JSONSchema } from 'class-validator-jsonschema';
@@ -51,10 +52,12 @@ export class SupportConversationInput {
   @IsOptional()
   participants?: SupportConversationParticipantInput[];
 
+  // Required for INTERNAL: as in Draken, an internal conversation is held with the handler of a linked errand.
+  @ValidateIf((input: SupportConversationInput) => input.type === ConversationType.INTERNAL || input.relationIds !== undefined)
   @IsArray()
+  @ArrayMinSize(1)
   @IsUUID('all', { each: true })
-  @IsOptional()
-  @JSONSchema({ description: 'Ids of the relations the conversation is about, such as one to a linked errand' })
+  @JSONSchema({ description: 'Ids of the relations the conversation is about, such as one to a linked errand; at least one for INTERNAL' })
   relationIds?: string[];
 }
 

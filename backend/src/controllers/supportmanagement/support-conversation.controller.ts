@@ -34,7 +34,7 @@ import { STRICT_VALIDATION } from '@/utils/strict-validation';
 const WHO_MAY_WRITE =
   "Only on an open errand, and only by the errand's handler; anyone may write on an unassigned errand. " +
   'Anyone else gets 403, and a draft errand 409. An EXTERNAL conversation (Mina sidor) also gets 409 on an errand without ' +
-  'a customer with a partyId (a PRIMARY stakeholder), or from an internal e-service.';
+  'any case owner (PRIMARY) with a partyId, or from an internal e-service.';
 
 const assertIds = (errandId: string, conversationId?: string): void => {
   assertUuid(errandId, 'errandId');
@@ -78,7 +78,8 @@ export class SupportConversationController {
   @OpenAPI({
     summary: "The errand's conversation of this kind, started if there is none yet",
     description:
-      'An errand holds one EXTERNAL conversation, and one INTERNAL conversation per set of relationIds, as in Draken. ' +
+      'An errand holds one EXTERNAL conversation, and one INTERNAL conversation per set of relationIds, as in Draken; ' +
+      'an INTERNAL conversation needs at least one relation, such as one to a linked errand. ' +
       `200 with the one already there, 201 with a new one. ${WHO_MAY_WRITE}`,
   })
   @ResponseSchema(SupportConversationCreatedApiResponse, { statusCode: 201 })
