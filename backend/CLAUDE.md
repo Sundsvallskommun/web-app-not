@@ -42,6 +42,7 @@ Several handlers can have the same errand open. Every write that changes an erra
 | `/supportmanagement/metadata` | `supportmanagement/support-metadata.controller` | `utils/categorization-labels` (the label tree below `CATEGORIZATION_ROOT`) | SupportManagement |
 | `…/errands/:errandId/attachments` | `supportmanagement/support-attachment.controller` | `support-attachment.service` (upload + purpose), `utils/file-upload` (allowed types, safe download headers) | SupportManagement |
 | `…/errands/:errandId/notes` | `supportmanagement/support-note.controller` | `support-note.service`, `support-note-rules` (write rules: open errand, tjänsteanteckning is read-only) | SupportManagement |
+| `…/errands/:errandId/messages` (email, sms, webmessage) | `supportmanagement/support-message.controller` | `support-message.service`, `support-message-rules` (open errand; the handler, or anyone on an unassigned errand; web messages only on e-service errands). Senders from `SUPPORTMANAGEMENT_SENDER_EMAIL` / `_SMS` | SupportManagement |
 | `…/errands/:errandId/facilities` | `supportmanagement/support-facility.controller` | `support-facility.service`, `facility-parameters` | SupportManagement |
 
 Facilities (properties) are stored as errand parameters in group `facility`, five keys with values aligned by position (`config/facilities.ts`). SupportManagement replaces all parameters on a whole-list write, so facilities are only written through `/facilities`, and the errand update re-adds saved facility parameters (`withSavedFacilityParameters`).

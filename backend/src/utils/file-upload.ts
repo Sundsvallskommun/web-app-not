@@ -51,6 +51,15 @@ export const attachmentUploadOptions: multer.Options = {
   fileFilter,
 };
 
+/** Most files one message may carry. */
+const MAX_MESSAGE_FILES = 10;
+
+/** As attachmentUploadOptions, for a message: several files, plus the message's text fields. */
+export const messageUploadOptions: multer.Options = {
+  ...attachmentUploadOptions,
+  limits: { fileSize: MAX_ATTACHMENT_BYTES, files: MAX_MESSAGE_FILES, fields: 100, fieldNameSize: 255 },
+};
+
 /**
  * The Content-Type a download is served with. Anything outside the upload list - which includes files that reached
  * the errand some other way, or were uploaded under a harmless-looking type - becomes a plain byte stream, so neither

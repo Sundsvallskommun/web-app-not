@@ -6,6 +6,7 @@ import { LegalEntityController } from './controllers/legalentity/legal-entity.co
 import { SupportAttachmentController } from './controllers/supportmanagement/support-attachment.controller';
 import { SupportErrandController } from './controllers/supportmanagement/support-errand.controller';
 import { SupportFacilityController } from './controllers/supportmanagement/support-facility.controller';
+import { SupportMessageController } from './controllers/supportmanagement/support-message.controller';
 import { SupportMetadataController } from './controllers/supportmanagement/support-metadata.controller';
 import { SupportNoteController } from './controllers/supportmanagement/support-note.controller';
 import { UserController } from './controllers/user.controller';
@@ -20,6 +21,7 @@ export const CONTROLLERS = [
   LegalEntityController,
   SupportAttachmentController,
   SupportNoteController,
+  SupportMessageController,
   SupportFacilityController,
   ActiveDirectoryController,
 ];

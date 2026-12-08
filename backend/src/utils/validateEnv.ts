@@ -1,4 +1,14 @@
-import { cleanEnv, port, str, url } from 'envalid';
+import { cleanEnv, email, makeValidator, port, str, url } from 'envalid';
+
+/** SupportManagement refuses an SMS whose sender is longer than this. */
+const MAX_SMS_SENDER_LENGTH = 11;
+
+const smsSender = makeValidator<string>(value => {
+  if (value.length < 1 || value.length > MAX_SMS_SENDER_LENGTH) {
+    throw new Error(`must be 1-${MAX_SMS_SENDER_LENGTH} characters`);
+  }
+  return value;
+});
 
 /** The SECRET_KEY shipped in the .env.*.local templates — never valid in a deployed environment. */
 const EXAMPLE_SECRET_KEY = '{{RANDOM_VALUE_HERE}}';
@@ -50,6 +60,8 @@ const validateEnv = () => {
     DOMAIN: str(),
     MUNICIPALITY_ID: str(),
     SUPPORTMANAGEMENT_NAMESPACE: str(),
+    SUPPORTMANAGEMENT_SENDER_EMAIL: email(),
+    SUPPORTMANAGEMENT_SENDER_SMS: smsSender(),
   });
 
   validateSecretKeyStrength();

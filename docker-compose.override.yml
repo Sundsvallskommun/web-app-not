@@ -31,6 +31,9 @@ services:
       # SupportManagement: municipality and namespace errands are read from and created in
       MUNICIPALITY_ID: ${MUNICIPALITY_ID:?err}
       SUPPORTMANAGEMENT_NAMESPACE: ${SUPPORTMANAGEMENT_NAMESPACE:?err}
+      # Sender of errand messages; the SMS sender is at most 11 characters
+      SUPPORTMANAGEMENT_SENDER_EMAIL: ${SUPPORTMANAGEMENT_SENDER_EMAIL:?err}
+      SUPPORTMANAGEMENT_SENDER_SMS: ${SUPPORTMANAGEMENT_SENDER_SMS:?err}
       # Optionals
       NODE_ENV: ${NODE_ENV-production}
       # Set to LOCAL only when serving over plain http; it turns off the Secure session cookie.
