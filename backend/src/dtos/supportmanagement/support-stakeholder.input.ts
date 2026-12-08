@@ -1,6 +1,5 @@
 import { Type } from 'class-transformer';
 import { IsArray, IsOptional, IsString, ValidateNested } from 'class-validator';
-import { JSONSchema } from 'class-validator-jsonschema';
 
 import { Stakeholder } from '@/data-contracts/supportmanagement/data-contracts';
 import { SupportContactChannel } from '@/responses/supportmanagement/support-contact-channel.response';
@@ -51,11 +50,4 @@ export class SupportStakeholderInput implements Stakeholder {
   @Type(() => SupportParameterInput)
   @IsOptional()
   parameters?: SupportParameterInput[];
-  @IsString()
-  @IsOptional()
-  @JSONSchema({
-    description:
-      "COMPANY and ENTERPRISE stakeholders: the organizationNumber the errand was read with, sent back. It tells the BFF a sole trader (a personal number) from a company without asking LegalEntity. Never saved as it is: a company's number becomes its organizationNumber parameter, and a sole trader's is dropped",
-  })
-  organizationNumber?: string;
 }

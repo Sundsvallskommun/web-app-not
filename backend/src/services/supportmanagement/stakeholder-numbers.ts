@@ -9,10 +9,10 @@ import { getOrganizationNumber } from '@/services/legalentity/legal-entity.servi
 import { logger } from '@/utils/logger';
 import { isPersonNumber } from '@/utils/person-number';
 
-import { isCompanyNumber, isOrganizationIdType, ORGANIZATION_NUMBER_KEY } from './organization-number-parameters';
-
 /** Stakeholder types whose externalId is a Citizen party id. */
 const PERSON_ID_TYPES = new Set(['PRIVATE', 'EMPLOYEE']);
+/** Stakeholder types whose externalId is a LegalEntity party id. */
+const ORGANIZATION_ID_TYPES = new Set(['COMPANY', 'ENTERPRISE']);
 
 type StakeholderWithNumbers = Stakeholder & { personNumber?: string; organizationNumber?: string };
 
@@ -42,20 +42,19 @@ const withPersonNumber = async (apiService: ApiService, stakeholder: Stakeholder
 };
 
 /**
- * A company's organization number is saved as a parameter. A sole trader's is the owner's personal number, so only its
- * party id is saved and the number is looked up. A saved parameter that is not a company's own number is never shown.
+ * An organization's number is never saved: like a person's, it is looked up by party id on every read. A sole trader's
+ * is the owner's personal number, and is audited as one.
  */
-const withOrganizationNumber = async (apiService: ApiService, stakeholder: Stakeholder, user: User): Promise<StakeholderWithNumbers> => {
-  const saved = stakeholder.parameters?.find(({ key }) => key === ORGANIZATION_NUMBER_KEY)?.values?.[0];
-  if (isCompanyNumber(saved)) {
-    return { ...stakeholder, organizationNumber: saved };
-  }
-  const partyId = partyIdOf(stakeholder);
-  const organizationNumber = partyId && (await loggingFailure(getOrganizationNumber(apiService, partyId, user), 'organization number', partyId));
+const withOrganizationNumber = async (
+  apiService: ApiService,
+  stakeholder: Stakeholder,
+  partyId: string,
+  user: User,
+): Promise<StakeholderWithNumbers> => {
+  const organizationNumber = await loggingFailure(getOrganizationNumber(apiService, partyId, user), 'organization number', partyId);
   if (!organizationNumber) {
     return stakeholder;
   }
-  // A sole trader's number is the owner's personal number: audited as any personal number looked up.
   if (isPersonNumber(organizationNumber)) {
     auditPersonLookup(user, 'found', partyId);
   }
@@ -63,11 +62,12 @@ const withOrganizationNumber = async (apiService: ApiService, stakeholder: Stake
 };
 
 const withNumbers = async (apiService: ApiService, stakeholder: Stakeholder, user: User): Promise<StakeholderWithNumbers> => {
-  if (isOrganizationIdType(stakeholder.externalIdType)) {
-    return withOrganizationNumber(apiService, stakeholder, user);
-  }
   const partyId = partyIdOf(stakeholder);
-  return partyId && PERSON_ID_TYPES.has(stakeholder.externalIdType ?? '') ? withPersonNumber(apiService, stakeholder, partyId, user) : stakeholder;
+  const externalIdType = stakeholder.externalIdType ?? '';
+  if (partyId && ORGANIZATION_ID_TYPES.has(externalIdType)) {
+    return withOrganizationNumber(apiService, stakeholder, partyId, user);
+  }
+  return partyId && PERSON_ID_TYPES.has(externalIdType) ? withPersonNumber(apiService, stakeholder, partyId, user) : stakeholder;
 };
 
 /**

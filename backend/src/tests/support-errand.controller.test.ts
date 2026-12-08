@@ -12,11 +12,10 @@ import { HttpException } from '@/exceptions/HttpException';
 import {
   mockAdUsername,
   mockCitizenPartyId,
-  mockInvalidOrganizationNumberDigits,
   mockMunicipalityId,
-  mockOrganizationNumberDigits,
   mockOrganizationPartyId,
   mockPersonNumber,
+  mockPersonNumberShort,
   mockPropertyDesignation,
   mockSupportErrandId,
   mockSupportErrandNumber,
@@ -301,40 +300,29 @@ describe('SupportErrandController', () => {
       });
     });
 
-    it('saves a company stakeholder with its organization number from LegalEntity when the one sent is not valid', async () => {
+    it('saves a company stakeholder by party id alone, dropping an organizationNumber parameter saved before, without asking LegalEntity', async () => {
       upstream.patch.mockResolvedValue({ data: errand, message: 'success' });
-      upstream.get.mockImplementation(({ url }: { url: string }) =>
-        Promise.resolve({ data: url.startsWith('legalentity/') ? mockOrganizationNumberDigits : errand, message: 'success' }),
-      );
+      upstream.get.mockResolvedValue({ data: errand, message: 'success' });
       const company = { externalId: mockOrganizationPartyId, externalIdType: 'COMPANY', role: 'PRIMARY' };
+      const other = { key: 'other', values: ['kept'] };
 
       const response = await patchErrand({
-        stakeholders: [{ ...company, parameters: [{ key: 'organizationNumber', values: [mockInvalidOrganizationNumberDigits] }] }],
+        stakeholders: [{ ...company, parameters: [{ key: 'organizationNumber', values: [mockPersonNumberShort] }, other] }],
       });
 
       expect(response.status).toBe(200);
-      expect(upstream.patch).toHaveBeenCalledWith(
-        expect.objectContaining({
-          data: {
-            stakeholders: [
-              { ...company, parameters: [{ key: 'organizationNumber', displayName: 'Organisationsnummer', values: [mockOrganizationNumberDigits] }] },
-            ],
-          },
-        }),
-      );
+      expect(upstream.patch).toHaveBeenCalledWith(expect.objectContaining({ data: { stakeholders: [{ ...company, parameters: [other] }] } }));
+      expect(JSON.stringify(upstream.patch.mock.calls)).not.toContain(mockPersonNumberShort);
+      expect(JSON.stringify(upstream.get.mock.calls)).not.toContain('legalentity/');
     });
 
-    it('saves a sole trader without asking LegalEntity, and never passes on the personal number sent back', async () => {
-      upstream.patch.mockResolvedValue({ data: errand, message: 'success' });
-      upstream.get.mockResolvedValue({ data: errand, message: 'success' });
+    it('refuses a stakeholder sent with its organizationNumber, which is never saved', async () => {
       const soleTrader = { externalId: mockOrganizationPartyId, externalIdType: 'COMPANY', role: 'PRIMARY' };
 
       const response = await patchErrand({ stakeholders: [{ ...soleTrader, organizationNumber: mockPersonNumber }] });
 
-      expect(response.status).toBe(200);
-      expect(upstream.patch).toHaveBeenCalledWith(expect.objectContaining({ data: { stakeholders: [{ ...soleTrader, parameters: [] }] } }));
-      expect(JSON.stringify(upstream.patch.mock.calls)).not.toContain(mockPersonNumber.slice(2));
-      expect(JSON.stringify(upstream.get.mock.calls)).not.toContain('legalentity/');
+      expect(response.status).toBe(400);
+      expect(upstream.patch).not.toHaveBeenCalled();
     });
 
     it('returns the errand read again after saving, since the PATCH answer carries the version from before it', async () => {

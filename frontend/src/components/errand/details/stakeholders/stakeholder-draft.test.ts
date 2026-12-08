@@ -42,7 +42,7 @@ describe('stakeholder drafts', () => {
     });
   });
 
-  it('sends a sole trader found in LegalEntity with the number it was found by, for the BFF, never as a parameter', () => {
+  it('sends a sole trader found in LegalEntity by party id alone, never with the number it was found by', () => {
     const draft = organizationDraft({
       partyId: 'firm-id',
       name: mockSoleTraderName,
@@ -55,12 +55,11 @@ describe('stakeholder drafts', () => {
       externalId: 'firm-id',
       externalIdType: 'COMPANY',
       organizationName: mockSoleTraderName,
-      organizationNumber: mockPersonNumberShort,
     });
-    expect(JSON.stringify(saved.parameters ?? [])).not.toContain(mockPersonNumberShort);
+    expect(JSON.stringify(saved)).not.toContain(mockPersonNumberShort);
   });
 
-  it("never sends a person's personal number", () => {
+  it("never sends a person's or an organization's number", () => {
     const saved = toStakeholderInput({
       externalId: 'person-id',
       externalIdType: 'PRIVATE',
@@ -69,7 +68,7 @@ describe('stakeholder drafts', () => {
     });
 
     expect(saved).not.toHaveProperty('personNumber');
-    expect(saved.organizationNumber).toBeUndefined();
+    expect(saved).not.toHaveProperty('organizationNumber');
   });
 
   it('makes one entered by hand with no party id or number, and EMAIL and PHONE channels without empty rows', () => {
@@ -134,10 +133,7 @@ describe('stakeholder drafts', () => {
       organizationName: mockOrganizationName,
       organizationNumber: mockOrganizationNumber,
       country: 'SVERIGE',
-      parameters: [
-        { key: 'organizationNumber', values: [mockOrganizationNumber] },
-        { key: 'other', values: ['kept'] },
-      ],
+      parameters: [{ key: 'other', values: ['kept'] }],
       contactChannels: [{ type: 'EMAIL', value: mockEmail }],
     };
 

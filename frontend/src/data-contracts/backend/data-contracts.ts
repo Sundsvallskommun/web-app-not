@@ -338,8 +338,6 @@ export interface SupportStakeholderInput {
   country?: string;
   contactChannels?: SupportContactChannel[];
   parameters?: SupportParameterInput[];
-  /** COMPANY and ENTERPRISE stakeholders: the organizationNumber the errand was read with, sent back. It tells the BFF a sole trader (a personal number) from a company without asking LegalEntity. Never saved as it is: a company's number becomes its organizationNumber parameter, and a sole trader's is dropped */
-  organizationNumber?: string;
 }
 
 export interface NewSupportErrandDto {
@@ -573,7 +571,7 @@ export interface SupportErrandApiResponse {
 export interface EnrichedSupportStakeholder {
   /** Resolved from Citizen for PRIVATE and EMPLOYEE stakeholders; missing when the lookup fails */
   personNumber?: string;
-  /** COMPANY and ENTERPRISE stakeholders: the saved organizationNumber parameter, or else looked up in LegalEntity by party id (a sole trader's, which is a personal number and never saved). The parameter is set by the BFF on save, from the party id; missing when neither is known or the lookup fails */
+  /** COMPANY and ENTERPRISE stakeholders: looked up in LegalEntity by party id on every read, and never saved. A sole trader's is the owner's personal number. Missing for one without party id, or when the lookup fails */
   organizationNumber?: string;
   externalId?: string;
   externalIdType?: string;

@@ -19,7 +19,7 @@ import ApiService from '@/services/api.service';
 import { buildErrandFilter } from '@/services/supportmanagement/errand-filter.service';
 import { assertErrandUpdateAllowed, needsErrandForRules } from '@/services/supportmanagement/errand-update-rules';
 import { createSupportErrand } from '@/services/supportmanagement/new-errand.service';
-import { withOrganizationNumberParameters } from '@/services/supportmanagement/organization-number-parameters';
+import { withoutOrganizationNumberParameters } from '@/services/supportmanagement/organization-number-parameters';
 import { withStakeholderNumbers } from '@/services/supportmanagement/stakeholder-numbers';
 import { withSavedFacilityParameters } from '@/services/supportmanagement/support-facility.service';
 import { assertIfMatch } from '@/utils/assert-if-match';
@@ -125,7 +125,7 @@ export class SupportErrandController {
       changes.parameters = await withSavedFacilityParameters(this.apiService, errandId, changes.parameters, req.user);
     }
     if (changes.stakeholders) {
-      changes.stakeholders = await withOrganizationNumberParameters(this.apiService, changes.stakeholders, req.user);
+      changes.stakeholders = withoutOrganizationNumberParameters(changes.stakeholders);
     }
     await this.apiService.patch<SupportErrand>({
       url: supportErrandsPath(errandId),

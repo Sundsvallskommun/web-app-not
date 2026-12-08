@@ -85,33 +85,21 @@ describe('withStakeholderNumbers', () => {
     expect(mockedGetOrganizationNumber).not.toHaveBeenCalled();
   });
 
-  it("adds a company's saved organization number, without asking LegalEntity", async () => {
-    const stakeholder = {
-      externalId: mockOrganizationPartyId,
-      externalIdType: 'COMPANY',
-      parameters: [{ key: 'organizationNumber', values: [mockOrganizationNumberDigits] }],
-    };
+  it.each([
+    ['COMPANY', mockOrganizationNumberDigits],
+    ['ENTERPRISE', mockOrganizationNumberDigits],
+    ['COMPANY', mockPersonNumberShort],
+  ])('looks up the organization number of a %s stakeholder (%s) on every read', async (externalIdType, organizationNumber) => {
+    mockedGetOrganizationNumber.mockResolvedValue(organizationNumber);
+    const stakeholder = { externalId: mockOrganizationPartyId, externalIdType, organizationName: 'Firma' };
 
     const errand = await withStakeholderNumbers(apiService, { stakeholders: [stakeholder] }, mockUser);
 
-    expect(errand.stakeholders).toEqual([{ ...stakeholder, organizationNumber: mockOrganizationNumberDigits }]);
-    expect(mockedGetOrganizationNumber).not.toHaveBeenCalled();
+    expect(errand.stakeholders).toEqual([{ ...stakeholder, organizationNumber }]);
+    expect(mockedGetOrganizationNumber).toHaveBeenCalledWith(apiService, mockOrganizationPartyId, mockUser);
   });
 
-  it("adds an ENTERPRISE stakeholder's saved organization number, without asking LegalEntity", async () => {
-    const stakeholder = {
-      externalId: mockOrganizationPartyId,
-      externalIdType: 'ENTERPRISE',
-      parameters: [{ key: 'organizationNumber', values: [mockOrganizationNumberDigits] }],
-    };
-
-    const errand = await withStakeholderNumbers(apiService, { stakeholders: [stakeholder] }, mockUser);
-
-    expect(errand.stakeholders).toEqual([{ ...stakeholder, organizationNumber: mockOrganizationNumberDigits }]);
-    expect(mockedGetOrganizationNumber).not.toHaveBeenCalled();
-  });
-
-  it('never shows a saved parameter that is not a company number, and looks the number up instead', async () => {
+  it('ignores an organizationNumber parameter saved before, and looks the number up instead', async () => {
     mockedGetOrganizationNumber.mockResolvedValue(mockOrganizationNumberDigits);
     const stakeholder = {
       externalId: mockOrganizationPartyId,
@@ -122,17 +110,6 @@ describe('withStakeholderNumbers', () => {
     const errand = await withStakeholderNumbers(apiService, { stakeholders: [stakeholder] }, mockUser);
 
     expect(errand.stakeholders).toEqual([{ ...stakeholder, organizationNumber: mockOrganizationNumberDigits }]);
-    expect(mockedGetOrganizationNumber).toHaveBeenCalledWith(apiService, mockOrganizationPartyId, mockUser);
-  });
-
-  it("looks up the organization number of a company that has none saved, such as a sole trader's", async () => {
-    mockedGetOrganizationNumber.mockResolvedValue(mockPersonNumberShort);
-    const stakeholder = { externalId: mockOrganizationPartyId, externalIdType: 'COMPANY', organizationName: 'Firma' };
-
-    const errand = await withStakeholderNumbers(apiService, { stakeholders: [stakeholder] }, mockUser);
-
-    expect(errand.stakeholders).toEqual([{ ...stakeholder, organizationNumber: mockPersonNumberShort }]);
-    expect(mockedGetOrganizationNumber).toHaveBeenCalledWith(apiService, mockOrganizationPartyId, mockUser);
   });
 
   it('logs a failed organization number lookup and leaves that company without one', async () => {

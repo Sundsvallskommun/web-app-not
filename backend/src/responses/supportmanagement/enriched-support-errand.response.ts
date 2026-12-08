@@ -16,7 +16,7 @@ export class EnrichedSupportStakeholder extends SupportStakeholder {
   @IsOptional()
   @JSONSchema({
     description:
-      "COMPANY and ENTERPRISE stakeholders: the saved organizationNumber parameter, or else looked up in LegalEntity by party id (a sole trader's, which is a personal number and never saved). The parameter is set by the BFF on save, from the party id; missing when neither is known or the lookup fails",
+      "COMPANY and ENTERPRISE stakeholders: looked up in LegalEntity by party id on every read, and never saved. A sole trader's is the owner's personal number. Missing for one without party id, or when the lookup fails",
   })
   organizationNumber?: string;
 }
