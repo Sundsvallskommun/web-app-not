@@ -324,6 +324,19 @@ describe('SupportErrandController', () => {
       );
     });
 
+    it('saves a sole trader without asking LegalEntity, and never passes on the personal number sent back', async () => {
+      upstream.patch.mockResolvedValue({ data: errand, message: 'success' });
+      upstream.get.mockResolvedValue({ data: errand, message: 'success' });
+      const soleTrader = { externalId: mockOrganizationPartyId, externalIdType: 'COMPANY', role: 'PRIMARY' };
+
+      const response = await patchErrand({ stakeholders: [{ ...soleTrader, organizationNumber: mockPersonNumber }] });
+
+      expect(response.status).toBe(200);
+      expect(upstream.patch).toHaveBeenCalledWith(expect.objectContaining({ data: { stakeholders: [{ ...soleTrader, parameters: [] }] } }));
+      expect(JSON.stringify(upstream.patch.mock.calls)).not.toContain(mockPersonNumber.slice(2));
+      expect(JSON.stringify(upstream.get.mock.calls)).not.toContain('legalentity/');
+    });
+
     it('returns the errand read again after saving, since the PATCH answer carries the version from before it', async () => {
       upstream.patch.mockResolvedValue({ data: { ...errand, status: 'SOLVED', version: 3 }, message: 'success' });
       upstream.get.mockResolvedValue({ data: { ...errand, status: 'SOLVED', version: 4 }, message: 'success' });

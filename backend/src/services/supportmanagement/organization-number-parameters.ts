@@ -4,6 +4,7 @@ import { SupportStakeholderInput } from '@/dtos/supportmanagement/support-stakeh
 import { User } from '@/interfaces/users.interface';
 import ApiService from '@/services/api.service';
 import { getOrganizationNumber } from '@/services/legalentity/legal-entity.service';
+import { logger } from '@/utils/logger';
 import { isPersonNumber } from '@/utils/person-number';
 import { luhnCheck } from '@/utils/util';
 
@@ -16,40 +17,65 @@ export const isOrganizationIdType = (externalIdType: string | undefined): boolea
 /** A company's own organization number: ten digits with a valid check digit, and not a personal number. */
 const isCompanyNumber = (value: string | undefined): boolean => !!value && /^\d{10}$/.test(value) && luhnCheck(value) && !isPersonNumber(value);
 
+type SavedStakeholder = Omit<SupportStakeholderInput, 'organizationNumber'>;
+
+/** The stakeholder with this company number as its organizationNumber parameter, or with none for a sole trader. */
+const withParameter = (stakeholder: SavedStakeholder, companyNumber: string | undefined): SavedStakeholder => {
+  const others = (stakeholder.parameters ?? []).filter(({ key }) => key !== ORGANIZATION_NUMBER_KEY);
+  return {
+    ...stakeholder,
+    parameters: companyNumber ? [...others, { key: ORGANIZATION_NUMBER_KEY, displayName: 'Organisationsnummer', values: [companyNumber] }] : others,
+  };
+};
+
+/** The number in LegalEntity; a failed lookup is logged, and the stakeholder is saved without it. */
+const lookedUpNumber = (apiService: ApiService, partyId: string, user: User): Promise<string | undefined> =>
+  getOrganizationNumber(apiService, partyId, user).catch((error: unknown) => {
+    logger.error(
+      `Could not look up the organization number of party ${partyId}, saved without it: ${error instanceof Error ? error.message : String(error)}`,
+    );
+    return undefined;
+  });
+
 const withOrganizationNumberParameter = async (
   apiService: ApiService,
-  stakeholder: SupportStakeholderInput,
+  { organizationNumber: shown, ...stakeholder }: SupportStakeholderInput,
   user: User,
-): Promise<SupportStakeholderInput> => {
+): Promise<SavedStakeholder> => {
   const partyId = stakeholder.externalId;
   if (!isOrganizationIdType(stakeholder.externalIdType) || !partyId || !isUUID(partyId)) {
     return stakeholder;
   }
-  const sent = stakeholder.parameters?.find(({ key }) => key === ORGANIZATION_NUMBER_KEY)?.values?.[0];
-  if (isCompanyNumber(sent)) {
+  const saved = stakeholder.parameters?.find(({ key }) => key === ORGANIZATION_NUMBER_KEY)?.values?.[0];
+  if (isCompanyNumber(saved)) {
     return stakeholder;
   }
-  const organizationNumber = await getOrganizationNumber(apiService, partyId, user);
-  // A party LegalEntity does not know of is left as it was sent.
+  // The number the errand was read with tells a sole trader from a company, so no lookup is needed.
+  const shownDigits = shown?.replace(/\D/g, '');
+  if (shownDigits && isPersonNumber(shownDigits)) {
+    return withParameter(stakeholder, undefined);
+  }
+  if (isCompanyNumber(shownDigits)) {
+    return withParameter(stakeholder, shownDigits);
+  }
+  const organizationNumber = await lookedUpNumber(apiService, partyId, user);
+  // A party LegalEntity does not know of, or a failed lookup, leaves the stakeholder as it was sent.
   if (!organizationNumber) {
     return stakeholder;
   }
-  const others = (stakeholder.parameters ?? []).filter(({ key }) => key !== ORGANIZATION_NUMBER_KEY);
   // Only a company's own number is saved: never a sole trader's, which is a personal number.
-  stakeholder.parameters = isCompanyNumber(organizationNumber)
-    ? [...others, { key: ORGANIZATION_NUMBER_KEY, displayName: 'Organisationsnummer', values: [organizationNumber] }]
-    : others;
-  return stakeholder;
+  return withParameter(stakeholder, isCompanyNumber(organizationNumber) ? organizationNumber : undefined);
 };
 
 /**
- * Gives every COMPANY or ENTERPRISE stakeholder its organizationNumber parameter. One already sent is kept when it is a company's own
- * organization number, as when a saved stakeholder is sent back; otherwise the number is looked up in LegalEntity by
- * party id. A sole trader's number is the owner's personal number, so it is never saved. The stakeholders are changed
- * in place, like the request body they come from.
+ * Gives every COMPANY or ENTERPRISE stakeholder its organizationNumber parameter, and drops the organizationNumber
+ * sent back from the read, which is never saved. A company's own number already in the parameter is kept. Otherwise
+ * the number sent back tells a sole trader, whose number is the owner's personal number and never saved, from a
+ * company, whose number is saved. Only when neither is known is the number looked up in LegalEntity by party id; a
+ * failed lookup is logged and does not stop the save.
  */
 export const withOrganizationNumberParameters = (
   apiService: ApiService,
   stakeholders: SupportStakeholderInput[],
   user: User,
-): Promise<SupportStakeholderInput[]> => Promise.all(stakeholders.map(stakeholder => withOrganizationNumberParameter(apiService, stakeholder, user)));
+): Promise<SavedStakeholder[]> => Promise.all(stakeholders.map(stakeholder => withOrganizationNumberParameter(apiService, stakeholder, user)));

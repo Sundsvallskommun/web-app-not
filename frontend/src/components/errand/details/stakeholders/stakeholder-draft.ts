@@ -103,8 +103,8 @@ const normalizePhoneNumber = (value: string): string => value.replace(/[\s-]/g, 
 
 /**
  * The stakeholder the draft describes, on top of the one it edits, or of `{ role }` for a new one. What the draft does
- * not cover, such as the role and the parameters, is kept from it. The BFF sets a company's organizationNumber
- * parameter from its party id when it is saved.
+ * not cover, such as the role and the parameters, is kept from it. An organization keeps the number it was found or
+ * read with, which tells the BFF a sole trader from a company when it is saved.
  */
 export const fromDraft = (draft: StakeholderDraft, base: EnrichedSupportStakeholder): EnrichedSupportStakeholder => {
   const person = !isCompany(draft);
@@ -115,6 +115,7 @@ export const fromDraft = (draft: StakeholderDraft, base: EnrichedSupportStakehol
     firstName: person ? present(draft.firstName) : undefined,
     lastName: person ? present(draft.lastName) : undefined,
     organizationName: person ? undefined : present(draft.organizationName),
+    organizationNumber: person ? undefined : draft.number,
     careOf: present(draft.careOf),
     address: present(draft.address),
     zipCode: present(draft.zipCode),

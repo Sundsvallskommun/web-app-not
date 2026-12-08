@@ -5,16 +5,20 @@ import { getOrganizationNumber } from '@/services/legalentity/legal-entity.servi
 import {
   mockCitizenPartyId,
   mockInvalidOrganizationNumberDigits,
+  mockOrganizationNumber,
   mockOrganizationNumberDigits,
   mockOrganizationPartyId,
+  mockPersonNumber,
   mockPersonNumberShort,
   mockUser,
 } from '@/tests/helpers/mock-data';
+import { logger } from '@/utils/logger';
 
 import { withOrganizationNumberParameters } from './organization-number-parameters';
 
 vi.mock('@/services/api.service');
 vi.mock('@/services/legalentity/legal-entity.service', () => ({ getOrganizationNumber: vi.fn() }));
+vi.mock('@/utils/logger', () => ({ logger: { error: vi.fn() } }));
 
 const apiService = new ApiService();
 const mockedGetOrganizationNumber = vi.mocked(getOrganizationNumber);
@@ -24,6 +28,7 @@ const company = { externalId: mockOrganizationPartyId, externalIdType: 'COMPANY'
 describe('withOrganizationNumberParameters', () => {
   beforeEach(() => {
     mockedGetOrganizationNumber.mockReset();
+    vi.mocked(logger.error).mockClear();
   });
 
   it("keeps a company's organization number already sent, without asking LegalEntity", async () => {
@@ -82,9 +87,57 @@ describe('withOrganizationNumberParameters', () => {
     expect(mockedGetOrganizationNumber).not.toHaveBeenCalled();
   });
 
-  it('fails the save when LegalEntity cannot be asked', async () => {
+  it('saves the stakeholder as it was sent, and logs it, when LegalEntity cannot be asked', async () => {
     mockedGetOrganizationNumber.mockRejectedValue(new Error('down'));
 
-    await expect(withOrganizationNumberParameters(apiService, [company], mockUser)).rejects.toThrow('down');
+    await expect(withOrganizationNumberParameters(apiService, [company], mockUser)).resolves.toEqual([company]);
+    expect(logger.error).toHaveBeenCalledWith(expect.stringContaining(`organization number of party ${mockOrganizationPartyId}`));
+  });
+
+  it.each([
+    ['ten digits', mockPersonNumberShort],
+    ['twelve digits', mockPersonNumber],
+  ])(
+    'tells a sole trader by the personal number sent back in %s: no lookup, no parameter, and the number dropped',
+    async (_form, organizationNumber) => {
+      const [saved] = await withOrganizationNumberParameters(apiService, [{ ...company, organizationNumber }], mockUser);
+
+      expect(saved).toEqual({ ...company, parameters: [] });
+      expect(mockedGetOrganizationNumber).not.toHaveBeenCalled();
+    },
+  );
+
+  it.each([
+    ['without a dash', mockOrganizationNumberDigits],
+    ['with a dash', mockOrganizationNumber],
+  ])("sets a company's parameter from the number sent back %s, without asking LegalEntity", async (_form, organizationNumber) => {
+    const other = { key: 'other', values: ['kept'] };
+
+    const [saved] = await withOrganizationNumberParameters(apiService, [{ ...company, parameters: [other], organizationNumber }], mockUser);
+
+    expect(saved).toEqual({ ...company, parameters: [other, organizationNumberParameter] });
+    expect(mockedGetOrganizationNumber).not.toHaveBeenCalled();
+  });
+
+  it('looks the number up when the one sent back is neither a company number nor a personal number', async () => {
+    mockedGetOrganizationNumber.mockResolvedValue(mockOrganizationNumberDigits);
+
+    const [saved] = await withOrganizationNumberParameters(
+      apiService,
+      [{ ...company, organizationNumber: mockInvalidOrganizationNumberDigits }],
+      mockUser,
+    );
+
+    expect(saved).toEqual({ ...company, parameters: [organizationNumberParameter] });
+    expect(mockedGetOrganizationNumber).toHaveBeenCalledWith(apiService, mockOrganizationPartyId, mockUser);
+  });
+
+  it.each([
+    ['a person', { externalId: mockCitizenPartyId, externalIdType: 'PRIVATE' }],
+    ['a company entered by hand', { externalIdType: 'COMPANY', organizationName: 'Föreningen' }],
+  ])('never passes on the organizationNumber sent back for %s', async (_kind, stakeholder) => {
+    const [saved] = await withOrganizationNumberParameters(apiService, [{ ...stakeholder, organizationNumber: mockPersonNumberShort }], mockUser);
+
+    expect(saved).toEqual(stakeholder);
   });
 });

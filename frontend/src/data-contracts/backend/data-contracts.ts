@@ -338,6 +338,8 @@ export interface SupportStakeholderInput {
   country?: string;
   contactChannels?: SupportContactChannel[];
   parameters?: SupportParameterInput[];
+  /** COMPANY and ENTERPRISE stakeholders: the organizationNumber the errand was read with, sent back. It tells the BFF a sole trader (a personal number) from a company without asking LegalEntity. Never saved as it is: a company's number becomes its organizationNumber parameter, and a sole trader's is dropped */
+  organizationNumber?: string;
 }
 
 export interface NewSupportErrandDto {
