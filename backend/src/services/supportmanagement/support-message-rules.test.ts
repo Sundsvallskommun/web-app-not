@@ -54,13 +54,17 @@ describe('assertConversationAllowed', () => {
     expect(conversationAllowed({ status: 'ONGOING', stakeholders: [customer] }, ConversationType.EXTERNAL)).not.toThrow();
   });
 
+  it('lets an external conversation be held when any case owner has a partyId, not only the first', () => {
+    expect(conversationAllowed({ status: 'ONGOING', stakeholders: [{ role: 'PRIMARY' }, customer] }, ConversationType.EXTERNAL)).not.toThrow();
+  });
+
   it.each([
     ['no stakeholders', undefined],
-    ['a customer without a partyId', [{ role: 'PRIMARY' }]],
-    ['only a contact, no customer', [{ role: 'CONTACT', externalId: mockOrganizationPartyId }]],
+    ['a case owner without a partyId', [{ role: 'PRIMARY' }]],
+    ['only a contact, no case owner', [{ role: 'CONTACT', externalId: mockOrganizationPartyId }]],
   ])('refuses an external conversation on an errand with %s', (_label, stakeholders) => {
     expect(conversationAllowed({ status: 'ONGOING', stakeholders }, ConversationType.EXTERNAL)).toThrow(
-      expect.objectContaining({ status: 409, message: 'External conversations need a customer with a partyId on the errand' }),
+      expect.objectContaining({ status: 409, message: 'External conversations need a case owner with a partyId on the errand' }),
     );
   });
 

@@ -47,7 +47,7 @@ const CONVERSATIONS_URL = `${ERRAND_URL}/communication/conversations`;
 const FILE_NAME = 'Bilaga åäö.pdf';
 const FILE_CONTENT = Buffer.from('%PDF-1.4 bilaga');
 
-const customer = { role: 'PRIMARY', externalIdType: 'ENTERPRISE', externalId: mockOrganizationPartyId };
+const customer = { role: 'PRIMARY', externalIdType: 'COMPANY', externalId: mockOrganizationPartyId };
 const myErrand = { id: mockSupportErrandId, status: 'ONGOING', assignedUserId: mockAdUsername, stakeholders: [customer] };
 const conversation = { id: CONVERSATION_ID, topic: 'Fråga', type: 'EXTERNAL' };
 const newConversation = { topic: 'Fråga', type: 'EXTERNAL', participants: [{ type: 'partyId', value: mockCitizenPartyId }] };

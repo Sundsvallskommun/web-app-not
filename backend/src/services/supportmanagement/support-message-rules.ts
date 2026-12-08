@@ -1,5 +1,5 @@
 import { CLOSED_ERRAND_STATUSES } from '@/config/supportmanagement';
-import { ConversationType, Errand } from '@/data-contracts/supportmanagement/data-contracts';
+import { ConversationType, Errand, Stakeholder } from '@/data-contracts/supportmanagement/data-contracts';
 import { HttpException } from '@/exceptions/HttpException';
 import { User } from '@/interfaces/users.interface';
 
@@ -58,12 +58,12 @@ export const assertMessageAllowed = (send: MessageSend): void => {
   }
 };
 
-/** The errand's customer, as SupportManagement finds the one to notify of an external conversation: the first PRIMARY. */
-const errandOwner = (errand: ConversationWrite['errand']) => errand.stakeholders?.find(stakeholder => stakeholder.role?.includes('PRIMARY'));
+/** Every case owner with a partyId sees the errand and its external conversation on Mina sidor, as CaseStatus finds them: by role PRIMARY. */
+const isReachableOwner = (stakeholder: Stakeholder): boolean => stakeholder.role === 'PRIMARY' && !!stakeholder.externalId;
 
 /**
- * As assertCommunicationAllowed. An external conversation is held with the customer on Mina sidor, so, as in Draken, it
- * is refused with 409 on an errand without a customer with a partyId, or one from an internal e-service: SupportManagement
+ * As assertCommunicationAllowed. An external conversation is held with the case owners on Mina sidor, so, as in Draken, it
+ * is refused with 409 on an errand without a case owner with a partyId, or one from an internal e-service: SupportManagement
  * would save it, but no one outside would see it.
  */
 export const assertConversationAllowed = (write: ConversationWrite): void => {
@@ -74,7 +74,7 @@ export const assertConversationAllowed = (write: ConversationWrite): void => {
   if (write.errand.channel === 'ESERVICE_INTERNAL') {
     throw new HttpException(409, 'External conversations cannot be held on errands from an internal e-service');
   }
-  if (!errandOwner(write.errand)?.externalId) {
-    throw new HttpException(409, 'External conversations need a customer with a partyId on the errand');
+  if (!write.errand.stakeholders?.some(isReachableOwner)) {
+    throw new HttpException(409, 'External conversations need a case owner with a partyId on the errand');
   }
 };
