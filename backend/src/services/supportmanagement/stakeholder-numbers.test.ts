@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import ApiService from '@/services/api.service';
+import { auditPersonLookup } from '@/services/citizen/audit-person-lookup';
 import { getPersonNumber } from '@/services/citizen/citizen.service';
 import { getOrganizationNumber } from '@/services/legalentity/legal-entity.service';
 import {
@@ -19,6 +20,7 @@ import { withStakeholderNumbers } from './stakeholder-numbers';
 
 vi.mock('@/services/api.service');
 vi.mock('@/services/citizen/citizen.service', () => ({ getPersonNumber: vi.fn() }));
+vi.mock('@/services/citizen/audit-person-lookup', () => ({ auditPersonLookup: vi.fn() }));
 vi.mock('@/services/legalentity/legal-entity.service', () => ({ getOrganizationNumber: vi.fn() }));
 vi.mock('@/utils/logger', () => ({ logger: { error: vi.fn() } }));
 
@@ -31,6 +33,34 @@ describe('withStakeholderNumbers', () => {
     mockedGetPersonNumber.mockReset();
     mockedGetOrganizationNumber.mockReset();
     vi.mocked(logger.error).mockClear();
+    vi.mocked(auditPersonLookup).mockClear();
+  });
+
+  it.each([
+    ['found', () => mockedGetPersonNumber.mockResolvedValue(mockPersonNumber)],
+    ['not found', () => mockedGetPersonNumber.mockResolvedValue(undefined)],
+    ['failed', () => mockedGetPersonNumber.mockRejectedValue(new Error('Citizen is down'))],
+  ])("audits a person's number looked up on read: %s", async (outcome, arrange) => {
+    arrange();
+
+    await withStakeholderNumbers(apiService, { stakeholders: [{ externalId: mockCitizenPartyId, externalIdType: 'PRIVATE' }] }, mockUser);
+
+    expect(auditPersonLookup).toHaveBeenCalledExactlyOnceWith(mockUser, outcome, mockCitizenPartyId);
+  });
+
+  it.each([
+    ["a sole trader's personal number", mockPersonNumberShort, true],
+    ["a company's own number", mockOrganizationNumberDigits, false],
+  ])('audits the organization number looked up on read only when it is %s', async (_kind, organizationNumber, audited) => {
+    mockedGetOrganizationNumber.mockResolvedValue(organizationNumber);
+
+    await withStakeholderNumbers(apiService, { stakeholders: [{ externalId: mockOrganizationPartyId, externalIdType: 'COMPANY' }] }, mockUser);
+
+    if (audited) {
+      expect(auditPersonLookup).toHaveBeenCalledExactlyOnceWith(mockUser, 'found', mockOrganizationPartyId);
+    } else {
+      expect(auditPersonLookup).not.toHaveBeenCalled();
+    }
   });
 
   it.each(['PRIVATE', 'EMPLOYEE'])('adds the personal number to a %s stakeholder', async externalIdType => {
@@ -79,6 +109,20 @@ describe('withStakeholderNumbers', () => {
 
     expect(errand.stakeholders).toEqual([{ ...stakeholder, organizationNumber: mockOrganizationNumberDigits }]);
     expect(mockedGetOrganizationNumber).not.toHaveBeenCalled();
+  });
+
+  it('never shows a saved parameter that is not a company number, and looks the number up instead', async () => {
+    mockedGetOrganizationNumber.mockResolvedValue(mockOrganizationNumberDigits);
+    const stakeholder = {
+      externalId: mockOrganizationPartyId,
+      externalIdType: 'COMPANY',
+      parameters: [{ key: 'organizationNumber', values: [mockPersonNumberShort] }],
+    };
+
+    const errand = await withStakeholderNumbers(apiService, { stakeholders: [stakeholder] }, mockUser);
+
+    expect(errand.stakeholders).toEqual([{ ...stakeholder, organizationNumber: mockOrganizationNumberDigits }]);
+    expect(mockedGetOrganizationNumber).toHaveBeenCalledWith(apiService, mockOrganizationPartyId, mockUser);
   });
 
   it("looks up the organization number of a company that has none saved, such as a sole trader's", async () => {

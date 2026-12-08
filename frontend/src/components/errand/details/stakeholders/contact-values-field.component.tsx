@@ -43,7 +43,10 @@ const ContactValuesField = ({ name }: { name: 'emails' | 'phoneNumbers' }) => {
                 type={texts.type}
                 aria-label={rowLabel}
                 {...register(`${name}.${index}.value`, {
-                  pattern: { value: PATTERNS[name], message: t(`supporterrand:stakeholder.${texts.invalid}`) },
+                  validate: (value) => {
+                    const trimmed = value.trim();
+                    return !trimmed || PATTERNS[name].test(trimmed) || t(`supporterrand:stakeholder.${texts.invalid}`);
+                  },
                 })}
               />
               <Button

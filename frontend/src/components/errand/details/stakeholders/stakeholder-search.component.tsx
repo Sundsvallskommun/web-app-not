@@ -30,10 +30,12 @@ const problemOf = (error: unknown): SearchProblem => {
   return 'search_failed';
 };
 
+const digitsOf = (number: string): string => number.replace(/[\s-]/g, '');
+
 const find = async (type: SearchType, number: string): Promise<StakeholderDraft> => {
-  if (type === COMPANY) return organizationDraft(await searchOrganization(number));
-  const personNumber = number.replace('-', '');
-  return personDraft(await searchPerson(personNumber), personNumber);
+  const digits = digitsOf(number);
+  if (type === COMPANY) return organizationDraft(await searchOrganization(digits));
+  return personDraft(await searchPerson(digits), digits);
 };
 
 interface StakeholderSearchProps {
@@ -56,11 +58,10 @@ const StakeholderSearch = ({ onFound, onManual }: StakeholderSearchProps) => {
   const [problem, setProblem] = useState<SearchProblem>();
 
   const onSearch = async () => {
-    const trimmed = number.trim();
     setProblem(undefined);
     setSearching(true);
     try {
-      onFound(await find(type, trimmed));
+      onFound(await find(type, number));
     } catch (error) {
       setProblem(problemOf(error));
     } finally {

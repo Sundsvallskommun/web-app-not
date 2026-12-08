@@ -163,7 +163,7 @@ describe('StakeholderSection', () => {
     expect(dialog().queryByRole('button', { name: 'supporterrand:stakeholder.add' })).not.toBeInTheDocument();
   });
 
-  it('searches a company in LegalEntity, accepting a sole trader by personal number', async () => {
+  it('searches a company in LegalEntity, accepting a sole trader by personal number typed with a space', async () => {
     mockedSearchOrganization.mockResolvedValue({
       partyId: 'firm-id',
       name: mockSoleTraderName,
@@ -173,7 +173,7 @@ describe('StakeholderSection', () => {
 
     fireEvent.click(screen.getByRole('button', { name: 'Lägg till ärendeägare' }));
     fireEvent.click(dialog().getByRole('radio', { name: 'supporterrand:stakeholder.COMPANY' }));
-    search(mockPersonNumber);
+    search(`${mockPersonNumber.slice(0, 8)} ${mockPersonNumber.slice(8)}`);
 
     expect(await dialog().findByRole('textbox', { name: 'supporterrand:stakeholder.organization_name' })).toHaveValue(
       mockSoleTraderName
@@ -195,7 +195,7 @@ describe('StakeholderSection', () => {
     fireEvent.change(field('organization_name'), { target: { value: mockAssociationName } });
     fireEvent.click(dialog().getByRole('button', { name: 'supporterrand:stakeholder.add_email' }));
     fireEvent.change(field('emails 1'), {
-      target: { value: mockEmail },
+      target: { value: ` ${mockEmail} ` },
     });
     fireEvent.click(dialog().getByRole('button', { name: 'supporterrand:stakeholder.add' }));
 

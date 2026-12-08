@@ -87,6 +87,36 @@ describe('withOrganizationNumberParameters', () => {
     expect(mockedGetOrganizationNumber).not.toHaveBeenCalled();
   });
 
+  it.each([
+    ['a personal number', [mockPersonNumberShort]],
+    ['a company number followed by a personal number', [mockOrganizationNumberDigits, mockPersonNumberShort]],
+  ])('never saves a parameter holding %s, even when LegalEntity cannot be asked', async (_holding, values) => {
+    mockedGetOrganizationNumber.mockRejectedValue(new Error('down'));
+    const other = { key: 'other', values: ['kept'] };
+
+    const [saved] = await withOrganizationNumberParameters(
+      apiService,
+      [{ ...company, parameters: [other, { key: 'organizationNumber', values }] }],
+      mockUser,
+    );
+
+    expect(saved?.parameters).toEqual([other]);
+  });
+
+  it.each([
+    ['a company entered by hand', { externalIdType: 'COMPANY', organizationName: 'Föreningen' }],
+    ['a company whose externalId is not a party id', { externalId: '../metadata', externalIdType: 'COMPANY' }],
+  ])('never saves a personal number in the parameter of %s', async (_kind, stakeholder) => {
+    const [saved] = await withOrganizationNumberParameters(
+      apiService,
+      [{ ...stakeholder, parameters: [{ key: 'organizationNumber', values: [mockPersonNumber] }] }],
+      mockUser,
+    );
+
+    expect(saved).toEqual({ ...stakeholder, parameters: [] });
+    expect(mockedGetOrganizationNumber).not.toHaveBeenCalled();
+  });
+
   it('saves the stakeholder as it was sent, and logs it, when LegalEntity cannot be asked', async () => {
     mockedGetOrganizationNumber.mockRejectedValue(new Error('down'));
 
