@@ -16,17 +16,8 @@ import {
 import ApiService from '@/services/api.service';
 import { setAttachmentPurpose, uploadSupportAttachment } from '@/services/supportmanagement/support-attachment.service';
 import { assertUuid } from '@/utils/assert-uuid';
-import { attachmentContentDisposition, attachmentUploadOptions, safeContentType } from '@/utils/file-upload';
+import { attachmentContentDisposition, attachmentUploadOptions, DOWNLOAD_SECURITY_HEADERS, safeContentType } from '@/utils/file-upload';
 import { STRICT_VALIDATION } from '@/utils/strict-validation';
-
-/**
- * Served on every download, on top of safeContentType and Content-Disposition: should the browser render the file
- * anyway, it runs in an opaque origin with no scripts and nothing loaded.
- */
-const DOWNLOAD_SECURITY_HEADERS = {
-  'Content-Security-Policy': "sandbox; default-src 'none'",
-  'Cache-Control': 'private, no-store',
-};
 
 const assertIds = (errandId: string, attachmentId?: string): void => {
   assertUuid(errandId, 'errandId');

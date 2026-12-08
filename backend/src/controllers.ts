@@ -4,6 +4,7 @@ import { HealthController } from './controllers/health.controller';
 import { IndexController } from './controllers/index.controller';
 import { LegalEntityController } from './controllers/legalentity/legal-entity.controller';
 import { SupportAttachmentController } from './controllers/supportmanagement/support-attachment.controller';
+import { SupportConversationController } from './controllers/supportmanagement/support-conversation.controller';
 import { SupportErrandController } from './controllers/supportmanagement/support-errand.controller';
 import { SupportFacilityController } from './controllers/supportmanagement/support-facility.controller';
 import { SupportMessageController } from './controllers/supportmanagement/support-message.controller';
@@ -22,6 +23,7 @@ export const CONTROLLERS = [
   SupportAttachmentController,
   SupportNoteController,
   SupportMessageController,
+  SupportConversationController,
   SupportFacilityController,
   ActiveDirectoryController,
 ];

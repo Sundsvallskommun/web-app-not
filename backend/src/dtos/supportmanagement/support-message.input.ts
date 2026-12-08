@@ -6,9 +6,9 @@ import { JSONSchema } from 'class-validator-jsonschema';
 const SWEDISH_MOBILE_NUMBER = /^\+467[02369]\d{7}$/;
 
 /** A multipart field sent once arrives as a string, and as an array only when sent several times. */
-const RepeatedFormField = () => Transform(({ value }: { value: unknown }) => (typeof value === 'string' ? [value] : value));
+export const RepeatedFormField = () => Transform(({ value }: { value: unknown }) => (typeof value === 'string' ? [value] : value));
 
-const ATTACHMENT_IDS = { description: 'Ids of attachments already on the errand to send along. Repeat the field for each' };
+export const ATTACHMENT_IDS = { description: 'Ids of attachments already on the errand to send along. Repeat the field for each' };
 
 /** The text fields of an email; new files are the multipart parts `files`. */
 export class SupportEmailInput {
