@@ -384,44 +384,23 @@ describe('SupportErrandController', () => {
       );
     });
 
-    describe("changes only the errand's handler may make", () => {
+    describe("changes on someone else's errand", () => {
       beforeEach(() => {
         upstream.patch.mockResolvedValue({ data: errand, message: 'success' });
+        upstream.get.mockResolvedValue({ data: { ...errand, assignedUserId: 'other01' }, message: 'success' });
       });
 
-      it("saves a priority change by the errand's handler", async () => {
-        upstream.get.mockResolvedValue({ data: { ...errand, assignedUserId: mockAdUsername, priority: 'MEDIUM' }, message: 'success' });
-
-        const response = await patchErrand({ priority: 'HIGH' });
+      it.each([
+        ['priority', { priority: 'HIGH' }],
+        ['status', { status: 'PENDING' }],
+        ['reopening', { status: 'ONGOING' }],
+      ])('lets anyone change the %s, without reading the errand first', async (_change, changes) => {
+        const response = await patchErrand(changes);
 
         expect(response.status).toBe(200);
-        expect(upstream.patch).toHaveBeenCalledWith(expect.objectContaining({ data: { priority: 'HIGH' } }));
-      });
-
-      it("answers 403 to a priority change on someone else's errand", async () => {
-        upstream.get.mockResolvedValue({ data: { ...errand, assignedUserId: 'other01', priority: 'MEDIUM' }, message: 'success' });
-
-        const response = await patchErrand({ priority: 'HIGH' });
-
-        expect(response.status).toBe(403);
-        expect(upstream.patch).not.toHaveBeenCalled();
-      });
-
-      it("answers 403 to a status change on someone else's errand", async () => {
-        upstream.get.mockResolvedValue({ data: { ...errand, assignedUserId: 'other01', status: 'ONGOING' }, message: 'success' });
-
-        const response = await patchErrand({ status: 'PENDING' });
-
-        expect(response.status).toBe(403);
-        expect(upstream.patch).not.toHaveBeenCalled();
-      });
-
-      it("lets anyone reopen someone else's closed errand", async () => {
-        upstream.get.mockResolvedValue({ data: { ...errand, assignedUserId: 'other01', status: 'SOLVED' }, message: 'success' });
-
-        const response = await patchErrand({ status: 'ONGOING' });
-
-        expect(response.status).toBe(200);
+        expect(upstream.patch).toHaveBeenCalledWith(expect.objectContaining({ data: changes }));
+        // Only the read of the errand as saved, after the change.
+        expect(upstream.get).toHaveBeenCalledTimes(1);
       });
     });
 
