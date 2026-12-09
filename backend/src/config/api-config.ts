@@ -9,6 +9,10 @@ export const APIS = [
     version: '3.0',
   },
   {
+    name: 'estateinfo',
+    version: '2.2',
+  },
+  {
     name: 'legalentity',
     version: '2.0',
   },
