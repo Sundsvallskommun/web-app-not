@@ -51,8 +51,6 @@ jobs:
           cache-dependency-path: frontend/yarn.lock
       - name: Install dependencies
         run: yarn --frozen-lockfile --ignore-scripts --silent
-      - name: Generate middleware envs
-        run: yarn generate:middleware-envs
       - name: Run eslint (strict)
         run: yarn lint:strict
       - name: Check formatting

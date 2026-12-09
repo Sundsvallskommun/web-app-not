@@ -13,11 +13,9 @@ WORKDIR /app
 COPY --from=dependencies /app/node_modules ./node_modules
 COPY . .
 
-# Next.js embeds public values and middleware-envs.js at build time, so building
-# against real values would lock the image to a single environment. Build against
-# the placeholders in .env-cicd instead and let entrypoint.sh substitute the real
-# values at startup. The prebuild generator reads ./.env specifically, and Next
-# picks the same file up, so one copy covers both.
+# Next.js embeds public values at build time, so building against real values
+# would lock the image to a single environment. Build against the placeholders in
+# .env-cicd instead and let entrypoint.sh substitute the real values at startup.
 COPY .env-cicd .env
 
 ENV NEXT_TELEMETRY_DISABLED=1

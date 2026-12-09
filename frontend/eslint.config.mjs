@@ -22,7 +22,6 @@ export default tseslint.config(
       'src/**/data-contracts/**',
       '*.config.js',
       '*.config.mjs',
-      'middleware-envs-generator.mjs',
       'next-i18next.config.js',
       'src/swagger-typescript-api.ts',
     ],

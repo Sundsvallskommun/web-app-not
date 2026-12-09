@@ -49,7 +49,5 @@ jobs:
           cache-dependency-path: frontend/yarn.lock
       - name: Install dependencies
         run: yarn --frozen-lockfile --ignore-scripts --silent
-      - name: Generate middleware envs
-        run: yarn generate:middleware-envs
       - name: Run knip (dead code / unused deps)
         run: yarn knip
