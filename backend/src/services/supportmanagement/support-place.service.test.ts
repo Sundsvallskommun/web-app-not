@@ -11,8 +11,8 @@ import {
   mockUser,
 } from '@/tests/helpers/mock-data';
 
-import { facilityParameters } from './facility-parameters';
-import { saveFacilities, withSavedFacilityParameters } from './support-facility.service';
+import { placeParameters } from './place-parameters';
+import { savePlaces, withSavedPlaceParameters } from './support-place.service';
 
 vi.mock('@/services/api.service');
 
@@ -22,19 +22,19 @@ const patchSpy = vi.spyOn(apiService, 'patch');
 
 const parametersUrl = `supportmanagement/18.5/${mockMunicipalityId}/${mockSupportNamespace}/errands/${mockSupportErrandId}/parameters`;
 const other = { key: 'contactReason', displayName: 'Kontaktorsak', values: ['Fråga'], version: 4 };
-const facilities = [{ propertyDesignation: mockPropertyDesignation }, { lat: mockLatitude, lon: mockLongitude }];
-const savedFacilityParameters = facilityParameters([{ propertyDesignation: 'GAMMAL 1:1' }]).map(parameter => ({ ...parameter, version: 1 }));
+const places = [{ propertyDesignation: mockPropertyDesignation }, { lat: mockLatitude, lon: mockLongitude }];
+const savedPlaceParameters = placeParameters([{ propertyDesignation: 'GAMMAL 1:1' }]).map(parameter => ({ ...parameter, version: 1 }));
 
-describe('saveFacilities', () => {
+describe('savePlaces', () => {
   beforeEach(() => {
     vi.resetAllMocks();
     patchSpy.mockResolvedValue({ data: {}, message: 'success' });
   });
 
-  it('writes each facility key on its own once they all exist, touching no other parameter', async () => {
-    getSpy.mockResolvedValue({ data: [other, ...savedFacilityParameters], message: 'success' });
+  it('writes each place key on its own once they all exist, touching no other parameter', async () => {
+    getSpy.mockResolvedValue({ data: [other, ...savedPlaceParameters], message: 'success' });
 
-    await expect(saveFacilities(apiService, mockSupportErrandId, facilities, mockUser)).resolves.toEqual(facilities);
+    await expect(savePlaces(apiService, mockSupportErrandId, places, mockUser)).resolves.toEqual(places);
 
     expect(patchSpy).toHaveBeenCalledTimes(5);
     expect(patchSpy).toHaveBeenCalledWith({ url: `${parametersUrl}/propertyDesignation`, data: [mockPropertyDesignation, ''], sentBy: mockUser });
@@ -43,26 +43,26 @@ describe('saveFacilities', () => {
   });
 
   it('creates missing keys by writing the whole list once, keeping the other parameters without their version', async () => {
-    const drakenFacility = { key: 'propertyDesignation', displayName: 'Fastighetsbeteckning', values: ['GAMMAL 1:1'], version: 2 };
-    getSpy.mockResolvedValue({ data: [other, drakenFacility], message: 'success' });
+    const drakenPlace = { key: 'propertyDesignation', displayName: 'Fastighetsbeteckning', values: ['GAMMAL 1:1'], version: 2 };
+    getSpy.mockResolvedValue({ data: [other, drakenPlace], message: 'success' });
 
-    await saveFacilities(apiService, mockSupportErrandId, facilities, mockUser);
+    await savePlaces(apiService, mockSupportErrandId, places, mockUser);
 
     expect(patchSpy).toHaveBeenCalledTimes(1);
     expect(patchSpy).toHaveBeenCalledWith({
       url: parametersUrl,
-      data: [{ key: 'contactReason', displayName: 'Kontaktorsak', values: ['Fråga'] }, ...facilityParameters(facilities)],
+      data: [{ key: 'contactReason', displayName: 'Kontaktorsak', values: ['Fråga'] }, ...placeParameters(places)],
       sentBy: mockUser,
     });
   });
 });
 
-it('withSavedFacilityParameters adds the saved facility parameters to an errand update', async () => {
-  getSpy.mockResolvedValue({ data: [other, ...savedFacilityParameters], message: 'success' });
+it('withSavedPlaceParameters adds the saved place parameters to an errand update', async () => {
+  getSpy.mockResolvedValue({ data: [other, ...savedPlaceParameters], message: 'success' });
   const sent = [{ key: 'contactReason', values: ['Klagomål'] }];
 
-  await expect(withSavedFacilityParameters(apiService, mockSupportErrandId, sent, mockUser)).resolves.toEqual([
+  await expect(withSavedPlaceParameters(apiService, mockSupportErrandId, sent, mockUser)).resolves.toEqual([
     ...sent,
-    ...facilityParameters([{ propertyDesignation: 'GAMMAL 1:1' }]),
+    ...placeParameters([{ propertyDesignation: 'GAMMAL 1:1' }]),
   ]);
 });

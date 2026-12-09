@@ -48,6 +48,19 @@ upstream API changes, regenerate — do not patch generated files.
 - **Never hand-edit generated files** under `*/data-contracts/`.
 - **When in doubt, ask** before introducing a new pattern, dependency, or scope.
 
+## Glossary
+
+Draken mixes these up; in NOT each word means one thing.
+
+- **Place** (_Plats_): what an errand is about, saved in its parameters — a property, a point clicked on the map,
+  or both (`SupportPlace`, `/supportmanagement/errands/:errandId/places`).
+- **Property** (_Fastighet_): a registered real-estate unit, named by its designation, e.g. `SUNDSVALL GRANLO 1:53`.
+  The map's features and property search hits are properties; a place can point to one.
+- **Estate**: only the name of the upstream estate-info API. It stays in its generated contracts and the controller
+  that calls it.
+- "Facility" is not used. Errands written by Draken and NOT share the stored format: the parameter keys
+  `propertyDesignation`, `street`, `districtname` (plus NOT's `latitude`, `longitude`) and the group `facility`.
+
 ## Quality gates & testing
 
 This repo enforces strict, type-aware quality gates. Run them from the repo root

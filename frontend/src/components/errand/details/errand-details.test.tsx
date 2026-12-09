@@ -1,5 +1,5 @@
 import { EnrichedSupportErrand, SupportMetadataLabel } from '@data-contracts/backend/data-contracts';
-import { getSupportFacilities } from '@services/supportmanagement/support-facility-service';
+import { getSupportPlaces } from '@services/supportmanagement/support-place-service';
 import { useErrandStore, useMetadataStore } from '@stores/index';
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { mockOrganizationName, mockSecondaryFirstName, mockSecondaryLastName, mockStreet } from '@utils/test/mock-data';
@@ -10,9 +10,9 @@ import ErrandForm from '../form/errand-form.component';
 import { ErrandFormValues } from '../form/errand-form-values';
 import ErrandDetails from './errand-details.component';
 
-vi.mock('@services/supportmanagement/support-facility-service', () => ({ getSupportFacilities: vi.fn() }));
+vi.mock('@services/supportmanagement/support-place-service', () => ({ getSupportPlaces: vi.fn() }));
 
-const mockedGetFacilities = vi.mocked(getSupportFacilities);
+const mockedGetPlaces = vi.mocked(getSupportPlaces);
 
 interface EditorProps {
   value: { markup: string };
@@ -93,7 +93,7 @@ const description = () =>
 
 describe('ErrandDetails', () => {
   beforeEach(() => {
-    mockedGetFacilities.mockReset();
+    mockedGetPlaces.mockReset();
     useMetadataStore.getState().setSupportMetadata({
       roles: [{ name: 'CONTACT', displayName: 'Kontaktperson' }],
       labels: { labelStructure: [label('flat', 'CATEGORY'), label('deep', 'CATEGORY', [label('type', 'TYPE')])] },
@@ -161,8 +161,8 @@ describe('ErrandDetails', () => {
     expect(screen.queryByRole('term')).not.toBeInTheDocument();
   });
 
-  it('fetches the facilities of the errand and shows what is known about each', async () => {
-    mockedGetFacilities.mockResolvedValue([
+  it('fetches the places of the errand and shows what is known about each', async () => {
+    mockedGetPlaces.mockResolvedValue([
       { propertyDesignation: 'FASTIGHET 1', street: mockStreet, districtName: 'DISTRIKT' },
       { propertyDesignation: 'FASTIGHET 2' },
       { lat: 1, lon: 2 },
@@ -178,18 +178,18 @@ describe('ErrandDetails', () => {
       'WGS 84 1,000000° N, 2,000000° E',
       'supporterrand:details.propertyWGS 84 1,000000° N, 2,000000° E',
     ]);
-    expect(mockedGetFacilities).toHaveBeenCalledWith('errand-id');
+    expect(mockedGetPlaces).toHaveBeenCalledWith('errand-id');
   });
 
   it('counts the places in the summary', async () => {
-    mockedGetFacilities.mockResolvedValue([{ street: mockStreet }, { propertyDesignation: 'FASTIGHET 2' }]);
+    mockedGetPlaces.mockResolvedValue([{ street: mockStreet }, { propertyDesignation: 'FASTIGHET 2' }]);
     renderDetails({ errand: { ...errand, id: 'errand-id' } });
     fireEvent.click(screen.getByRole('button', { name: 'supporterrand:details.title' }));
     expect(await screen.findByText(`${mockStreet} + 1`)).toBeInTheDocument();
   });
 
-  it('says so when the facilities cannot be fetched', async () => {
-    mockedGetFacilities.mockRejectedValue(new Error('failed'));
+  it('says so when the places cannot be fetched', async () => {
+    mockedGetPlaces.mockRejectedValue(new Error('failed'));
     renderDetails({ errand: { ...errand, id: 'errand-id' } });
     expect(await screen.findByText('supporterrand:details.place_failed')).toBeInTheDocument();
   });
@@ -197,11 +197,11 @@ describe('ErrandDetails', () => {
   it('has no place, and fetches none, for a new errand', () => {
     renderDetails({ errand: {} });
     expect(screen.getByText('supporterrand:details.no_place')).toBeInTheDocument();
-    expect(mockedGetFacilities).not.toHaveBeenCalled();
+    expect(mockedGetPlaces).not.toHaveBeenCalled();
   });
 
   it('offers a menu for every stakeholder and place', async () => {
-    mockedGetFacilities.mockResolvedValue([{ street: mockStreet }]);
+    mockedGetPlaces.mockResolvedValue([{ street: mockStreet }]);
     renderDetails({ errand: { ...errand, id: 'errand-id' } });
     await screen.findByText(mockStreet);
 
@@ -220,7 +220,7 @@ describe('ErrandDetails', () => {
   });
 
   it('closes the menu when a choice is picked', () => {
-    mockedGetFacilities.mockResolvedValue([]);
+    mockedGetPlaces.mockResolvedValue([]);
     renderDetails({ errand: { ...errand, id: 'errand-id' } });
     const owners = within(screen.getByRole('list', { name: 'supporterrand:details.owners' }));
     const button = owners.getByRole('button', { name: 'supporterrand:details.more_choices' });
@@ -231,7 +231,7 @@ describe('ErrandDetails', () => {
   });
 
   it('offers no menus when locked', async () => {
-    mockedGetFacilities.mockResolvedValue([{ street: mockStreet }]);
+    mockedGetPlaces.mockResolvedValue([{ street: mockStreet }]);
     renderDetails({ errand: { ...errand, id: 'errand-id' }, locked: true });
     await screen.findByText(mockStreet);
     expect(screen.queryByRole('button', { name: 'supporterrand:details.more_choices' })).not.toBeInTheDocument();
@@ -241,7 +241,7 @@ describe('ErrandDetails', () => {
     screen.queryAllByRole('button', { name: /\.add_/ }).map((button) => button.getAttribute('aria-label'));
 
   it('offers to add to what there is, but no place until the places are known', async () => {
-    mockedGetFacilities.mockResolvedValue([{ street: mockStreet }]);
+    mockedGetPlaces.mockResolvedValue([{ street: mockStreet }]);
     renderDetails({ errand: { ...errand, id: 'errand-id' } });
     expect(addButtons()).toEqual(['supporterrand:stakeholder.add_owner', 'supporterrand:stakeholder.add_party']);
     await screen.findByText(mockStreet);

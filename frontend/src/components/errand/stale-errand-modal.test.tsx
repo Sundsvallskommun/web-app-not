@@ -30,8 +30,8 @@ vi.mock('next/dynamic', () => ({
   },
 }));
 
-vi.mock('@services/supportmanagement/support-facility-service', () => ({
-  getSupportFacilities: vi.fn().mockResolvedValue([]),
+vi.mock('@services/supportmanagement/support-place-service', () => ({
+  getSupportPlaces: vi.fn().mockResolvedValue([]),
 }));
 
 vi.mock('@services/supportmanagement/support-errand-service', () => ({
