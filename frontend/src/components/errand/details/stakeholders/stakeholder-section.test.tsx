@@ -163,6 +163,40 @@ describe('StakeholderSection', () => {
     expect(dialog().queryByRole('button', { name: 'supporterrand:stakeholder.add' })).not.toBeInTheDocument();
   });
 
+  it('cannot add a person the errand already holds, even in another role', async () => {
+    mockedSearchPerson.mockResolvedValue({
+      partyId: 'person-id',
+      givenname: mockFirstName,
+      lastname: mockLastName,
+      protectedIdentity: false,
+      addresses: [],
+    });
+    renderOwners([{ ...owner, role: 'CONTACT' }]);
+
+    fireEvent.click(screen.getByRole('button', { name: 'Lägg till ärendeägare' }));
+    search(mockPersonNumber);
+
+    expect(await dialog().findByText('supporterrand:stakeholder.already_added_PRIVATE')).toBeInTheDocument();
+    expect(dialog().queryByRole('button', { name: 'supporterrand:stakeholder.add' })).not.toBeInTheDocument();
+    expect(mockedUpdate).not.toHaveBeenCalled();
+  });
+
+  it('cannot add a company the errand already holds', async () => {
+    mockedSearchOrganization.mockResolvedValue({
+      partyId: 'firm-id',
+      name: mockSoleTraderName,
+      organizationNumber: mockPersonNumberShort,
+    });
+    renderOwners([{ role: 'PRIMARY', externalId: 'firm-id', externalIdType: 'COMPANY' }]);
+
+    fireEvent.click(screen.getByRole('button', { name: 'Lägg till ärendeägare' }));
+    fireEvent.click(dialog().getByRole('radio', { name: 'supporterrand:stakeholder.COMPANY' }));
+    search(mockPersonNumber);
+
+    expect(await dialog().findByText('supporterrand:stakeholder.already_added_COMPANY')).toBeInTheDocument();
+    expect(dialog().queryByRole('button', { name: 'supporterrand:stakeholder.add' })).not.toBeInTheDocument();
+  });
+
   it('searches a company in LegalEntity, accepting a sole trader by personal number typed with a space', async () => {
     mockedSearchOrganization.mockResolvedValue({
       partyId: 'firm-id',

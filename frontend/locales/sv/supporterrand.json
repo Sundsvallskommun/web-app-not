@@ -188,6 +188,8 @@
     "searching": "Söker",
     "not_found": "Sökningen gav ingen träff. Kontrollera numret och försök igen.",
     "search_failed": "Sökningen misslyckades. Försök igen.",
+    "already_added_PRIVATE": "Personen finns redan i ärendet.",
+    "already_added_COMPANY": "Företaget finns redan i ärendet.",
     "manual": "Ange uppgifter manuellt",
     "found": "Namn och nummer är hämtade och kan inte ändras.",
     "first_name": "Förnamn",

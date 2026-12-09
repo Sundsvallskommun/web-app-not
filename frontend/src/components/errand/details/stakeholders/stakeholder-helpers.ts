@@ -11,6 +11,9 @@ const joinPresent = (parts: (string | undefined)[], separator: string): string =
 
 export const isPrimary = ({ role }: EnrichedSupportStakeholder): boolean => role === PRIMARY_ROLE;
 
+export const hasParty = (stakeholders: EnrichedSupportStakeholder[], partyId: string): boolean =>
+  stakeholders.some(({ externalId }) => externalId === partyId);
+
 /** The organization's name, or else the person's; empty when neither is known. */
 export const stakeholderName = ({ organizationName, firstName, lastName }: EnrichedSupportStakeholder): string =>
   joinPresent([organizationName], '') || joinPresent([firstName, lastName], ' ');

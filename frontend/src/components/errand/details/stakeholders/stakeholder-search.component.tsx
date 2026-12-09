@@ -11,17 +11,19 @@ import {
   Input,
   RadioButton,
 } from '@sk-web-gui/react';
+import { useErrandStore } from '@stores/index';
 import axios from 'axios';
 import { Pen, Search } from 'lucide-react';
 import { useId, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { COMPANY, organizationDraft, personDraft, PRIVATE, SearchType, StakeholderDraft } from './stakeholder-draft';
+import { hasParty } from './stakeholder-helpers';
 
 const TYPES: SearchType[] = [PRIVATE, COMPANY];
 
 /** The BFF checks the number, check digit included, and answers 400 for one it does not take. */
-type SearchProblem = 'invalid_number' | 'not_found' | 'search_failed';
+type SearchProblem = 'invalid_number' | 'not_found' | 'search_failed' | 'already_added';
 
 const problemOf = (error: unknown): SearchProblem => {
   const status = axios.isAxiosError(error) ? error.response?.status : undefined;
@@ -47,7 +49,8 @@ interface StakeholderSearchProps {
 
 /**
  * Finds a person in Citizen by personal number, or a company (or sole trader) in LegalEntity by organization number.
- * One that is not found cannot be added by its number: it may be entered by hand, without one.
+ * One that is not found cannot be added by its number: it may be entered by hand, without one. One the errand already
+ * holds, in any role, cannot be added again.
  */
 const StakeholderSearch = ({ onFound, onManual }: StakeholderSearchProps) => {
   const { t } = useTranslation();
@@ -61,7 +64,13 @@ const StakeholderSearch = ({ onFound, onManual }: StakeholderSearchProps) => {
     setProblem(undefined);
     setSearching(true);
     try {
-      onFound(await find(type, number));
+      const draft = await find(type, number);
+      const stakeholders = useErrandStore.getState().errand?.stakeholders ?? [];
+      if (draft.partyId && hasParty(stakeholders, draft.partyId)) {
+        setProblem('already_added');
+      } else {
+        onFound(draft);
+      }
     } catch (error) {
       setProblem(problemOf(error));
     } finally {
@@ -70,8 +79,8 @@ const StakeholderSearch = ({ onFound, onManual }: StakeholderSearchProps) => {
   };
 
   const problemText =
-    problem === 'invalid_number' ?
-      t(`supporterrand:stakeholder.invalid_number_${type}`)
+    problem === 'invalid_number' || problem === 'already_added' ?
+      t(`supporterrand:stakeholder.${problem}_${type}`)
     : problem && t(`supporterrand:stakeholder.${problem}`);
 
   return (
