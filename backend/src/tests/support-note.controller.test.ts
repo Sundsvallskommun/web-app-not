@@ -8,7 +8,7 @@ import App from '@/app';
 import { BASE_URL_PREFIX } from '@/config';
 import { CONTROLLERS } from '@/controllers';
 
-import { mockMunicipalityId, mockSupportErrandId, mockSupportNamespace, mockSupportNoteId, mockUser } from './helpers/mock-data';
+import { mockMunicipalityId, mockPersonNumber, mockSupportErrandId, mockSupportNamespace, mockSupportNoteId, mockUser } from './helpers/mock-data';
 import { startServer, TestServer } from './helpers/server';
 import { loginCookie } from './helpers/session';
 
@@ -116,7 +116,7 @@ describe('SupportNoteController', () => {
       ['a blank body', { body: '  ' }],
       ['a blank subject', { body: 'x', subject: ' ' }],
       ['an unknown note type', { body: 'x', noteType: 'OTHER' }],
-      ['a party id that is not a UUID', { body: 'x', partyId: '199001012385' }],
+      ['a party id that is not a UUID', { body: 'x', partyId: mockPersonNumber }],
       ['a field set by the BFF', { body: 'x', createdBy: 'Någon annan' }],
     ])('answers 400 to %s without calling upstream', async (_reason, body) => {
       const response = await call('', { method: 'POST', body });

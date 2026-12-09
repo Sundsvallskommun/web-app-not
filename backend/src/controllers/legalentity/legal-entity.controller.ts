@@ -12,11 +12,17 @@ import {
   LegalEntityProfileApiResponse,
 } from '@/responses/legalentity/legal-entity.response';
 import ApiService from '@/services/api.service';
+import { auditPersonLookup } from '@/services/citizen/audit-person-lookup';
 import { getPersonNumber } from '@/services/citizen/citizen.service';
-import { getLegalEntity, getOrganizationEngagements, getPersonEngagements } from '@/services/legalentity/legal-entity.service';
+import {
+  getLegalEntity,
+  getOrganizationEngagements,
+  getPartyIdByOrganizationNumber,
+  getPersonEngagements,
+} from '@/services/legalentity/legal-entity.service';
 import { toLegalEntityPersonEngagement, toLegalEntityProfile } from '@/services/legalentity/legal-entity-mappers';
-import { getPartyIdByOrganizationNumber } from '@/services/party/party.service';
 import { assertUuid } from '@/utils/assert-uuid';
+import { isPersonNumber } from '@/utils/person-number';
 import { STRICT_VALIDATION } from '@/utils/strict-validation';
 import { isUpstreamStatus } from '@/utils/upstream-status';
 
@@ -27,18 +33,28 @@ export class LegalEntityController {
 
   @Post('/search')
   @HttpCode(200)
-  @OpenAPI({ summary: 'Look up a company by organization number' })
+  @OpenAPI({ summary: "Look up a company by organization number; a sole trader's may be written with its century" })
   @ResponseSchema(LegalEntityProfileApiResponse)
   async search(
     @Req() req: RequestWithUser,
     @Body(STRICT_VALIDATION) { organizationNumber }: OrganizationNumberDto,
   ): Promise<LegalEntityProfileApiResponse> {
-    const partyId = await getPartyIdByOrganizationNumber(this.apiService, organizationNumber, req.user);
+    const audit = isPersonNumber(organizationNumber) ? auditPersonLookup : () => undefined;
+
+    const partyId = await getPartyIdByOrganizationNumber(this.apiService, organizationNumber, req.user).catch((error: unknown) => {
+      audit(req.user, 'failed');
+      throw error;
+    });
     if (!partyId) {
+      audit(req.user, 'not found');
       throw new HttpException(404, 'Organization not found');
     }
 
-    const legalEntity = await getLegalEntity(this.apiService, partyId, req.user);
+    const legalEntity = await getLegalEntity(this.apiService, partyId, req.user).catch((error: unknown) => {
+      audit(req.user, 'failed', partyId);
+      throw error;
+    });
+    audit(req.user, 'found', partyId);
     return { data: toLegalEntityProfile(partyId, legalEntity), message: 'success' };
   }
 

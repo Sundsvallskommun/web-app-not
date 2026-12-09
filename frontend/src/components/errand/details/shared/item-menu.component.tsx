@@ -3,10 +3,12 @@
 import { Button, PopupMenu } from '@sk-web-gui/react';
 import { Ellipsis, LucideIcon } from 'lucide-react';
 
-/** A choice in the menu. It does nothing yet when picked, other than closing the menu. */
+/** A choice in the menu. Picking it closes the menu. */
 export interface ItemMenuChoice {
   label: string;
   icon: LucideIcon;
+  /** Left out where the choice is not built yet: it then only closes the menu. */
+  onSelect?: () => void;
 }
 
 interface ItemMenuProps {
@@ -24,9 +26,9 @@ const ItemMenu = ({ label, choices }: ItemMenuProps) => (
       </PopupMenu.Button>
       <PopupMenu.Panel>
         <PopupMenu.Items>
-          {choices.map(({ label: choice, icon: ChoiceIcon }) => (
+          {choices.map(({ label: choice, icon: ChoiceIcon, onSelect }) => (
             <PopupMenu.Item key={choice}>
-              <Button type="button" leftIcon={<ChoiceIcon aria-hidden />}>
+              <Button type="button" leftIcon={<ChoiceIcon aria-hidden />} onClick={onSelect}>
                 {choice}
               </Button>
             </PopupMenu.Item>

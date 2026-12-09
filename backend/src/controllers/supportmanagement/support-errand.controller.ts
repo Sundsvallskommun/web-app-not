@@ -19,7 +19,8 @@ import ApiService from '@/services/api.service';
 import { buildErrandFilter } from '@/services/supportmanagement/errand-filter.service';
 import { assertErrandUpdateAllowed, needsErrandForRules } from '@/services/supportmanagement/errand-update-rules';
 import { createSupportErrand } from '@/services/supportmanagement/new-errand.service';
-import { withStakeholderPersonNumbers } from '@/services/supportmanagement/stakeholder-person-numbers';
+import { withoutOrganizationNumberParameters } from '@/services/supportmanagement/organization-number-parameters';
+import { withStakeholderNumbers } from '@/services/supportmanagement/stakeholder-numbers';
 import { withSavedFacilityParameters } from '@/services/supportmanagement/support-facility.service';
 import { assertIfMatch } from '@/utils/assert-if-match';
 import { assertUuid } from '@/utils/assert-uuid';
@@ -74,7 +75,7 @@ export class SupportErrandController {
     if (!errand) {
       throw new HttpException(404, 'Not found');
     }
-    return { data: await withStakeholderPersonNumbers(this.apiService, errand, req.user), message: 'success' };
+    return { data: await withStakeholderNumbers(this.apiService, errand, req.user), message: 'success' };
   }
 
   @Get('/:errandId')
@@ -83,7 +84,7 @@ export class SupportErrandController {
   async getErrand(@Req() req: RequestWithUser, @Param('errandId') errandId: string): Promise<EnrichedSupportErrandApiResponse> {
     assertUuid(errandId, 'errandId');
     const res = await this.apiService.get<SupportErrand>({ url: supportErrandsPath(errandId), sentBy: req.user });
-    return { data: await withStakeholderPersonNumbers(this.apiService, res.data, req.user), message: 'success' };
+    return { data: await withStakeholderNumbers(this.apiService, res.data, req.user), message: 'success' };
   }
 
   @Post('/')
@@ -123,6 +124,9 @@ export class SupportErrandController {
     if (changes.parameters) {
       changes.parameters = await withSavedFacilityParameters(this.apiService, errandId, changes.parameters, req.user);
     }
+    if (changes.stakeholders) {
+      changes.stakeholders = withoutOrganizationNumberParameters(changes.stakeholders);
+    }
     await this.apiService.patch<SupportErrand>({
       url: supportErrandsPath(errandId),
       data: changes,
@@ -132,6 +136,6 @@ export class SupportErrandController {
     // SupportManagement answers a PATCH with the version from before it, so the errand is read
     // again: a client that kept the PATCH answer would have its next change refused as stale.
     const saved = await this.apiService.get<SupportErrand>({ url: supportErrandsPath(errandId), sentBy: req.user });
-    return { data: await withStakeholderPersonNumbers(this.apiService, saved.data, req.user), message: 'success' };
+    return { data: await withStakeholderNumbers(this.apiService, saved.data, req.user), message: 'success' };
   }
 }

@@ -66,8 +66,8 @@ export interface PersonSearchApiResponse {
 
 export interface OrganizationNumberDto {
   /**
-   * Organization number, NNNNNN-NNNN or NNNNNNNNNN
-   * @pattern ^\d{6}-?\d{4}$
+   * Organization number, NNNNNN-NNNN or NNNNNNNNNN; a sole trader's may also be YYYYMMDD-NNNN or YYYYMMDDNNNN
+   * @pattern ^((19|20)\d{6}|\d{6})-?\d{4}$
    */
   organizationNumber: string;
 }
@@ -571,6 +571,8 @@ export interface SupportErrandApiResponse {
 export interface EnrichedSupportStakeholder {
   /** Resolved from Citizen for PRIVATE and EMPLOYEE stakeholders; missing when the lookup fails */
   personNumber?: string;
+  /** COMPANY and ENTERPRISE stakeholders: looked up in LegalEntity by party id on every read, and never saved. A sole trader's is the owner's personal number. Missing for one without party id, or when the lookup fails */
+  organizationNumber?: string;
   externalId?: string;
   externalIdType?: string;
   role?: string;
@@ -953,78 +955,78 @@ export interface UserApiResponse {
 }
 
 export enum SupportErrandAttachmentChannelEnum {
-  EMAIL = 'EMAIL',
-  ESERVICE = 'ESERVICE',
-  WEB_UI = 'WEB_UI',
-  MY_PAGES = 'MY_PAGES',
+  EMAIL = "EMAIL",
+  ESERVICE = "ESERVICE",
+  WEB_UI = "WEB_UI",
+  MY_PAGES = "MY_PAGES",
 }
 
 export enum ErrandFilterQueryPriorityEnum {
-  LOW = 'LOW',
-  MEDIUM = 'MEDIUM',
-  HIGH = 'HIGH',
+  LOW = "LOW",
+  MEDIUM = "MEDIUM",
+  HIGH = "HIGH",
 }
 
 export enum ErrandListQueryPriorityEnum {
-  LOW = 'LOW',
-  MEDIUM = 'MEDIUM',
-  HIGH = 'HIGH',
+  LOW = "LOW",
+  MEDIUM = "MEDIUM",
+  HIGH = "HIGH",
 }
 
 export enum UpdateSupportErrandDtoPriorityEnum {
-  LOW = 'LOW',
-  MEDIUM = 'MEDIUM',
-  HIGH = 'HIGH',
+  LOW = "LOW",
+  MEDIUM = "MEDIUM",
+  HIGH = "HIGH",
 }
 
 export enum SupportErrandPriorityEnum {
-  LOW = 'LOW',
-  MEDIUM = 'MEDIUM',
-  HIGH = 'HIGH',
+  LOW = "LOW",
+  MEDIUM = "MEDIUM",
+  HIGH = "HIGH",
 }
 
 export enum SupportErrandLifecycleEnum {
-  DRAFT = 'DRAFT',
-  ACTIVE = 'ACTIVE',
+  DRAFT = "DRAFT",
+  ACTIVE = "ACTIVE",
 }
 
 export enum EnrichedSupportErrandPriorityEnum {
-  LOW = 'LOW',
-  MEDIUM = 'MEDIUM',
-  HIGH = 'HIGH',
+  LOW = "LOW",
+  MEDIUM = "MEDIUM",
+  HIGH = "HIGH",
 }
 
 export enum EnrichedSupportErrandLifecycleEnum {
-  DRAFT = 'DRAFT',
-  ACTIVE = 'ACTIVE',
+  DRAFT = "DRAFT",
+  ACTIVE = "ACTIVE",
 }
 
 /** Defaults to INTERNAL */
 export enum NewSupportNoteInputNoteTypeEnum {
-  INTERNAL = 'INTERNAL',
-  PUBLIC = 'PUBLIC',
+  INTERNAL = "INTERNAL",
+  PUBLIC = "PUBLIC",
 }
 
 /** Defaults to INTERNAL */
 export enum SupportNoteListQueryNoteTypeEnum {
-  INTERNAL = 'INTERNAL',
-  PUBLIC = 'PUBLIC',
+  INTERNAL = "INTERNAL",
+  PUBLIC = "PUBLIC",
 }
 
 export enum SupportErrandControllerGetErrandsParamsPriorityEnum {
-  LOW = 'LOW',
-  MEDIUM = 'MEDIUM',
-  HIGH = 'HIGH',
+  LOW = "LOW",
+  MEDIUM = "MEDIUM",
+  HIGH = "HIGH",
 }
 
 export enum SupportErrandControllerCountErrandsParamsPriorityEnum {
-  LOW = 'LOW',
-  MEDIUM = 'MEDIUM',
-  HIGH = 'HIGH',
+  LOW = "LOW",
+  MEDIUM = "MEDIUM",
+  HIGH = "HIGH",
 }
 
 /** Defaults to INTERNAL */
 export enum SupportNoteControllerListParamsNoteTypeEnum {
-  INTERNAL = 'INTERNAL',
-  PUBLIC = 'PUBLIC',
+  INTERNAL = "INTERNAL",
+  PUBLIC = "PUBLIC",
 }
