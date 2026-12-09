@@ -4,6 +4,12 @@ import { getAdmins } from '@services/user-service/admin-service';
 import { emptyUser } from '@services/user-service/defaults';
 import { useMetadataStore, useUiStore, useUserStore } from '@stores/index';
 import { fireEvent, render, screen, within } from '@testing-library/react';
+import {
+  mockAdDisplayName,
+  mockAdUsername,
+  mockSecondaryAdDisplayName,
+  mockSecondaryAdUsername,
+} from '@utils/test/mock-data';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { NO_FILTERS } from './errand-filters';
@@ -25,7 +31,7 @@ const errand = {
   errandNumber: 'NOT-26115412',
   status: 'NEW',
   priority: SupportErrandPriorityEnum.HIGH,
-  assignedUserId: 'abc01abc',
+  assignedUserId: mockAdUsername,
   labels: [
     { classification: 'ROOT', displayName: 'Rot' },
     { classification: 'CATEGORY', displayName: 'Etablering' },
@@ -53,7 +59,7 @@ describe('ErrandList', () => {
     mocks.router.push.mockReset();
     replaceState.mockReset();
     mockedGet.mockReset().mockResolvedValue({ content: [errand], totalElements: 61, totalPages: 3 });
-    mockedGetAdmins.mockReset().mockResolvedValue([{ name: 'abc01abc', displayName: 'Adminsson Admin' }]);
+    mockedGetAdmins.mockReset().mockResolvedValue([{ name: mockAdUsername, displayName: mockAdDisplayName }]);
     signIn(true);
     useUiStore.setState({ errandSearch: '' });
     useMetadataStore.getState().setSupportMetadata({
@@ -91,18 +97,18 @@ describe('ErrandList', () => {
   });
 
   it('lists the errands assigned to me, once it knows who I am', async () => {
-    mocks.query = 'vy=mina&assignee=xyz01xyz';
+    mocks.query = `vy=mina&assignee=${mockSecondaryAdUsername}`;
     useUserStore.setState({ user: { ...emptyUser, username: '', permissions: { canEditSupportManagement: true } } });
     const { rerender } = renderList();
     expect(mockedGet).not.toHaveBeenCalled();
 
     useUserStore.setState({
-      user: { ...emptyUser, username: 'abc01abc', permissions: { canEditSupportManagement: true } },
+      user: { ...emptyUser, username: mockAdUsername, permissions: { canEditSupportManagement: true } },
     });
     rerender(<ErrandList />);
     expect(await screen.findByRole('table')).toBeInTheDocument();
     expect(mockedGet).toHaveBeenCalledWith(
-      expect.objectContaining({ filters: { ...NO_FILTERS, assignee: ['abc01abc'] } })
+      expect.objectContaining({ filters: { ...NO_FILTERS, assignee: [mockAdUsername] } })
     );
     expect(screen.getByRole('heading', { level: 1, name: 'layout:side_nav.my_errands' })).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'errands:column.assignee', expanded: false })).not.toBeInTheDocument();
@@ -134,33 +140,33 @@ describe('ErrandList', () => {
 
   it('shows the name of the handler', async () => {
     renderList();
-    expect(await screen.findByRole('cell', { name: 'Adminsson Admin' })).toBeInTheDocument();
+    expect(await screen.findByRole('cell', { name: mockAdDisplayName })).toBeInTheDocument();
   });
 
   it('shows no username while the names are fetched', async () => {
     mockedGetAdmins.mockReturnValue(new Promise(() => undefined));
     renderList();
     expect(await screen.findByRole('cell', { name: 'NOT-26115412' })).toBeInTheDocument();
-    expect(screen.queryByText('abc01abc')).not.toBeInTheDocument();
+    expect(screen.queryByText(mockAdUsername)).not.toBeInTheDocument();
   });
 
   it('shows the username when the handler is not among the admins', async () => {
-    mockedGetAdmins.mockResolvedValue([{ name: 'xyz01xyz', displayName: 'Annan Admin' }]);
+    mockedGetAdmins.mockResolvedValue([{ name: mockSecondaryAdUsername, displayName: mockSecondaryAdDisplayName }]);
     renderList();
-    expect(await screen.findByRole('cell', { name: 'abc01abc' })).toBeInTheDocument();
+    expect(await screen.findByRole('cell', { name: mockAdUsername })).toBeInTheDocument();
   });
 
   it('shows the username when the names could not be fetched', async () => {
     vi.spyOn(console, 'error').mockImplementation(() => undefined);
     mockedGetAdmins.mockRejectedValue(new Error('down'));
     renderList();
-    expect(await screen.findByRole('cell', { name: 'abc01abc' })).toBeInTheDocument();
+    expect(await screen.findByRole('cell', { name: mockAdUsername })).toBeInTheDocument();
   });
 
   it('does not ask for the names without permission', async () => {
     signIn(false);
     renderList();
-    expect(await screen.findByRole('cell', { name: 'abc01abc' })).toBeInTheDocument();
+    expect(await screen.findByRole('cell', { name: mockAdUsername })).toBeInTheDocument();
     expect(mockedGetAdmins).not.toHaveBeenCalled();
   });
 
@@ -258,7 +264,7 @@ describe('ErrandList', () => {
   });
 
   it('lists the errands that match the filters', async () => {
-    mocks.query = 'type=ROOT/A&priority=HIGH,LOW&channel=PHONE&assignee=abc01abc&from=2026-11-01&to=2026-11-30';
+    mocks.query = `type=ROOT/A&priority=HIGH,LOW&channel=PHONE&assignee=${mockAdUsername}&from=2026-11-01&to=2026-11-30`;
     renderList();
     expect(await screen.findByRole('table')).toBeInTheDocument();
     expect(mockedGet).toHaveBeenCalledWith(
@@ -268,7 +274,7 @@ describe('ErrandList', () => {
           type: ['ROOT/A'],
           priority: ['HIGH', 'LOW'],
           channel: ['PHONE'],
-          assignee: ['abc01abc'],
+          assignee: [mockAdUsername],
           from: '2026-11-01',
           to: '2026-11-30',
         },
@@ -278,17 +284,17 @@ describe('ErrandList', () => {
 
   it('finds handlers by name', async () => {
     mockedGetAdmins.mockResolvedValue([
-      { name: 'abc01abc', displayName: 'Adminsson Admin' },
-      { name: 'xyz01xyz', displayName: 'Annan Admin' },
+      { name: mockAdUsername, displayName: mockAdDisplayName },
+      { name: mockSecondaryAdUsername, displayName: mockSecondaryAdDisplayName },
     ]);
     renderList();
-    await screen.findByRole('cell', { name: 'Adminsson Admin' });
+    await screen.findByRole('cell', { name: mockAdDisplayName });
 
     const menu = openFilter('errands:column.assignee');
     fireEvent.change(menu.getByRole('textbox', { name: 'errands:filter.search' }), { target: { value: 'annan' } });
     expect(menu.getAllByRole('menuitemcheckbox')).toHaveLength(1);
-    fireEvent.click(menu.getByRole('menuitemcheckbox', { name: 'Annan Admin' }));
-    expect(lastQuery().get('assignee')).toBe('xyz01xyz');
+    fireEvent.click(menu.getByRole('menuitemcheckbox', { name: mockSecondaryAdDisplayName }));
+    expect(lastQuery().get('assignee')).toBe(mockSecondaryAdUsername);
   });
 
   it('filters on registration dates with the button', async () => {

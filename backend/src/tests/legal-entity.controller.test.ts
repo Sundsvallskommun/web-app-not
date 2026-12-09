@@ -8,11 +8,13 @@ import App from '@/app';
 import { BASE_URL_PREFIX } from '@/config';
 import { CONTROLLERS } from '@/controllers';
 import { HttpException } from '@/exceptions/HttpException';
+import { logger } from '@/utils/logger';
 
 import {
   mockCitizenPartyId,
   mockCity,
   mockInvalidOrganizationNumber,
+  mockInvalidPersonNumber,
   mockMunicipalityId,
   mockOrganizationName,
   mockOrganizationNumber,
@@ -42,7 +44,6 @@ vi.mock('@/utils/redis', () => ({
   destroyRedisClient: () => undefined,
 }));
 
-const PARTY_URL = `party/2.2/${mockMunicipalityId}`;
 const LEGALENTITY_URL = `legalentity/2.0/${mockMunicipalityId}`;
 const CITIZEN_URL = `citizen/3.0/${mockMunicipalityId}`;
 
@@ -70,6 +71,12 @@ const upstreamAnswers = (answers: Record<string, unknown>) =>
   );
 
 describe('LegalEntityController', () => {
+  const auditLog = vi.spyOn(logger, 'info');
+  const auditLines = () =>
+    auditLog.mock.calls
+      .flat()
+      .map(argument => (typeof argument === 'string' ? argument : JSON.stringify(argument)))
+      .filter(line => line.startsWith('AUDIT'));
   let server: TestServer;
   let handlerCookie: string;
   let unprivilegedCookie: string;
@@ -86,6 +93,7 @@ describe('LegalEntityController', () => {
   beforeEach(() => {
     upstream.get.mockReset();
     upstream.post.mockReset();
+    auditLog.mockClear();
   });
 
   const get = (path: string, cookie = handlerCookie) => fetch(`${server.baseUrl}${BASE_URL_PREFIX}/legalentity${path}`, { headers: { cookie } });
@@ -98,9 +106,9 @@ describe('LegalEntityController', () => {
     });
 
   describe('POST /search', () => {
-    it('resolves the organization number through Party and returns the company profile', async () => {
+    it('resolves the organization number through LegalEntity and returns the company profile', async () => {
       upstreamAnswers({
-        [`${PARTY_URL}/ENTERPRISE/${mockOrganizationNumberDigits}/partyId`]: mockOrganizationPartyId,
+        [`${LEGALENTITY_URL}/${mockOrganizationNumberDigits}/guid`]: mockOrganizationPartyId,
         [`${LEGALENTITY_URL}/${mockOrganizationPartyId}`]: legalEntity,
       });
 
@@ -108,9 +116,45 @@ describe('LegalEntityController', () => {
 
       expect(response.status).toBe(200);
       expect(await response.json()).toEqual({ data: profile, message: 'success' });
+      expect(auditLines()).toEqual([]);
     });
 
-    it('answers 404 when Party knows of no such company', async () => {
+    it.each([
+      ['ten digits', mockPersonNumberShort],
+      ['twelve digits', mockPersonNumber],
+    ])("finds a sole trader by the owner's personal number in %s, asking LegalEntity with ten", async (_form, organizationNumber) => {
+      upstreamAnswers({
+        [`${LEGALENTITY_URL}/${mockPersonNumberShort}/guid`]: mockOrganizationPartyId,
+        [`${LEGALENTITY_URL}/${mockOrganizationPartyId}`]: legalEntity,
+      });
+
+      const response = await search({ organizationNumber });
+
+      expect(response.status).toBe(200);
+      expect(upstream.get).toHaveBeenCalledWith(expect.objectContaining({ logUrl: `${LEGALENTITY_URL}/***/guid` }));
+      expect(auditLines()).toEqual([`AUDIT person lookup: user=${mockUser.username} outcome=found partyId=${mockOrganizationPartyId}`]);
+    });
+
+    it('audits a sole-trader search that finds no one, without the personal number', async () => {
+      upstreamAnswers({});
+
+      const response = await search({ organizationNumber: mockPersonNumber });
+
+      expect(response.status).toBe(404);
+      expect(auditLines()).toEqual([`AUDIT person lookup: user=${mockUser.username} outcome=not found`]);
+      expect(JSON.stringify(auditLog.mock.calls)).not.toContain(mockPersonNumberShort);
+    });
+
+    it('audits a sole-trader search that fails upstream', async () => {
+      upstream.get.mockRejectedValue(new HttpException(500, 'Upstream down'));
+
+      const response = await search({ organizationNumber: mockPersonNumberShort });
+
+      expect(response.status).toBe(500);
+      expect(auditLines()).toEqual([`AUDIT person lookup: user=${mockUser.username} outcome=failed`]);
+    });
+
+    it('answers 404 when LegalEntity knows of no such company', async () => {
       upstreamAnswers({});
 
       const response = await search({ organizationNumber: mockOrganizationNumberDigits });
@@ -121,7 +165,8 @@ describe('LegalEntityController', () => {
 
     it.each([
       ['an invalid check digit', { organizationNumber: mockInvalidOrganizationNumber }],
-      ["a sole trader's personal number", { organizationNumber: mockPersonNumberShort }],
+      ['a personal number with an invalid check digit', { organizationNumber: mockInvalidPersonNumber }],
+      ['twelve digits not starting with 19 or 20', { organizationNumber: `16${mockOrganizationNumberDigits}` }],
       ['an unknown field', { organizationNumber: mockOrganizationNumber, extra: 'x' }],
     ])('answers 400 to %s without calling upstream', async (_reason, body) => {
       const response = await search(body);

@@ -12,9 +12,16 @@ export class EnrichedSupportStakeholder extends SupportStakeholder {
   @IsOptional()
   @JSONSchema({ description: 'Resolved from Citizen for PRIVATE and EMPLOYEE stakeholders; missing when the lookup fails' })
   personNumber?: string;
+  @IsString()
+  @IsOptional()
+  @JSONSchema({
+    description:
+      "COMPANY and ENTERPRISE stakeholders: looked up in LegalEntity by party id on every read, and never saved. A sole trader's is the owner's personal number. Missing for one without party id, or when the lookup fails",
+  })
+  organizationNumber?: string;
 }
 
-/** A single errand as returned to the frontend: its person stakeholders carry their personal numbers. */
+/** A single errand as returned to the frontend: its stakeholders carry their personal or organization numbers. */
 export class EnrichedSupportErrand extends SupportErrand {
   @IsArray()
   @ValidateNested({ each: true })

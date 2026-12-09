@@ -71,6 +71,15 @@ export const safeContentType = (upstreamContentType: string | undefined): string
   return ALLOWED_ATTACHMENT_MIME_TYPES.has(normalized) ? normalized : 'application/octet-stream';
 };
 
+/**
+ * Served on every download, on top of safeContentType and Content-Disposition: should the browser render the file
+ * anyway, it runs in an opaque origin with no scripts and nothing loaded.
+ */
+export const DOWNLOAD_SECURITY_HEADERS = {
+  'Content-Security-Policy': "sandbox; default-src 'none'",
+  'Cache-Control': 'private, no-store',
+};
+
 /** Always a download, never rendered inline; keeps the file name SupportManagement sent, if any. */
 export const attachmentContentDisposition = (upstreamContentDisposition: string | undefined): string => {
   const parameters = (upstreamContentDisposition ?? '')

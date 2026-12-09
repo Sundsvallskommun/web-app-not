@@ -1,3 +1,4 @@
+import { mockAdUsername } from '@utils/test/mock-data';
 import dayjs from 'dayjs';
 import { describe, expect, it } from 'vitest';
 
@@ -20,8 +21,8 @@ describe('errand status changes', () => {
   });
 
   it('assigns a handler, and starts work on a new errand', () => {
-    expect(assigning({ status: 'NEW' }, 'abc01abc')).toEqual({ assignedUserId: 'abc01abc', status: 'ONGOING' });
-    expect(assigning({ status: 'SUSPENDED' }, 'abc01abc')).toEqual({ assignedUserId: 'abc01abc' });
+    expect(assigning({ status: 'NEW' }, mockAdUsername)).toEqual({ assignedUserId: mockAdUsername, status: 'ONGOING' });
+    expect(assigning({ status: 'SUSPENDED' }, mockAdUsername)).toEqual({ assignedUserId: mockAdUsername });
   });
 
   it('parks from now until seven in the morning of the chosen day', () => {

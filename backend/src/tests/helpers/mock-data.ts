@@ -27,6 +27,8 @@ export const mockOrganizationNumber = '556026-9986';
 export const mockOrganizationNumberDigits = '5560269986';
 // The value below is an invalid test organization number for testing validation, it is not a real organization number
 export const mockInvalidOrganizationNumber = '556026-9987';
+// The same invalid test organization number without the separator: ten digits with a wrong check digit.
+export const mockInvalidOrganizationNumberDigits = '5560269987';
 
 // The value below is a test phone number from Post- och telestyrelsen, it is not a real phone number
 export const mockPhoneNumber = '0701740635';

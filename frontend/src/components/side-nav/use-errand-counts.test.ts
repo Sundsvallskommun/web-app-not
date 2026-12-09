@@ -2,6 +2,7 @@
 import { emptyUser } from '@services/user-service/defaults';
 import { useUiStore, useUserStore } from '@stores/index';
 import { act, renderHook, waitFor } from '@testing-library/react';
+import { mockAdUsername } from '@utils/test/mock-data';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { useErrandCounts } from './use-errand-counts';
@@ -12,7 +13,7 @@ vi.mock(import('@services/supportmanagement/errand-count-service'), async (impor
 }));
 
 const mockedCount = vi.mocked(getSupportErrandCount);
-const handler = { ...emptyUser, username: 'anna01', permissions: { canEditSupportManagement: true } };
+const handler = { ...emptyUser, username: mockAdUsername, permissions: { canEditSupportManagement: true } };
 
 describe('useErrandCounts', () => {
   beforeEach(() => {
@@ -32,7 +33,7 @@ describe('useErrandCounts', () => {
     await waitFor(() => {
       expect(result.current).toEqual({ mine: 4, all: 4, new: 4, ongoing: 4, suspended: 4 });
     });
-    expect(mockedCount).toHaveBeenCalledWith({ assignedTo: ['anna01'] });
+    expect(mockedCount).toHaveBeenCalledWith({ assignedTo: [mockAdUsername] });
     expect(mockedCount).toHaveBeenCalledWith({});
     expect(mockedCount).toHaveBeenCalledWith({ status: ['ONGOING', 'PENDING'] });
     expect(mockedCount).toHaveBeenCalledWith({ status: ['SUSPENDED'] });

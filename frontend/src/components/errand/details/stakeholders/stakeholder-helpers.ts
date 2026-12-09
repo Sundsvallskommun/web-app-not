@@ -1,7 +1,7 @@
 import { EnrichedSupportStakeholder } from '@data-contracts/backend/data-contracts';
 
-const PRIMARY_ROLE = 'PRIMARY';
-const ORGANIZATION_NUMBER_KEY = 'organizationNumber';
+export const PRIMARY_ROLE = 'PRIMARY';
+export const CONTACT_ROLE = 'CONTACT';
 
 const joinPresent = (parts: (string | undefined)[], separator: string): string =>
   parts
@@ -11,13 +11,18 @@ const joinPresent = (parts: (string | undefined)[], separator: string): string =
 
 export const isPrimary = ({ role }: EnrichedSupportStakeholder): boolean => role === PRIMARY_ROLE;
 
+export const hasParty = (stakeholders: EnrichedSupportStakeholder[], partyId: string): boolean =>
+  stakeholders.some(({ externalId }) => externalId === partyId);
+
 /** The organization's name, or else the person's; empty when neither is known. */
 export const stakeholderName = ({ organizationName, firstName, lastName }: EnrichedSupportStakeholder): string =>
   joinPresent([organizationName], '') || joinPresent([firstName, lastName], ' ');
 
-/** The organization or person number, when known. */
-export const stakeholderNumber = ({ parameters, personNumber }: EnrichedSupportStakeholder): string | undefined =>
-  parameters?.find(({ key }) => key === ORGANIZATION_NUMBER_KEY)?.values?.[0] ?? personNumber;
+/** The organization or person number, as the BFF adds it, when known. */
+export const stakeholderNumber = ({
+  organizationNumber,
+  personNumber,
+}: EnrichedSupportStakeholder): string | undefined => organizationNumber ?? personNumber;
 
 export const stakeholderAddress = ({ careOf, address, zipCode, city }: EnrichedSupportStakeholder): string =>
   joinPresent([careOf, address, joinPresent([zipCode, city], ' ')], ', ');

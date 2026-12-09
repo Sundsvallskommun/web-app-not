@@ -2,6 +2,7 @@ import { updateSupportErrand } from '@services/supportmanagement/support-errand-
 import { emptyUser } from '@services/user-service/defaults';
 import { useErrandStore, useUserStore } from '@stores/index';
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { mockColleagueAdUsername, mockOwnAdUsername } from '@utils/test/mock-data';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import ErrandActions from './errand-actions.component';
@@ -14,7 +15,7 @@ const errand = {
   version: 3,
   errandNumber: 'NOT-26120001',
   status: 'NEW',
-  assignedUserId: 'mym01me',
+  assignedUserId: mockOwnAdUsername,
 };
 
 describe('ErrandActions', () => {
@@ -23,11 +24,11 @@ describe('ErrandActions', () => {
     useErrandStore.getState().reset();
     // The errand shown is the one open in the store, which a save updates.
     useErrandStore.getState().setErrand(errand);
-    useUserStore.setState({ user: { ...emptyUser, username: 'mym01me' } });
+    useUserStore.setState({ user: { ...emptyUser, username: mockOwnAdUsername } });
   });
 
   it.each([
-    ['someone else has', 'kol01leg'],
+    ['someone else has', mockColleagueAdUsername],
     ['no one has', undefined],
   ])('offers only taking an open errand %s', async (_case, assignedUserId) => {
     mockedUpdate.mockResolvedValue({ ...errand, status: 'ONGOING' });
@@ -38,7 +39,7 @@ describe('ErrandActions', () => {
     fireEvent.click(screen.getByRole('button', { name: 'supporterrand:assign_errand.take' }));
 
     await waitFor(() => {
-      expect(mockedUpdate).toHaveBeenCalledWith(errand.id, 3, { assignedUserId: 'mym01me', status: 'ONGOING' });
+      expect(mockedUpdate).toHaveBeenCalledWith(errand.id, 3, { assignedUserId: mockOwnAdUsername, status: 'ONGOING' });
     });
   });
 

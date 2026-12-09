@@ -14,8 +14,6 @@ type FieldChanges = {
 const ERRAND_FIELD_CHANGES: FieldChanges = {
   description: (description) => ({ description }),
   labels: relabeling,
-  // Not editable yet, and may hold person numbers that must never be saved: nothing is sent until they are.
-  stakeholders: () => ({}),
 };
 
 export const ERRAND_FIELDS = Object.keys(ERRAND_FIELD_CHANGES) as (keyof ErrandFormValues)[];

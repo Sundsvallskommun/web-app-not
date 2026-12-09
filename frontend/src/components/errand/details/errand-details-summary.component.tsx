@@ -1,9 +1,9 @@
 'use client';
 
-import { useWatch } from 'react-hook-form';
+import { EnrichedSupportStakeholder } from '@data-contracts/backend/data-contracts';
+import { useErrandStore } from '@stores/index';
 import { useTranslation } from 'react-i18next';
 
-import { ErrandFormValues } from '../form/errand-form-values';
 import { facilityName } from './place/facility-helpers';
 import { FacilitiesState } from './place/use-facilities';
 import { isPrimary, stakeholderName } from './stakeholders/stakeholder-helpers';
@@ -11,18 +11,18 @@ import { isPrimary, stakeholderName } from './stakeholders/stakeholder-helpers';
 /** What the collapsed "Uppgifter" shows. */
 const ErrandDetailsSummary = ({ facilities }: { facilities: FacilitiesState }) => {
   const { t } = useTranslation();
-  const stakeholders = useWatch<ErrandFormValues, 'stakeholders'>({ name: 'stakeholders' });
-  const nameOf = (stakeholder: (typeof stakeholders)[number]) =>
+  const stakeholders = useErrandStore((store) => store.errand?.stakeholders) ?? [];
+  const nameOf = (stakeholder: EnrichedSupportStakeholder) =>
     stakeholderName(stakeholder) || t('supporterrand:details.unnamed_stakeholder');
-  const companies = stakeholders.filter(isPrimary).map(nameOf).join(', ');
+  const owners = stakeholders.filter(isPrimary).map(nameOf).join(', ');
   const others = stakeholders.filter((stakeholder) => !isPrimary(stakeholder)).map(nameOf);
   const places = facilities.status === 'loaded' ? facilities.facilities.map(facilityName) : [];
 
   return (
     <dl className="m-0 mt-12 flex flex-wrap gap-x-32 gap-y-8 text-dark-primary">
       <div className="flex gap-8 items-baseline">
-        <dt className="text-small text-dark-secondary">{t('supporterrand:details.company')}</dt>
-        <dd className="m-0">{companies || t('supporterrand:details.no_company')}</dd>
+        <dt className="text-small text-dark-secondary">{t('supporterrand:details.owners')}</dt>
+        <dd className="m-0">{owners || t('supporterrand:details.no_owners')}</dd>
       </div>
       <div className="flex gap-8 items-baseline">
         <dt className="text-small text-dark-secondary">{t('supporterrand:details.other_parties')}</dt>

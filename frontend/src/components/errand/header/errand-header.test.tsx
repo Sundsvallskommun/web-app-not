@@ -3,6 +3,7 @@ import { EnrichedSupportErrand } from '@data-contracts/backend/data-contracts';
 import { emptyUser } from '@services/user-service/defaults';
 import { useMetadataStore, useUserStore } from '@stores/index';
 import { fireEvent, render, screen, within } from '@testing-library/react';
+import { mockColleagueAdUsername, mockOtherAdUsername, mockOwnAdUsername } from '@utils/test/mock-data';
 import { beforeEach, describe, expect, it } from 'vitest';
 
 import ErrandForm from '../form/errand-form.component';
@@ -16,7 +17,7 @@ const errand = {
   priority: EnrichedSupportErrandPriorityEnum.MEDIUM,
   labels: [{ classification: 'CATEGORY', displayName: 'Etableringsärende' }],
   created: '2026-11-23T08:50:00',
-  assignedUserId: 'mym01me',
+  assignedUserId: mockOwnAdUsername,
 };
 
 /** The header lives in the errand form, as on the errand page. */
@@ -30,16 +31,16 @@ const renderHeader = (shown?: EnrichedSupportErrand) =>
 describe('ErrandHeader', () => {
   beforeEach(() => {
     useMetadataStore.getState().setSupportMetadata({ statuses: [{ name: 'NEW', displayName: 'Inkommet' }] });
-    useUserStore.setState({ user: { ...emptyUser, username: 'mym01me' } });
+    useUserStore.setState({ user: { ...emptyUser, username: mockOwnAdUsername } });
   });
 
   it('shows the type, status, priority, number and handler', () => {
-    renderHeader({ ...errand, assignedUserId: 'car25chr' });
+    renderHeader({ ...errand, assignedUserId: mockOtherAdUsername });
     expect(screen.getByRole('heading', { level: 1, name: 'Etableringsärende' })).toBeInTheDocument();
     expect(screen.getByText('Inkommet')).toBeInTheDocument();
     expect(screen.getByText('supporterrand:priority.MEDIUM')).toBeInTheDocument();
     expect(screen.getByText('NOT-26120001')).toBeInTheDocument();
-    expect(screen.getByText('car25chr')).toBeInTheDocument();
+    expect(screen.getByText(mockOtherAdUsername)).toBeInTheDocument();
   });
 
   it('says the errand is unassigned when no one handles it', () => {
@@ -88,7 +89,7 @@ describe('ErrandHeader', () => {
   });
 
   it.each(['change_priority', 'change_status'])("lets anyone use %s on someone else's errand", (action) => {
-    renderHeader({ ...errand, assignedUserId: 'kol01leg' });
+    renderHeader({ ...errand, assignedUserId: mockColleagueAdUsername });
     fireEvent.click(screen.getByRole('button', { name: 'supporterrand:header.more' }));
     fireEvent.click(screen.getByRole('menuitem', { name: `supporterrand:header.menu.${action}` }));
     expect(screen.getByRole('dialog', { name: `supporterrand:${action}.title` })).toBeInTheDocument();
@@ -102,7 +103,7 @@ describe('ErrandHeader', () => {
   });
 
   it('offers only taking an errand someone else has, beside when it was saved and the menu', () => {
-    renderHeader({ ...errand, assignedUserId: 'kol01leg' });
+    renderHeader({ ...errand, assignedUserId: mockColleagueAdUsername });
     expect(screen.getByRole('button', { name: 'supporterrand:assign_errand.take' })).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'supporterrand:header.close' })).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'supporterrand:header.park' })).not.toBeInTheDocument();
