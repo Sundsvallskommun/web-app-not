@@ -1,8 +1,4 @@
-import { Type } from 'class-transformer';
-import { IsArray, IsNumber, IsOptional, IsString, ValidateNested } from 'class-validator';
-
-import { ApiResponse } from '@/interfaces/api-service.interface';
-
+import { IsNumber, IsOptional, IsString } from 'class-validator';
 export class SupportPlace {
   @IsString()
   @IsOptional()
@@ -19,13 +15,4 @@ export class SupportPlace {
   @IsNumber()
   @IsOptional()
   lon?: number;
-}
-
-export class SupportPlacesApiResponse implements ApiResponse<SupportPlace[]> {
-  @IsArray()
-  @ValidateNested({ each: true })
-  @Type(() => SupportPlace)
-  data!: SupportPlace[];
-  @IsString()
-  message!: string;
 }

@@ -1,11 +1,11 @@
 import { supportErrandsPath } from '@/config/supportmanagement';
-import { Parameter } from '@/data-contracts/supportmanagement/data-contracts';
+import { Errand, Parameter } from '@/data-contracts/supportmanagement/data-contracts';
 import { HttpException } from '@/exceptions/HttpException';
 import { User } from '@/interfaces/users.interface';
 import { SupportPlace } from '@/responses/supportmanagement/support-place.response';
 import ApiService from '@/services/api.service';
 
-import { isPlaceParameter, placeParameters, placesFromParameters } from './place-parameters';
+import { isPlaceParameter, placeParameters } from './place-parameters';
 
 const getParameters = async (apiService: ApiService, errandId: string, user: User): Promise<Parameter[]> => {
   const res = await apiService.get<Parameter[]>({ url: supportErrandsPath(errandId, 'parameters'), sentBy: user });
@@ -15,34 +15,22 @@ const getParameters = async (apiService: ApiService, errandId: string, user: Use
 /** SupportManagement sets `version` and refuses it on writes. */
 const withoutVersion = ({ version: _version, ...parameter }: Parameter): Omit<Parameter, 'version'> => parameter;
 
-export const getPlaces = async (apiService: ApiService, errandId: string, user: User): Promise<SupportPlace[]> =>
-  placesFromParameters(await getParameters(apiService, errandId, user));
-
 /**
  * Replaces the errand's places, leaving every other parameter as it is.
  *
- * Once the place parameters exist they are written one key at a time, which touches nothing else. Writing the
- * whole list instead replaces it, so a parameter someone else added between our read and our write would be lost.
- * A key can only be created through the whole list, though, so the first save - and one on a Draken errand, which has
- * no coordinate keys - writes the whole list once, with the other parameters as just read.
+ * SupportManagement replaces all of an errand's parameters on an update, so the update sends the other parameters as
+ * just read along with the places. It is made against `etag`, the version the client read: a parameter, or anything
+ * else, changed since then makes SupportManagement refuse it (412) instead of losing that change.
  */
-export const savePlaces = async (apiService: ApiService, errandId: string, places: SupportPlace[], user: User): Promise<SupportPlace[]> => {
-  const existing = await getParameters(apiService, errandId, user);
-  const wanted = placeParameters(places);
-  const existingKeys = new Set(existing.map(parameter => parameter.key));
-
-  if (wanted.every(parameter => existingKeys.has(parameter.key))) {
-    await Promise.all(
-      wanted.map(({ key, values }) =>
-        apiService.patch<Parameter>({ url: supportErrandsPath(errandId, 'parameters', key), data: values, sentBy: user }),
-      ),
-    );
-  } else {
-    const others = existing.filter(parameter => !isPlaceParameter(parameter)).map(withoutVersion);
-    await apiService.patch<Parameter[]>({ url: supportErrandsPath(errandId, 'parameters'), data: [...others, ...wanted], sentBy: user });
-  }
-
-  return placesFromParameters(wanted);
+export const savePlaces = async (apiService: ApiService, errandId: string, places: SupportPlace[], etag: string, user: User): Promise<void> => {
+  const errand = await apiService.get<Errand>({ url: supportErrandsPath(errandId), sentBy: user });
+  const others = (errand.data.parameters ?? []).filter(parameter => !isPlaceParameter(parameter)).map(withoutVersion);
+  await apiService.patch<Errand>({
+    url: supportErrandsPath(errandId),
+    data: { parameters: [...others, ...placeParameters(places)] },
+    headers: { 'If-Match': etag },
+    sentBy: user,
+  });
 };
 
 /**

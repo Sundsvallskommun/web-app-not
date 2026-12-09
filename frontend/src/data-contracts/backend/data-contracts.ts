@@ -800,6 +800,14 @@ export interface SupportErrandApiResponse {
   message: string;
 }
 
+export interface SupportPlace {
+  propertyDesignation?: string;
+  street?: string;
+  districtName?: string;
+  lat?: number;
+  lon?: number;
+}
+
 export interface EnrichedSupportStakeholder {
   /** Resolved from Citizen for PRIVATE and EMPLOYEE stakeholders; missing when the lookup fails */
   personNumber?: string;
@@ -822,6 +830,8 @@ export interface EnrichedSupportStakeholder {
 
 export interface EnrichedSupportErrand {
   stakeholders?: EnrichedSupportStakeholder[];
+  /** Read from the place parameters, always sent; change them through PUT /places */
+  places?: SupportPlace[];
   id?: string;
   errandNumber?: string;
   title?: string;
@@ -1153,19 +1163,6 @@ export interface SupportPlaceInput {
 export interface SupportPlacesInput {
   /** @maxItems 100 */
   places: SupportPlaceInput[];
-}
-
-export interface SupportPlace {
-  propertyDesignation?: string;
-  street?: string;
-  districtName?: string;
-  lat?: number;
-  lon?: number;
-}
-
-export interface SupportPlacesApiResponse {
-  data: SupportPlace[];
-  message: string;
 }
 
 export interface Permissions {

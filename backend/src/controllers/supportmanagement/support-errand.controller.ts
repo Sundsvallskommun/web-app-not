@@ -16,10 +16,10 @@ import { SupportErrand, SupportErrandApiResponse } from '@/responses/supportmana
 import { SupportErrandCountApiResponse } from '@/responses/supportmanagement/support-errand-count.response';
 import { SupportErrandPageApiResponse } from '@/responses/supportmanagement/support-errand-page.response';
 import ApiService from '@/services/api.service';
+import { enrichErrand, getEnrichedErrand } from '@/services/supportmanagement/enriched-errand.service';
 import { buildErrandFilter } from '@/services/supportmanagement/errand-filter.service';
 import { createSupportErrand } from '@/services/supportmanagement/new-errand.service';
 import { withoutOrganizationNumberParameters } from '@/services/supportmanagement/organization-number-parameters';
-import { withStakeholderNumbers } from '@/services/supportmanagement/stakeholder-numbers';
 import { withSavedPlaceParameters } from '@/services/supportmanagement/support-place.service';
 import { assertIfMatch } from '@/utils/assert-if-match';
 import { assertUuid } from '@/utils/assert-uuid';
@@ -74,7 +74,7 @@ export class SupportErrandController {
     if (!errand) {
       throw new HttpException(404, 'Not found');
     }
-    return { data: await withStakeholderNumbers(this.apiService, errand, req.user), message: 'success' };
+    return { data: await enrichErrand(this.apiService, errand, req.user), message: 'success' };
   }
 
   @Get('/:errandId')
@@ -82,8 +82,7 @@ export class SupportErrandController {
   @ResponseSchema(EnrichedSupportErrandApiResponse)
   async getErrand(@Req() req: RequestWithUser, @Param('errandId') errandId: string): Promise<EnrichedSupportErrandApiResponse> {
     assertUuid(errandId, 'errandId');
-    const res = await this.apiService.get<SupportErrand>({ url: supportErrandsPath(errandId), sentBy: req.user });
-    return { data: await withStakeholderNumbers(this.apiService, res.data, req.user), message: 'success' };
+    return { data: await getEnrichedErrand(this.apiService, errandId, req.user), message: 'success' };
   }
 
   @Post('/')
@@ -129,7 +128,6 @@ export class SupportErrandController {
     });
     // SupportManagement answers a PATCH with the version from before it, so the errand is read
     // again: a client that kept the PATCH answer would have its next change refused as stale.
-    const saved = await this.apiService.get<SupportErrand>({ url: supportErrandsPath(errandId), sentBy: req.user });
-    return { data: await withStakeholderNumbers(this.apiService, saved.data, req.user), message: 'success' };
+    return { data: await getEnrichedErrand(this.apiService, errandId, req.user), message: 'success' };
   }
 }

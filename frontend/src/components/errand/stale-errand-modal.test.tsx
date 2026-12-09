@@ -30,10 +30,6 @@ vi.mock('next/dynamic', () => ({
   },
 }));
 
-vi.mock('@services/supportmanagement/support-place-service', () => ({
-  getSupportPlaces: vi.fn().mockResolvedValue([]),
-}));
-
 vi.mock('@services/supportmanagement/support-errand-service', () => ({
   getSupportErrandByNumber: vi.fn().mockResolvedValue({
     id: '3f0e57b2-2876-4cb8-aa71-537b5805be27',

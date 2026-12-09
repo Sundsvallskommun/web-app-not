@@ -1,14 +1,13 @@
 'use client';
 
-import { Spinner } from '@sk-web-gui/react';
+import { SupportPlace } from '@data-contracts/backend/data-contracts';
 import { useTranslation } from 'react-i18next';
 
 import AddButton from '../shared/add-button.component';
 import PlaceItem from './place-item.component';
-import { PlacesState } from './use-places';
 
 interface PlaceSectionProps {
-  places: PlacesState;
+  places: SupportPlace[];
   locked: boolean;
 }
 
@@ -16,34 +15,20 @@ interface PlaceSectionProps {
 const PlaceSection = ({ places, locked }: PlaceSectionProps) => {
   const { t } = useTranslation();
 
-  const content = () => {
-    if (places.status === 'loading') return <Spinner size={3} aria-label={t('supporterrand:details.loading_place')} />;
-    if (places.status === 'failed')
-      return (
-        <p role="alert" className="m-0 text-error">
-          {t('supporterrand:details.place_failed')}
-        </p>
-      );
-    if (places.places.length === 0)
-      return <p className="m-0 italic text-dark-secondary">{t('supporterrand:details.no_place')}</p>;
-    return (
-      <ul aria-label={t('supporterrand:details.place')} className="list-none m-0 p-0 flex flex-col gap-12">
-        {places.places.map((place, index) => (
-          <PlaceItem key={index} place={place} locked={locked} />
-        ))}
-      </ul>
-    );
-  };
-
   return (
     <section className="flex flex-col gap-8">
       <div className="flex items-center justify-between gap-12 min-h-32">
         <h3 className="text-label-medium mb-0">{t('supporterrand:details.place')}</h3>
-        {!locked && places.status === 'loaded' ?
-          <AddButton label={t('supporterrand:details.add_place')} />
-        : null}
+        {locked ? null : <AddButton label={t('supporterrand:details.add_place')} />}
       </div>
-      {content()}
+      {places.length === 0 ?
+        <p className="m-0 italic text-dark-secondary">{t('supporterrand:details.no_place')}</p>
+      : <ul aria-label={t('supporterrand:details.place')} className="list-none m-0 p-0 flex flex-col gap-12">
+          {places.map((place, index) => (
+            <PlaceItem key={index} place={place} locked={locked} />
+          ))}
+        </ul>
+      }
     </section>
   );
 };
