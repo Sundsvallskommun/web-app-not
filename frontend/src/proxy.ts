@@ -4,7 +4,13 @@ import { serverApiUrl } from '@utils/server-api-url';
 import { NextRequest, NextResponse } from 'next/server';
 import { i18nRouter } from 'next-i18n-router';
 
-import { envs } from '../middleware-envs';
+// Next 16 runs the proxy on the Node runtime, so it reads the environment directly.
+const envs = {
+  protectedRoutes: process.env.NEXT_PUBLIC_PROTECTED_ROUTES ?? '',
+  adminUrl: process.env.ADMIN_URL ?? '',
+  basePath: process.env.BASE_PATH ?? '',
+  apiUrl: process.env.NEXT_PUBLIC_API_URL ?? '',
+};
 
 const protectedRoutes = parseProtectedRoutes(envs.protectedRoutes);
 
