@@ -3,6 +3,8 @@
 import { EnrichedSupportErrand } from '@data-contracts/backend/data-contracts';
 import { useTranslation } from 'react-i18next';
 
+import { isClosedErrand } from '../../../config/supportmanagement';
+import ErrandAttachments from '../attachments/errand-attachments.component';
 import Placeholder from '../placeholder.component';
 import ErrandAbout from './errand-about.component';
 import SidebarSection from './sidebar-section.component';
@@ -24,9 +26,7 @@ const ErrandSidebar = ({ errand }: { errand?: EnrichedSupportErrand }) => {
       <SidebarSection title={t('supporterrand:sidebar.todos')}>
         <Placeholder />
       </SidebarSection>
-      <SidebarSection title={t('supporterrand:sidebar.attachments')}>
-        <Placeholder />
-      </SidebarSection>
+      <ErrandAttachments errandId={errand?.id} locked={isClosedErrand(errand?.status)} />
     </aside>
   );
 };
