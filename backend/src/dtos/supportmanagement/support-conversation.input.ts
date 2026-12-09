@@ -1,6 +1,7 @@
 import { Transform, Type } from 'class-transformer';
 import {
   ArrayMinSize,
+  ArrayUnique,
   IsArray,
   IsBoolean,
   IsEnum,
@@ -56,8 +57,15 @@ export class SupportConversationInput {
   @ValidateIf((input: SupportConversationInput) => input.type === ConversationType.INTERNAL || input.relationIds !== undefined)
   @IsArray()
   @ArrayMinSize(1)
+  @ArrayUnique()
   @IsUUID('all', { each: true })
-  @JSONSchema({ description: 'Ids of the relations the conversation is about, such as one to a linked errand; at least one for INTERNAL' })
+  // In lower case, so the same id in another case is neither a duplicate nor another relation.
+  @Transform(({ value }: { value: unknown }) =>
+    Array.isArray(value) ? value.map((id: unknown) => (typeof id === 'string' ? id.toLowerCase() : id)) : value,
+  )
+  @JSONSchema({
+    description: 'Ids of the relations the conversation is about, such as one to a linked errand; unique, and at least one for INTERNAL',
+  })
   relationIds?: string[];
 }
 

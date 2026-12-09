@@ -32,8 +32,8 @@ import { attachmentContentDisposition, DOWNLOAD_SECURITY_HEADERS, messageUploadO
 import { STRICT_VALIDATION } from '@/utils/strict-validation';
 
 const WHO_MAY_WRITE =
-  "Only on an open errand, and only by the errand's handler; anyone may write on an unassigned errand. " +
-  'Anyone else gets 403, and a draft errand 409. An EXTERNAL conversation (Mina sidor) also gets 409 on an errand without ' +
+  'Anyone may write on an open errand, whoever its handler is; a closed errand gives 403, and a draft errand 409. ' +
+  'An EXTERNAL conversation (Mina sidor) also gets 409 on an errand without ' +
   'any case owner (PRIMARY) with a partyId, or from an internal e-service.';
 
 const assertIds = (errandId: string, conversationId?: string): void => {

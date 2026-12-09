@@ -1,14 +1,12 @@
 import { CLOSED_ERRAND_STATUSES } from '@/config/supportmanagement';
 import { ConversationType, Errand, Stakeholder } from '@/data-contracts/supportmanagement/data-contracts';
 import { HttpException } from '@/exceptions/HttpException';
-import { User } from '@/interfaces/users.interface';
 
 export type MessageKind = 'email' | 'sms' | 'webmessage';
 
-/** What a rule may judge by. `errand` is the errand as saved. */
+/** `errand` is the errand as saved. */
 interface CommunicationWrite {
-  errand: Pick<Errand, 'assignedUserId' | 'status' | 'channel'>;
-  user: User;
+  errand: Pick<Errand, 'status' | 'channel'>;
 }
 
 export interface MessageSend extends CommunicationWrite {
@@ -18,32 +16,19 @@ export interface MessageSend extends CommunicationWrite {
 /** `type` is the conversation's type: the one asked for on a new conversation, the saved one for a message. */
 export interface ConversationWrite extends CommunicationWrite {
   type: ConversationType | undefined;
-  errand: Pick<Errand, 'assignedUserId' | 'status' | 'channel' | 'stakeholders'>;
+  errand: Pick<Errand, 'status' | 'channel' | 'stakeholders'>;
 }
 
 /** The channels of errands from an e-service, the only ones a web message can reach. */
 const E_SERVICE_CHANNELS: ReadonlySet<string> = new Set(['ESERVICE', 'ESERVICE_INTERNAL']);
 
-/** Why the write may not be made, or undefined when this rule has nothing against it. */
-type CommunicationRule = (write: CommunicationWrite) => string | undefined;
-
-const errandIsOpen: CommunicationRule = ({ errand }) =>
-  errand.status && CLOSED_ERRAND_STATUSES.has(errand.status) ? 'Messages cannot be sent on a closed errand' : undefined;
-
-/** Anyone may write on an unassigned errand, as when answering from the queue; on an assigned one, only its handler. */
-const handlerOrUnassigned: CommunicationRule = ({ errand, user }) =>
-  errand.assignedUserId && errand.assignedUserId.toLowerCase() !== user.username.toLowerCase()
-    ? "Only the errand's handler can send messages on it"
-    : undefined;
-
-/** Every message, conversation and conversation message written on an errand must pass all of these. */
-const COMMUNICATION_RULES: readonly CommunicationRule[] = [errandIsOpen, handlerOrUnassigned];
-
-/** Refuses the write with 403 and the first rule's reason, if any rule has one. */
-const assertCommunicationAllowed = (write: CommunicationWrite): void => {
-  const reason = COMMUNICATION_RULES.map(rule => rule(write)).find(Boolean);
-  if (reason) {
-    throw new HttpException(403, reason);
+/**
+ * Every message, conversation and conversation message is refused with 403 on a closed errand. Anyone may write on an
+ * open one, whoever its handler is.
+ */
+const assertCommunicationAllowed = ({ errand }: CommunicationWrite): void => {
+  if (errand.status && CLOSED_ERRAND_STATUSES.has(errand.status)) {
+    throw new HttpException(403, 'Messages cannot be sent on a closed errand');
   }
 };
 

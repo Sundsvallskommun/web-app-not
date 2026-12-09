@@ -12,8 +12,8 @@ import { messageUploadOptions } from '@/utils/file-upload';
 import { STRICT_VALIDATION } from '@/utils/strict-validation';
 
 const WHO_MAY_SEND =
-  "Only on an open errand, and only by the errand's handler; anyone may write on an unassigned errand. " +
-  'Anyone else gets 403, and a draft errand 409. The message is saved on the errand.';
+  'Anyone may send on an open errand, whoever its handler is; a closed errand gives 403, and a draft errand 409. ' +
+  'The message is saved on the errand.';
 
 @Controller('/supportmanagement/errands/:errandId/messages')
 @UseBefore(authMiddleware, hasPermissions(['canEditSupportManagement']))

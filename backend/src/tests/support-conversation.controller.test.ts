@@ -129,6 +129,7 @@ describe('SupportConversationController', () => {
 
     it.each([
       ['the same relation', [mockSupportAttachmentId], 200],
+      ['the same relation, in upper case', [mockSupportAttachmentId.toUpperCase()], 200],
       ['another relation', [mockSupportNoteId], 201],
     ])('keeps one internal conversation per relation: asked for %s', async (_label, relationIds, expected) => {
       const internal = { id: CONVERSATION_ID, type: 'INTERNAL', relationIds: [mockSupportAttachmentId] };
@@ -145,6 +146,12 @@ describe('SupportConversationController', () => {
       ['no topic', { type: 'INTERNAL', relationIds: [mockSupportAttachmentId] }],
       ['an internal conversation without relations, as Draken never starts one', { topic: 'Fråga', type: 'INTERNAL' }],
       ['an internal conversation with an empty list of relations', { topic: 'Fråga', type: 'INTERNAL', relationIds: [] }],
+      ['the same relation twice', { topic: 'Fråga', type: 'INTERNAL', relationIds: [mockSupportAttachmentId, mockSupportAttachmentId] }],
+      [
+        'the same relation twice, in different case',
+        { topic: 'Fråga', type: 'INTERNAL', relationIds: [mockSupportAttachmentId, mockSupportAttachmentId.toUpperCase()] },
+      ],
+      ['relations that are not strings', { topic: 'Fråga', type: 'INTERNAL', relationIds: [1, 2] }],
     ])('answers 400 to %s', async (_label, body) => {
       const response = await call('POST', '', body);
 
@@ -205,11 +212,8 @@ describe('SupportConversationController', () => {
   });
 
   describe('who may write', () => {
-    it.each([
-      ["someone else's errand", { ...myErrand, assignedUserId: 'other01' }],
-      ['a closed errand', { ...myErrand, status: 'SOLVED' }],
-    ])('answers 403 on %s, to a new conversation and to a message', async (_label, errand) => {
-      upstreamHolds(errand);
+    it('answers 403 on a closed errand, to a new conversation and to a message', async () => {
+      upstreamHolds({ ...myErrand, status: 'SOLVED' });
       const form = new FormData();
       form.append('content', 'Hej');
 
@@ -220,12 +224,18 @@ describe('SupportConversationController', () => {
       expect(upstream.post).not.toHaveBeenCalled();
     });
 
-    it('lets anyone write on an unassigned errand', async () => {
-      upstreamHolds({ ...myErrand, assignedUserId: undefined });
+    it.each([
+      ["someone else's errand", { ...myErrand, assignedUserId: 'other01' }],
+      ['an unassigned errand', { ...myErrand, assignedUserId: undefined }],
+    ])('lets anyone write on %s, to a new conversation and to a message', async (_label, errand) => {
+      upstreamHolds(errand);
+      const form = new FormData();
+      form.append('content', 'Hej');
 
-      const response = await call('POST', '', newConversation);
+      const created = await call('POST', '', newConversation);
+      const written = await call('POST', `/${CONVERSATION_ID}/messages`, form);
 
-      expect(response.status).toBe(201);
+      expect([created.status, written.status]).toEqual([201, 204]);
     });
 
     it.each([

@@ -13,7 +13,7 @@ const toAttachments = (files: Express.Multer.File[] = []): EmailAttachment[] =>
 /** Sends the message once the errand allows it. SupportManagement saves it on the errand as a communication. */
 const send = async (apiService: ApiService, errandId: string, kind: MessageKind, data: EmailRequest | SmsRequest | WebMessageRequest, user: User) => {
   const errand = await apiService.get<Errand>({ url: supportErrandsPath(errandId), sentBy: user });
-  assertMessageAllowed({ kind, errand: errand.data, user });
+  assertMessageAllowed({ kind, errand: errand.data });
   await apiService.post<unknown>({ url: supportErrandsPath(errandId, 'communication', kind), data, sentBy: user });
 };
 

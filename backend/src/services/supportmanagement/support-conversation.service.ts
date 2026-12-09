@@ -14,7 +14,7 @@ export const conversationsPath = (errandId: string, ...subPaths: string[]): stri
 /** `type` is the conversation's type: the one asked for on a new conversation, the saved one for a message. */
 const assertMayWrite = async (apiService: ApiService, errandId: string, type: ConversationType | undefined, user: User): Promise<void> => {
   const errand = await apiService.get<Errand>({ url: supportErrandsPath(errandId), sentBy: user });
-  assertConversationAllowed({ type, errand: errand.data, user });
+  assertConversationAllowed({ type, errand: errand.data });
 };
 
 const savedTypeOf = async (apiService: ApiService, errandId: string, conversationId: string, user: User): Promise<ConversationType | undefined> => {
