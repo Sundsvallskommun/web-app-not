@@ -53,6 +53,34 @@ export const purposeOptions = (purposes: SupportMetadataOption[] | undefined, cu
     .sort((first, second) => (first.sortOrder ?? 0) - (second.sortOrder ?? 0))
     .map((purpose) => ({ id: purpose.id, label: purposeLabel(purpose) }));
 
+/**
+ * Every attachment purpose of the namespace, deprecated ones too, in their sort order: for filtering, where an older
+ * attachment may still have a purpose that can no longer be given.
+ */
+export const allPurposeOptions = (
+  purposes: SupportMetadataOption[] | undefined
+): (PurposeOption & { deprecated: boolean })[] =>
+  (purposes ?? [])
+    .filter((purpose): purpose is SupportMetadataOption & { id: string } => Boolean(purpose.id))
+    .sort((first, second) => (first.sortOrder ?? 0) - (second.sortOrder ?? 0))
+    .map((purpose) => ({ id: purpose.id, label: purposeLabel(purpose), deprecated: purpose.deprecated ?? false }));
+
+/** Stands for "no purpose" among the purposes filtered on; purpose ids are UUIDs, so it cannot clash. */
+export const NO_PURPOSE = 'none';
+
+export interface AttachmentFilter {
+  /** Only attachments from this source, or from either. */
+  source: AttachmentSource | 'all';
+  /** Only attachments with one of these purpose ids (or NO_PURPOSE); none chosen means any purpose. */
+  purposes: string[];
+}
+
+export const NO_FILTER: AttachmentFilter = { source: 'all', purposes: [] };
+
+export const matchesFilter = (attachment: SupportErrandAttachment, filter: AttachmentFilter): boolean =>
+  (filter.source === 'all' || attachmentSource(attachment) === filter.source) &&
+  (filter.purposes.length === 0 || filter.purposes.includes(attachment.purpose?.id ?? NO_PURPOSE));
+
 /** Why a file cannot be uploaded, or undefined when it can. */
 export type FileProblem = 'type' | 'size' | 'empty';
 

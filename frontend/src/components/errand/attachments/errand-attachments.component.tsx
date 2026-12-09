@@ -154,6 +154,7 @@ const ErrandAttachments = ({ errandId = '', locked }: ErrandAttachmentsProps) =>
       {showAll ?
         <AllAttachmentsModal
           attachments={attachments}
+          purposes={metadataPurposes}
           actions={rowActions}
           onUpload={openUpload}
           onClose={() => {

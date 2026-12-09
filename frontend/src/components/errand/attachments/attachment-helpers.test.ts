@@ -3,11 +3,15 @@ import { describe, expect, it } from 'vitest';
 
 import { MAX_ATTACHMENT_BYTES } from '../../../config/attachments';
 import {
+  allPurposeOptions,
   attachmentSource,
   fileProblem,
   formatFileSize,
   isImage,
+  matchesFilter,
   newestFirst,
+  NO_FILTER,
+  NO_PURPOSE,
   purposeLabel,
   purposeOptions,
 } from './attachment-helpers';
@@ -112,5 +116,45 @@ describe('fileProblem', () => {
   it('turns away a file that is too large, or empty', () => {
     expect(fileProblem(sized(MAX_ATTACHMENT_BYTES + 1, 'application/pdf'))).toBe('size');
     expect(fileProblem(sized(0, 'application/pdf'))).toBe('empty');
+  });
+});
+
+describe('allPurposeOptions', () => {
+  it('offers every purpose for filtering, deprecated ones too and marked so, in their order', () => {
+    expect(
+      allPurposeOptions([
+        { id: 'drawing', name: 'DRAWING', displayName: 'Ritning', sortOrder: 2 },
+        { id: 'old', name: 'OLD', displayName: 'Gammal', sortOrder: 0, deprecated: true },
+        { name: 'NO_ID' },
+      ])
+    ).toEqual([
+      { id: 'old', label: 'Gammal', deprecated: true },
+      { id: 'drawing', label: 'Ritning', deprecated: false },
+    ]);
+  });
+});
+
+describe('matchesFilter', () => {
+  const internal = { id: 'internal', channel: SupportErrandAttachmentChannelEnum.WEB_UI, purpose: { id: 'drawing' } };
+  const fromCustomer = { id: 'customer', channel: SupportErrandAttachmentChannelEnum.EMAIL };
+
+  it('lets everything through when nothing is chosen', () => {
+    expect(matchesFilter(internal, NO_FILTER)).toBe(true);
+    expect(matchesFilter(fromCustomer, NO_FILTER)).toBe(true);
+  });
+
+  it('keeps only attachments from the chosen source', () => {
+    expect(matchesFilter(internal, { ...NO_FILTER, source: 'customer' })).toBe(false);
+    expect(matchesFilter(fromCustomer, { ...NO_FILTER, source: 'customer' })).toBe(true);
+  });
+
+  it('keeps attachments with any of the chosen purposes, "no purpose" included', () => {
+    expect(matchesFilter(internal, { ...NO_FILTER, purposes: ['drawing'] })).toBe(true);
+    expect(matchesFilter(fromCustomer, { ...NO_FILTER, purposes: ['drawing'] })).toBe(false);
+    expect(matchesFilter(fromCustomer, { ...NO_FILTER, purposes: ['drawing', NO_PURPOSE] })).toBe(true);
+  });
+
+  it('needs both the source and the purpose to match', () => {
+    expect(matchesFilter(internal, { source: 'customer', purposes: ['drawing'] })).toBe(false);
   });
 });

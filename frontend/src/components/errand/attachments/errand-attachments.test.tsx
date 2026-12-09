@@ -99,6 +99,52 @@ describe('ErrandAttachments', () => {
     expect(within(table).getAllByRole('row')).toHaveLength(5);
   });
 
+  it('filters all attachments by source and by purpose, deprecated purposes and no purpose included', async () => {
+    const OLD_PURPOSE = { id: 'old-id', name: 'OLD', displayName: 'Gammal', deprecated: true };
+    useMetadataStore.getState().setSupportMetadata({ attachmentPurposes: [PURPOSE, OLD_PURPOSE] });
+    mockedList.mockResolvedValue([
+      attachment('presentation', 9, { purpose: PURPOSE }),
+      attachment('emailed', 8, { channel: SupportErrandAttachmentChannelEnum.EMAIL, purpose: OLD_PURPOSE }),
+      attachment('plain', 7),
+    ]);
+    render(<ErrandAttachments errandId={ERRAND_ID} locked={false} />);
+
+    fireEvent.click(await screen.findByRole('button', { name: /supporterrand:attachments\.show_all/ }));
+    const all = dialog('supporterrand:attachments.all_title');
+    const shownFiles = () =>
+      all
+        .queryAllByRole('row')
+        .slice(1)
+        .map((row) => row.querySelector('.font-bold')?.textContent);
+    expect(shownFiles()).toEqual(['presentation.pdf', 'emailed.pdf', 'plain.pdf']);
+
+    fireEvent.click(all.getByRole('button', { name: 'supporterrand:attachments.source_filter.customer' }));
+    expect(shownFiles()).toEqual(['emailed.pdf']);
+    fireEvent.click(all.getByRole('button', { name: 'supporterrand:attachments.source_filter.all' }));
+
+    const purposeButton = all.getByRole('button', { name: 'supporterrand:attachments.purpose', expanded: false });
+    fireEvent.click(purposeButton);
+    const menu = within(purposeButton.parentElement ?? document.body);
+    expect(menu.getAllByRole('menuitemcheckbox').map((box) => box.getAttribute('value'))).toEqual([
+      'none',
+      PURPOSE.id,
+      OLD_PURPOSE.id,
+    ]);
+    fireEvent.click(menu.getByRole('menuitemcheckbox', { name: 'supporterrand:attachments.deprecated_purpose' }));
+    expect(shownFiles()).toEqual(['emailed.pdf']);
+    fireEvent.click(menu.getByRole('menuitemcheckbox', { name: 'supporterrand:attachments.no_purpose' }));
+    expect(shownFiles()).toEqual(['emailed.pdf', 'plain.pdf']);
+
+    fireEvent.click(all.getByRole('button', { name: 'supporterrand:attachments.source_filter.internal' }));
+    expect(shownFiles()).toEqual(['plain.pdf']);
+    fireEvent.click(menu.getByRole('menuitemcheckbox', { name: 'supporterrand:attachments.no_purpose' }));
+    expect(all.queryByRole('table')).not.toBeInTheDocument();
+    expect(all.getByText('supporterrand:attachments.no_match')).toBeInTheDocument();
+
+    fireEvent.click(all.getByRole('button', { name: 'supporterrand:attachments.clear_filter' }));
+    expect(shownFiles()).toEqual(['presentation.pdf', 'emailed.pdf', 'plain.pdf']);
+  });
+
   it('says so when there are no attachments', async () => {
     mockedList.mockResolvedValue([]);
     render(<ErrandAttachments errandId={ERRAND_ID} locked={false} />);

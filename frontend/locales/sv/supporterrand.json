@@ -267,6 +267,15 @@
       "type": "{{name}}: filtypen stöds inte.",
       "size": "{{name}}: filen är större än {{max}} MB.",
       "empty": "{{name}}: filen är tom."
-    }
+    },
+    "source_filter": {
+      "all": "Alla",
+      "customer": "Från kund",
+      "internal": "Intern"
+    },
+    "deprecated_purpose": "{{purpose}} (används inte längre)",
+    "no_match": "Inga bilagor matchar filtret",
+    "no_match_hint": "Ändra källa eller syfte för att se fler.",
+    "clear_filter": "Rensa filter"
   }
 }
