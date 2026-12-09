@@ -9,19 +9,17 @@ import { isClosedErrand, isSuspendedErrand } from '../../../config/supportmanage
 import { StoredErrand } from '../save/stored-errand';
 import ChangePriorityModal from './change-priority-modal.component';
 import ChangeStatusModal from './change-status-modal.component';
-import { useTakeErrand } from './use-take-errand';
 
 type MenuAction = 'change_priority' | 'change_status' | 'mark_secret' | 'hand_over';
 
 const MENU_GROUPS: MenuAction[][] = [['change_priority', 'change_status', 'mark_secret'], ['hand_over']];
 
-/** Actions only the errand's handler may take. The backend refuses them from anyone else. */
-const HANDLER_ACTIONS: ReadonlySet<MenuAction> = new Set(['change_priority', 'change_status']);
-
-/** Further errand actions, disabled on a closed errand. Rows without a dialog yet are placeholders. */
+/**
+ * Further errand actions, for anyone, whoever the handler is; disabled on a closed errand. Rows without a dialog yet are
+ * placeholders.
+ */
 const ErrandMoreMenu = ({ errand }: { errand: StoredErrand }) => {
   const { t } = useTranslation();
-  const { isMine } = useTakeErrand(errand);
   const [openAction, setOpenAction] = useState<MenuAction>();
   const close = () => {
     setOpenAction(undefined);
@@ -39,12 +37,11 @@ const ErrandMoreMenu = ({ errand }: { errand: StoredErrand }) => {
           {t('supporterrand:header.more')}
         </PopupMenu.Button>
         <PopupMenu.Panel>
-          {/* Keyed on isMine: PopupMenu reads its items' state when they mount. */}
-          <PopupMenu.Items key={String(isMine)}>
+          <PopupMenu.Items>
             {MENU_GROUPS.map((group) => (
               <PopupMenu.Group key={group.join()}>
                 {group.map((action) => (
-                  <PopupMenu.Item key={action} disabled={HANDLER_ACTIONS.has(action) && !isMine}>
+                  <PopupMenu.Item key={action}>
                     <Button
                       onClick={() => {
                         setOpenAction(action);

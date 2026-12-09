@@ -12,16 +12,10 @@ export const supportMetadataPath = (...subPaths: string[]): string =>
 /** resourceName of the ROOT label that holds the errand categorization in the namespace's label tree. */
 export const CATEGORIZATION_ROOT = 'CATEGORYROOT';
 
-/** The status of a newly received errand. */
-export const NEW_STATUS = 'NEW';
-
-/** The status of an errand being worked on: taking a new errand and reopening a closed one set it. */
-export const ONGOING_STATUS = 'ONGOING';
-
 export const NEW_SUPPORT_ERRAND_DEFAULTS = {
   title: 'Nytt ärende',
   priority: Priority.MEDIUM,
-  status: NEW_STATUS,
+  status: 'NEW',
   channel: 'PHONE',
 } as const satisfies Errand;
 
