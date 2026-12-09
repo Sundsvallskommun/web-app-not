@@ -194,19 +194,19 @@ describe('SupportMessageController', () => {
   });
 
   describe('who may send', () => {
-    it('lets anyone send on an unassigned errand', async () => {
-      upstream.get.mockResolvedValue({ data: { ...myErrand, assignedUserId: undefined }, message: 'success' });
+    it.each([
+      ["someone else's errand", { ...myErrand, assignedUserId: 'other01' }],
+      ['an unassigned errand', { ...myErrand, assignedUserId: undefined }],
+    ])('lets anyone send on %s', async (_label, errand) => {
+      upstream.get.mockResolvedValue({ data: errand, message: 'success' });
 
       const response = await send('sms', { recipient: mockPhoneNumberCountryCode, message: 'Hej' });
 
       expect(response.status).toBe(204);
     });
 
-    it.each([
-      ["someone else's errand", { ...myErrand, assignedUserId: 'other01' }],
-      ['a closed errand', { ...myErrand, status: 'SOLVED' }],
-    ])('answers 403 on %s', async (_label, errand) => {
-      upstream.get.mockResolvedValue({ data: errand, message: 'success' });
+    it('answers 403 on a closed errand', async () => {
+      upstream.get.mockResolvedValue({ data: { ...myErrand, status: 'SOLVED' }, message: 'success' });
 
       const response = await send('sms', { recipient: mockPhoneNumberCountryCode, message: 'Hej' });
 
