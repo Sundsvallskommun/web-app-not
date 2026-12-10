@@ -8,7 +8,6 @@ import DescriptionField from './description-field.component';
 import ErrandDetailsSummary from './errand-details-summary.component';
 import ErrandTypeField from './errand-type/errand-type-field.component';
 import PlaceSection from './place/place-section.component';
-import { usePlaces } from './place/use-places';
 import { CONTACT_ROLE, isPrimary, PRIMARY_ROLE } from './stakeholders/stakeholder-helpers';
 import StakeholderSection from './stakeholders/stakeholder-section.component';
 
@@ -23,7 +22,7 @@ interface ErrandDetailsProps {
 const ErrandDetails = ({ errandId, locked }: ErrandDetailsProps) => {
   const { t } = useTranslation();
   const stakeholders = useErrandStore((store) => store.errand?.stakeholders) ?? [];
-  const places = usePlaces(errandId);
+  const places = useErrandStore((store) => store.errand?.places) ?? [];
   // A new errand gets its stakeholders once it is saved.
   const stakeholdersLocked = locked || !errandId;
 

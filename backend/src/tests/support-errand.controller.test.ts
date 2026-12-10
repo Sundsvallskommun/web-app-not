@@ -87,7 +87,7 @@ describe('SupportErrandController', () => {
       const response = await call('GET', `/${ERRAND_ID}`);
 
       expect(response.status).toBe(200);
-      expect(await response.json()).toEqual({ data: errand, message: 'success' });
+      expect(await response.json()).toEqual({ data: { ...errand, places: [] }, message: 'success' });
       expect(upstream.get).toHaveBeenCalledWith({ url: `${ERRANDS_URL}/${ERRAND_ID}`, sentBy: sentByHandler });
     });
 
@@ -139,7 +139,7 @@ describe('SupportErrandController', () => {
       const response = await call('GET', `/errandnumber/${mockSupportErrandNumber}`);
 
       expect(response.status).toBe(200);
-      expect(await response.json()).toEqual({ data: errand, message: 'success' });
+      expect(await response.json()).toEqual({ data: { ...errand, places: [] }, message: 'success' });
       expect(upstream.get).toHaveBeenCalledWith(
         expect.objectContaining({ url: ERRANDS_URL, params: { filter: `errandNumber:'${mockSupportErrandNumber}'`, size: 1 } }),
       );
