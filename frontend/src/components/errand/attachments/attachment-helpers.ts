@@ -1,6 +1,6 @@
 import {
+  NewSupportAttachmentInputChannelEnum,
   SupportErrandAttachment,
-  SupportErrandAttachmentChannelEnum,
   SupportMetadataOption,
 } from '@data-contracts/backend/data-contracts';
 
@@ -23,11 +23,19 @@ export const formatFileSize = (bytes: number): string =>
     `${megabytes.format(bytes / MEGABYTE)} MB`
   : `${String(Math.max(1, Math.round(bytes / KILOBYTE)))} kB`;
 
-/** "Intern" for a file a handler uploaded in NOT, "Från kund" for one that came by e-mail, e-service or My pages. */
-export type AttachmentSource = 'internal' | 'customer';
+/**
+ * The channels an attachment can come through, in the order they are offered: when uploading and when filtering. A
+ * channel says how the file arrived, not who sent it: an e-mail may be from the customer or from a colleague.
+ */
+export const ATTACHMENT_CHANNELS: readonly NewSupportAttachmentInputChannelEnum[] = [
+  NewSupportAttachmentInputChannelEnum.WEB_UI,
+  NewSupportAttachmentInputChannelEnum.EMAIL,
+  NewSupportAttachmentInputChannelEnum.ESERVICE,
+  NewSupportAttachmentInputChannelEnum.MY_PAGES,
+];
 
-export const attachmentSource = (attachment: SupportErrandAttachment): AttachmentSource =>
-  attachment.channel === SupportErrandAttachmentChannelEnum.WEB_UI ? 'internal' : 'customer';
+export const isUploadChannel = (value: string): value is NewSupportAttachmentInputChannelEnum =>
+  (ATTACHMENT_CHANNELS as readonly string[]).includes(value);
 
 export const isImage = (attachment: SupportErrandAttachment): boolean =>
   attachment.mimeType?.startsWith('image/') ?? false;
@@ -69,16 +77,17 @@ export const allPurposeOptions = (
 export const NO_PURPOSE = 'none';
 
 export interface AttachmentFilter {
-  /** Only attachments from this source, or from either. */
-  source: AttachmentSource | 'all';
+  /** Only attachments that came through one of these channels; none chosen means any channel. */
+  channels: string[];
   /** Only attachments with one of these purpose ids (or NO_PURPOSE); none chosen means any purpose. */
   purposes: string[];
 }
 
-export const NO_FILTER: AttachmentFilter = { source: 'all', purposes: [] };
+export const NO_FILTER: AttachmentFilter = { channels: [], purposes: [] };
 
 export const matchesFilter = (attachment: SupportErrandAttachment, filter: AttachmentFilter): boolean =>
-  (filter.source === 'all' || attachmentSource(attachment) === filter.source) &&
+  (filter.channels.length === 0 ||
+    (attachment.channel !== undefined && filter.channels.includes(attachment.channel))) &&
   (filter.purposes.length === 0 || filter.purposes.includes(attachment.purpose?.id ?? NO_PURPOSE));
 
 /** Why a file cannot be uploaded, or undefined when it can. */

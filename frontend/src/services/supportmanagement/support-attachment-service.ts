@@ -1,4 +1,5 @@
 import {
+  NewSupportAttachmentInput,
   SupportAttachmentApiResponse,
   SupportAttachmentCreatedApiResponse,
   SupportAttachmentListApiResponse,
@@ -16,10 +17,18 @@ const attachmentsPath = (errandId: string, attachmentId?: string): string =>
 export const getSupportAttachments = (errandId: string): Promise<SupportErrandAttachment[]> =>
   apiService.get<SupportAttachmentListApiResponse>(attachmentsPath(errandId)).then((res) => res.data.data);
 
-/** Uploads one file to the errand, with its purpose when given; resolves to the new attachment's id. */
-export const uploadSupportAttachment = (errandId: string, file: File, purposeId?: string): Promise<string> => {
+/**
+ * Uploads one file to the errand with the channel it came through and, when given, its purpose; resolves to the new
+ * attachment's id.
+ */
+export const uploadSupportAttachment = (
+  errandId: string,
+  file: File,
+  { channel, purposeId }: NewSupportAttachmentInput
+): Promise<string> => {
   const form = new FormData();
   form.append('file', file, file.name);
+  form.append('channel', channel);
   if (purposeId) form.append('purposeId', purposeId);
   // Not apiService's default application/json, which would make axios send the form as JSON. In the browser axios then
   // leaves the type to the browser, which adds the boundary.

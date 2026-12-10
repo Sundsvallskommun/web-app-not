@@ -145,6 +145,7 @@ export interface LegalEntityPersonEngagementsApiResponse {
 }
 
 export interface NewSupportAttachmentInput {
+  channel: NewSupportAttachmentInputChannelEnum;
   /** @format uuid */
   purposeId?: string;
 }
@@ -716,6 +717,43 @@ export interface SupportFacilitiesApiResponse {
   message: string;
 }
 
+export interface SupportEmailInput {
+  /**
+   * Repeat the field for each recipient
+   * @minItems 1
+   */
+  recipients: string[];
+  cc?: string[];
+  /** @minLength 1 */
+  subject: string;
+  /** @minLength 1 */
+  htmlMessage: string;
+  /**
+   * The message as plain text, for mail clients that do not show HTML
+   * @minLength 1
+   */
+  message: string;
+  /** Ids of attachments already on the errand to send along. Repeat the field for each */
+  attachmentIds?: string[];
+}
+
+export interface SupportSmsInput {
+  /**
+   * @pattern ^\+467[02369]\d{7}$
+   * @example "+46701740605"
+   */
+  recipient: string;
+  /** @minLength 1 */
+  message: string;
+}
+
+export interface SupportWebMessageInput {
+  /** @minLength 1 */
+  message: string;
+  /** Ids of attachments already on the errand to send along. Repeat the field for each */
+  attachmentIds?: string[];
+}
+
 export interface SupportMetadataCategoryType {
   name: string;
   displayName?: string;
@@ -952,6 +990,13 @@ export interface User {
 export interface UserApiResponse {
   data: User;
   message: string;
+}
+
+export enum NewSupportAttachmentInputChannelEnum {
+  EMAIL = "EMAIL",
+  ESERVICE = "ESERVICE",
+  WEB_UI = "WEB_UI",
+  MY_PAGES = "MY_PAGES",
 }
 
 export enum SupportErrandAttachmentChannelEnum {

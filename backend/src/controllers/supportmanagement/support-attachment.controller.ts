@@ -72,17 +72,17 @@ export class SupportAttachmentController {
 
   @Post('/')
   @HttpCode(201)
-  @OpenAPI({ summary: 'Upload a file to the errand, optionally with its purpose' })
+  @OpenAPI({ summary: 'Upload a file to the errand with the channel it came through, optionally with its purpose' })
   @ResponseSchema(SupportAttachmentCreatedApiResponse, { statusCode: 201 })
   async upload(
     @Req() req: RequestWithUser,
     @Param('errandId') errandId: string,
     @UploadedFile('file', { options: attachmentUploadOptions, required: true }) file: Express.Multer.File,
-    @Body(STRICT_VALIDATION) { purposeId }: NewSupportAttachmentInput,
+    @Body(STRICT_VALIDATION) { channel, purposeId }: NewSupportAttachmentInput,
   ): Promise<SupportAttachmentCreatedApiResponse> {
     assertIds(errandId);
 
-    const id = await uploadSupportAttachment(this.apiService, errandId, file, purposeId, req.user);
+    const id = await uploadSupportAttachment(this.apiService, errandId, file, channel, purposeId, req.user);
     return { data: { id }, message: 'success' };
   }
 

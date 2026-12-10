@@ -1,3 +1,4 @@
+import { NewSupportAttachmentInputChannelEnum } from '@data-contracts/backend/data-contracts';
 import { apiService } from '@services/api-service';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -32,13 +33,18 @@ describe('support attachment service', () => {
     expect(apiService.get).toHaveBeenCalledWith(PATH);
   });
 
-  it('uploads a file as multipart, with its purpose', async () => {
+  it('uploads a file as multipart, with its channel and purpose', async () => {
     vi.mocked(apiService.post).mockResolvedValue({ data: { data: { id: 'new-id' }, message: 'success' } } as Resolved<
       typeof apiService.post
     >);
     const file = new File(['innehåll'], 'ritning.pdf', { type: 'application/pdf' });
 
-    await expect(uploadSupportAttachment('errand-id', file, 'purpose-id')).resolves.toBe('new-id');
+    await expect(
+      uploadSupportAttachment('errand-id', file, {
+        channel: NewSupportAttachmentInputChannelEnum.EMAIL,
+        purposeId: 'purpose-id',
+      })
+    ).resolves.toBe('new-id');
 
     const [url, form, options] = vi.mocked(apiService.post).mock.calls[0] ?? [];
     expect(url).toBe(PATH);
@@ -46,6 +52,7 @@ describe('support attachment service', () => {
     expect(form).toBeInstanceOf(FormData);
     const sent = form as FormData;
     expect((sent.get('file') as File).name).toBe('ritning.pdf');
+    expect(sent.get('channel')).toBe('EMAIL');
     expect(sent.get('purposeId')).toBe('purpose-id');
   });
 
@@ -54,7 +61,9 @@ describe('support attachment service', () => {
       typeof apiService.post
     >);
 
-    await uploadSupportAttachment('errand-id', new File(['x'], 'a.txt', { type: 'text/plain' }));
+    await uploadSupportAttachment('errand-id', new File(['x'], 'a.txt', { type: 'text/plain' }), {
+      channel: NewSupportAttachmentInputChannelEnum.WEB_UI,
+    });
 
     const form = vi.mocked(apiService.post).mock.calls[0]?.[1] as FormData;
     expect(form.has('purposeId')).toBe(false);

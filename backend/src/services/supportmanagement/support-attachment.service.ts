@@ -21,7 +21,7 @@ export const setAttachmentPurpose = async (
 };
 
 /**
- * Saves the file on the errand and, when given, sets its purpose; returns the new attachment's id. Setting the purpose
+ * Saves the file on the errand, received through `channel`, and, when given, sets its purpose; returns the new attachment's id. Setting the purpose
  * is a second call, so if it fails the attachment is removed again: the handler sees one failed upload to retry, not a
  * saved file without its purpose next to an error.
  */
@@ -29,12 +29,13 @@ export const uploadSupportAttachment = async (
   apiService: ApiService,
   errandId: string,
   file: Express.Multer.File,
+  channel: ErrandAttachmentChannelEnum,
   purposeId: string | undefined,
   user: User,
 ): Promise<string> => {
   const form = new FormData();
   form.append('errandAttachment', new Blob([new Uint8Array(file.buffer)], { type: file.mimetype }), file.originalname);
-  form.append('channel', ErrandAttachmentChannelEnum.WEB_UI);
+  form.append('channel', channel);
 
   // An explicit multipart type: with ApiService's default application/json, axios would turn the form into JSON.
   // Axios adds the boundary itself.

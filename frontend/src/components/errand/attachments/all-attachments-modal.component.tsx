@@ -10,8 +10,8 @@ import { useTranslation } from 'react-i18next';
 import AttachmentFilters from './attachment-filters.component';
 import {
   allPurposeOptions,
+  ATTACHMENT_CHANNELS,
   AttachmentFilter,
-  attachmentSource,
   formatFileSize,
   matchesFilter,
   NO_FILTER,
@@ -41,7 +41,14 @@ const AttachmentTable = ({
 }) => {
   const { t } = useTranslation();
   return (
-    <Table aria-label={t('supporterrand:attachments.all_title')} scrollable="x">
+    // The table's inner wrapper clips what overflows it, which cut off the "..." menu of the last rows: its panel is
+    // positioned in the table and only moves to stay inside the window. Nothing clips here, and long names wrap instead
+    // of scrolling.
+    <Table
+      aria-label={t('supporterrand:attachments.all_title')}
+      scrollable={false}
+      className="[&>.sk-table-wrapper-inside]:overflow-visible"
+    >
       <Table.Header>
         <Table.HeaderColumn>{t('supporterrand:attachments.file')}</Table.HeaderColumn>
         <Table.HeaderColumn>{t('supporterrand:attachments.purpose')}</Table.HeaderColumn>
@@ -53,7 +60,6 @@ const AttachmentTable = ({
       </Table.Header>
       <Table.Body>
         {attachments.map((attachment) => {
-          const source = attachmentSource(attachment);
           const received = attachment.received ?? attachment.created;
           return (
             <Table.Row key={attachment.id}>
@@ -72,9 +78,11 @@ const AttachmentTable = ({
               </Table.Column>
               <Table.Column>{attachment.purpose ? purposeLabel(attachment.purpose) : '–'}</Table.Column>
               <Table.Column>
-                <Label rounded inverted={source === 'customer'} color={source === 'customer' ? 'vattjom' : 'tertiary'}>
-                  {t(`supporterrand:attachments.source.${source}`)}
-                </Label>
+                {attachment.channel ?
+                  <Label rounded color="tertiary">
+                    {t(`supporterrand:attachments.channel.${attachment.channel}`)}
+                  </Label>
+                : '–'}
               </Table.Column>
               <Table.Column className="whitespace-nowrap">
                 {received ? dayjs(received).format('YYYY-MM-DD') : '–'}
@@ -105,7 +113,7 @@ const NoMatch = ({ onClear }: { onClear: () => void }) => {
   );
 };
 
-/** "Bilagor": every attachment of the errand, newest first, which can be filtered by source and purpose. */
+/** "Bilagor": every attachment of the errand, newest first, which can be filtered by channel and purpose. */
 const AllAttachmentsModal = ({
   attachments,
   purposes,
@@ -117,6 +125,10 @@ const AllAttachmentsModal = ({
   const { t } = useTranslation();
   const [filter, setFilter] = useState<AttachmentFilter>(NO_FILTER);
   const shown = attachments.filter((attachment) => matchesFilter(attachment, filter));
+  const channelFilterOptions = ATTACHMENT_CHANNELS.map((channel) => ({
+    value: channel,
+    label: t(`supporterrand:attachments.channel.${channel}`),
+  }));
   const purposeFilterOptions = [
     { value: NO_PURPOSE, label: t('supporterrand:attachments.no_purpose') },
     ...allPurposeOptions(purposes).map(({ id, label, deprecated }) => ({
@@ -144,10 +156,15 @@ const AllAttachmentsModal = ({
       <Modal.Content className="flex flex-col gap-16">
         <div className="flex flex-wrap items-center justify-between gap-12">
           {attachments.length > 0 ?
-            <AttachmentFilters filter={filter} purposeOptions={purposeFilterOptions} onChange={setFilter} />
+            <AttachmentFilters
+              filter={filter}
+              channelOptions={channelFilterOptions}
+              purposeOptions={purposeFilterOptions}
+              onChange={setFilter}
+            />
           : <span />}
           {onUpload ?
-            <Button variant="secondary" size="sm" leftIcon={<Upload aria-hidden />} onClick={onUpload}>
+            <Button variant="secondary" size="md" leftIcon={<Upload aria-hidden />} onClick={onUpload}>
               {t('supporterrand:attachments.upload')}
             </Button>
           : null}

@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { ErrandAttachmentChannelEnum } from '@/data-contracts/supportmanagement/data-contracts';
 import { HttpException } from '@/exceptions/HttpException';
 import ApiService from '@/services/api.service';
 import {
@@ -32,10 +33,12 @@ describe('uploadSupportAttachment', () => {
     vi.resetAllMocks();
   });
 
-  it('sends the file as multipart with the web channel and returns the id from Location', async () => {
+  it('sends the file as multipart with the chosen channel and returns the id from Location', async () => {
     postSpy.mockResolvedValue(created);
 
-    await expect(uploadSupportAttachment(apiService, mockSupportErrandId, file, undefined, mockUser)).resolves.toBe(mockSupportAttachmentId);
+    await expect(
+      uploadSupportAttachment(apiService, mockSupportErrandId, file, ErrandAttachmentChannelEnum.EMAIL, undefined, mockUser),
+    ).resolves.toBe(mockSupportAttachmentId);
 
     const [{ url, data, headers }] = postSpy.mock.calls[0] as [{ url: string; data: FormData; headers: Record<string, string> }];
     expect(url).toBe(attachmentsUrl);
@@ -44,7 +47,7 @@ describe('uploadSupportAttachment', () => {
     expect(part.name).toBe('Bilaga åäö.pdf');
     expect(part.type).toBe('application/pdf');
     expect(await part.text()).toBe('%PDF-1.7');
-    expect(data.get('channel')).toBe('WEB_UI');
+    expect(data.get('channel')).toBe('EMAIL');
     expect(patchSpy).not.toHaveBeenCalled();
   });
 
@@ -52,7 +55,7 @@ describe('uploadSupportAttachment', () => {
     postSpy.mockResolvedValue(created);
     patchSpy.mockResolvedValue({ data: {}, message: 'success' });
 
-    await uploadSupportAttachment(apiService, mockSupportErrandId, file, mockAttachmentPurposeId, mockUser);
+    await uploadSupportAttachment(apiService, mockSupportErrandId, file, ErrandAttachmentChannelEnum.WEB_UI, mockAttachmentPurposeId, mockUser);
 
     expect(patchSpy).toHaveBeenCalledWith({ url: attachmentUrl, data: { purpose: { id: mockAttachmentPurposeId } }, sentBy: mockUser });
   });
@@ -60,7 +63,9 @@ describe('uploadSupportAttachment', () => {
   it('answers 502 when SupportManagement does not say where the attachment went', async () => {
     postSpy.mockResolvedValue({ data: '', message: 'success' });
 
-    await expect(uploadSupportAttachment(apiService, mockSupportErrandId, file, undefined, mockUser)).rejects.toMatchObject({ status: 502 });
+    await expect(
+      uploadSupportAttachment(apiService, mockSupportErrandId, file, ErrandAttachmentChannelEnum.EMAIL, undefined, mockUser),
+    ).rejects.toMatchObject({ status: 502 });
   });
 
   it('removes the attachment again when its purpose cannot be set', async () => {
@@ -68,7 +73,9 @@ describe('uploadSupportAttachment', () => {
     patchSpy.mockRejectedValue(new HttpException(400, 'Unknown purpose'));
     deleteSpy.mockResolvedValue({ data: '', message: 'success' });
 
-    await expect(uploadSupportAttachment(apiService, mockSupportErrandId, file, mockAttachmentPurposeId, mockUser)).rejects.toMatchObject({
+    await expect(
+      uploadSupportAttachment(apiService, mockSupportErrandId, file, ErrandAttachmentChannelEnum.WEB_UI, mockAttachmentPurposeId, mockUser),
+    ).rejects.toMatchObject({
       status: 400,
     });
     expect(deleteSpy).toHaveBeenCalledWith({ url: attachmentUrl, sentBy: mockUser });
@@ -79,7 +86,9 @@ describe('uploadSupportAttachment', () => {
     patchSpy.mockRejectedValue(new HttpException(400, 'Unknown purpose'));
     deleteSpy.mockRejectedValue(new HttpException(500, 'Internal server error from gateway'));
 
-    await expect(uploadSupportAttachment(apiService, mockSupportErrandId, file, mockAttachmentPurposeId, mockUser)).rejects.toMatchObject({
+    await expect(
+      uploadSupportAttachment(apiService, mockSupportErrandId, file, ErrandAttachmentChannelEnum.WEB_UI, mockAttachmentPurposeId, mockUser),
+    ).rejects.toMatchObject({
       status: 400,
     });
   });
