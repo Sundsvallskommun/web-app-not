@@ -1,5 +1,6 @@
 import { ActiveDirectoryController } from './controllers/activedirectory/active-directory.controller';
 import { CitizenController } from './controllers/citizen/citizen.controller';
+import { PropertyController } from './controllers/estateinfo/property.controller';
 import { HealthController } from './controllers/health.controller';
 import { IndexController } from './controllers/index.controller';
 import { LegalEntityController } from './controllers/legalentity/legal-entity.controller';
@@ -25,5 +26,6 @@ export const CONTROLLERS = [
   SupportMessageController,
   SupportConversationController,
   SupportPlaceController,
+  PropertyController,
   ActiveDirectoryController,
 ];

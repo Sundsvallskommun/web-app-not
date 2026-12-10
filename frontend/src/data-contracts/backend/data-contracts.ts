@@ -64,6 +64,36 @@ export interface PersonSearchApiResponse {
   message: string;
 }
 
+export interface PropertySearchQuery {
+  /**
+   * All or the start of a property designation, with or without the municipality, e.g. GRANLO 1:53
+   * @minLength 2
+   * @maxLength 255
+   * @pattern \S
+   */
+  designation?: string;
+  /**
+   * All or the start of a street address
+   * @minLength 2
+   * @maxLength 255
+   * @pattern \S
+   */
+  address?: string;
+}
+
+export interface PropertyHit {
+  /** With the municipality, e.g. SUNDSVALL GRANLO 1:53 */
+  designation?: string;
+  /** Street address */
+  address?: string;
+  districtname?: string;
+}
+
+export interface PropertyHitsApiResponse {
+  data: PropertyHit[];
+  message: string;
+}
+
 export interface OrganizationNumberDto {
   /**
    * Organization number, NNNNNN-NNNN or NNNNNNNNNN; a sole trader's may also be YYYYMMDD-NNNN or YYYYMMDDNNNN
@@ -1173,6 +1203,48 @@ export interface SupportNoteCreated {
 
 export interface SupportNoteCreatedApiResponse {
   data: SupportNoteCreated;
+  message: string;
+}
+
+export interface SupportPlaceInput {
+  /**
+   * @maxLength 3000
+   * @pattern \S
+   */
+  propertyDesignation?: any;
+  /** @maxLength 3000 */
+  street?: string;
+  /** @maxLength 3000 */
+  districtName?: string;
+  /**
+   * WGS84 latitude, decimal degrees
+   * @min -90
+   * @max 90
+   */
+  lat?: any;
+  /**
+   * WGS84 longitude, decimal degrees
+   * @min -180
+   * @max 180
+   */
+  lon?: any;
+}
+
+export interface SupportPlacesInput {
+  /** @maxItems 100 */
+  places: SupportPlaceInput[];
+}
+
+export interface SupportPlace {
+  propertyDesignation?: string;
+  street?: string;
+  districtName?: string;
+  lat?: number;
+  lon?: number;
+}
+
+export interface SupportPlacesApiResponse {
+  data: SupportPlace[];
   message: string;
 }
 

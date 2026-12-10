@@ -13,7 +13,7 @@ FE - controller -> service layer -> microservice
 Conventions:
 
 - One service file per microservice, named after it, exporting functions that take `apiService` (no classes). A controller or service composes them.
-- URLs come from path helpers in `src/config/` (`supportErrandsPath`, `citizenPath`, `legalEntityPath`, `activeDirectoryPath`); subscribed API versions are in `config/api-config.ts`. ActiveDirectory has no `api-docs` on the gateway, so `generate:contracts` fails for it and its contracts are copied from draken.
+- URLs come from path helpers in `src/config/` (`supportErrandsPath`, `citizenPath`, `legalEntityPath`, `activeDirectoryPath`, `estateInfoPath`); subscribed API versions are in `config/api-config.ts`. ActiveDirectory has no `api-docs` on the gateway, so `generate:contracts` fails for it and its contracts are copied from draken.
 - Inputs are class-validator DTOs in `src/dtos/`, bodies validated with `STRICT_VALIDATION`. Responses are hand-written classes in `src/responses/` that `implements` the generated contracts in `src/data-contracts/` (generated, never edited).
 - Every route requires `authMiddleware` + `hasPermissions(['canEditSupportManagement'])` at class level; path ids are checked with `assertUuid`.
 - `ApiService` passes upstream 400/404/409/412 on and turns anything else into 500. Check its errors with `isUpstreamStatus` (not `instanceof HttpException`, which is always false). Use `logUrl` when a url carries a personal number.
@@ -27,7 +27,7 @@ Several handlers can have the same errand open. Every write that changes an erra
 - SupportManagement only accepts a quoted version (`"3"`); a bare `3` counts as a mismatch and `W/"3"` is rejected.
 - Read `If-Match` with `req.get('if-match')`, not `@HeaderParam`: routing-controllers JSON-parses it and turns `"3"` into `3`.
 - SupportManagement's PATCH answer carries the version from _before_ the write, and every write bumps it, even one that changes nothing. Read the errand again after writing and return that, so the client's next write is not refused as stale.
-- Writes to errand sub-resources that bump the errand version (e.g. `PATCH .../parameters`, used by `/facilities`) must also return the new errand version. Notes do not bump it.
+- Writes to errand sub-resources that bump the errand version (e.g. `PATCH .../parameters`, used by `/places`) must also return the new errand version. Notes do not bump it.
 - Frontend side: `useSaveErrand` sends the stored errand's version and, on 409/412, marks the errand stale so the view offers "Ladda om ärendet". New errand writes should go through it.
 
 ## Controllers and services
@@ -44,6 +44,7 @@ Several handlers can have the same errand open. Every write that changes an erra
 | `…/errands/:errandId/notes` | `supportmanagement/support-note.controller` | `support-note.service`, `support-note-rules` (write rules: open errand, tjänsteanteckning is read-only) | SupportManagement |
 | `…/errands/:errandId/messages` (email, sms, webmessage) | `supportmanagement/support-message.controller` | `support-message.service`, `support-message-rules` (open errand, whoever its handler is; web messages only on e-service errands). Senders from `SUPPORTMANAGEMENT_SENDER_EMAIL` / `_SMS` | SupportManagement |
 | `…/errands/:errandId/conversations` (list, get, find or create, messages, mark as read, read counts, attachment download) | `supportmanagement/support-conversation.controller` | `support-conversation.service`; writes (new conversation, message) follow `assertConversationAllowed` in `support-message-rules` (as messages; EXTERNAL only with a PRIMARY stakeholder with a partyId and not on `ESERVICE_INTERNAL`, as in Draken). Reading and marking as read are open to all. Messages are always sorted by `created`. `POST` finds or creates, as Draken's frontend does: one EXTERNAL per errand, one INTERNAL per set of `relationIds` (200 found, 201 new). INTERNAL needs at least one relation, as in Draken, where it is always held with a linked errand; `relationIds` must be unique | SupportManagement (MessageExchange behind it) |
-| `…/errands/:errandId/facilities` | `supportmanagement/support-facility.controller` | `support-facility.service`, `facility-parameters` | SupportManagement |
+| `…/errands/:errandId/places` | `supportmanagement/support-place.controller` | `support-place.service`, `place-parameters` | SupportManagement |
+| `/properties` (search by designation or address) | `estateinfo/property.controller` | - | EstateInfo |
 
-Facilities (properties) are stored as errand parameters in group `facility`, five keys with values aligned by position (`config/facilities.ts`). SupportManagement replaces all parameters on a whole-list write, so facilities are only written through `/facilities`, and the errand update re-adds saved facility parameters (`withSavedFacilityParameters`).
+Places (see the glossary in the root `AGENTS.md`) are stored as errand parameters in group `facility`, five keys with values aligned by position (`config/places.ts`). SupportManagement replaces all parameters on a whole-list write, so places are only written through `/places`, and the errand update re-adds saved place parameters (`withSavedPlaceParameters`).
