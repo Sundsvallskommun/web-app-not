@@ -1,4 +1,4 @@
-import { EnrichedSupportErrand } from '@data-contracts/backend/data-contracts';
+import { EnrichedSupportErrand, SupportMeasure } from '@data-contracts/backend/data-contracts';
 import { __DEV__ } from '@sk-web-gui/react';
 import { create } from 'zustand';
 import { devtools } from 'zustand/middleware';
@@ -20,6 +20,11 @@ interface ErrandState {
 interface ErrandActions {
   /** Holds a freshly read or saved errand, which is no longer stale and has no failed save. */
   setErrand: (errand: EnrichedSupportErrand | undefined) => void;
+  /**
+   * Holds the errand's measures as read again, when something else than a write to them has changed them, such as a
+   * file of theirs removed from the errand. Its version and the rest of it stay as they are.
+   */
+  setMeasures: (errandId: string, measures: SupportMeasure[]) => void;
   markStale: () => void;
   beginSave: () => void;
   endSave: (failed: boolean) => void;
@@ -41,6 +46,9 @@ export const useErrandStore = create<ErrandStore>()(
       ...initialState,
       setErrand: (errand) => {
         set({ errand, stale: false, saveFailed: false });
+      },
+      setMeasures: (errandId, measures) => {
+        set((state) => (state.errand?.id === errandId ? { errand: { ...state.errand, measures } } : {}));
       },
       markStale: () => {
         set({ stale: true });

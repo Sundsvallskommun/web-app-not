@@ -194,6 +194,208 @@ export interface SupportAttachmentCreatedApiResponse {
   message: string;
 }
 
+export interface SupportEmailInput {
+  /**
+   * Repeat the field for each recipient
+   * @minItems 1
+   */
+  recipients: string[];
+  cc?: string[];
+  /** @minLength 1 */
+  subject: string;
+  /** @minLength 1 */
+  htmlMessage: string;
+  /**
+   * The message as plain text, for mail clients that do not show HTML
+   * @minLength 1
+   */
+  message: string;
+  /** Ids of attachments already on the errand to send along. Repeat the field for each */
+  attachmentIds?: string[];
+}
+
+export interface SupportSmsInput {
+  /**
+   * @pattern ^\+467[02369]\d{7}$
+   * @example "+46701740605"
+   */
+  recipient: string;
+  /** @minLength 1 */
+  message: string;
+}
+
+export interface SupportWebMessageInput {
+  /** @minLength 1 */
+  message: string;
+  /** Ids of attachments already on the errand to send along. Repeat the field for each */
+  attachmentIds?: string[];
+}
+
+export interface SupportConversationParticipantInput {
+  type: SupportConversationParticipantInputTypeEnum;
+  /**
+   * An AD account name, or a partyId
+   * @minLength 1
+   * @maxLength 255
+   */
+  value: string;
+}
+
+export interface SupportConversationInput {
+  /** @minLength 1 */
+  topic: string;
+  type: SupportConversationInputTypeEnum;
+  participants?: SupportConversationParticipantInput[];
+  /**
+   * Ids of the relations the conversation is about, such as one to a linked errand; unique, and at least one for INTERNAL
+   * @minItems 1
+   * @uniqueItems true
+   */
+  relationIds?: string[];
+}
+
+export interface SupportConversationMessageInput {
+  /** @minLength 1 */
+  content: string;
+  /** @format uuid */
+  inReplyToMessageId?: string;
+  /** Ids of attachments already on the errand to send along. Repeat the field for each */
+  attachmentIds?: string[];
+}
+
+export interface MarkConversationMessagesReadInput {
+  /** @minItems 1 */
+  messageIds: string[];
+}
+
+export interface SupportConversationMessageListQuery {
+  /**
+   * From 0; defaults to 0
+   * @min 0
+   */
+  page?: number;
+  /**
+   * Defaults to SupportManagement's page size
+   * @min 1
+   * @max 100
+   */
+  size?: number;
+  /** By when the message was written; defaults to desc, newest first */
+  direction?: SupportConversationMessageListQueryDirectionEnum;
+}
+
+export interface SupportConversationReadCountQuery {
+  /** Count system messages too; defaults to false */
+  includeSystemMessages?: boolean;
+  /**
+   * Only this conversation
+   * @format uuid
+   */
+  conversationId?: string;
+}
+
+export interface SupportConversationIdentifier {
+  type: SupportConversationIdentifierTypeEnum;
+  value: string;
+}
+
+export interface SupportConversationMetadata {
+  key?: string;
+  values?: string[];
+}
+
+export interface SupportConversation {
+  id?: string;
+  topic?: string;
+  type?: SupportConversationTypeEnum;
+  relationIds?: string[];
+  participants?: SupportConversationIdentifier[];
+  metadata?: SupportConversationMetadata[];
+}
+
+export interface SupportConversationListApiResponse {
+  data: SupportConversation[];
+  message: string;
+}
+
+export interface SupportConversationApiResponse {
+  data: SupportConversation;
+  message: string;
+}
+
+export interface SupportConversationCreated {
+  id: string;
+}
+
+export interface SupportConversationCreatedApiResponse {
+  data: SupportConversationCreated;
+  message: string;
+}
+
+export interface SupportConversationReadBy {
+  identifier?: SupportConversationIdentifier;
+  readAt?: string;
+}
+
+export interface SupportConversationAttachment {
+  id?: string;
+  fileName?: string;
+  fileSize?: number;
+  mimeType?: string;
+  hash?: string;
+  created?: string;
+}
+
+export interface SupportConversationMessage {
+  id?: string;
+  inReplyToMessageId?: string;
+  created?: string;
+  createdBy?: SupportConversationIdentifier;
+  content?: string;
+  readBy?: SupportConversationReadBy[];
+  attachments?: SupportConversationAttachment[];
+  type?: SupportConversationMessageTypeEnum;
+}
+
+export interface SupportConversationMessagePage {
+  content?: SupportConversationMessage[];
+  number?: number;
+  size?: number;
+  numberOfElements?: number;
+  totalElements?: number;
+  totalPages?: number;
+  first?: boolean;
+  last?: boolean;
+  empty?: boolean;
+}
+
+export interface SupportConversationMessagePageApiResponse {
+  data: SupportConversationMessagePage;
+  message: string;
+}
+
+export interface SupportReadByCountEntry {
+  identifier?: SupportConversationIdentifier;
+  count?: number;
+}
+
+export interface SupportPartReadByCountEntry {
+  part?: string;
+  count?: number;
+}
+
+export interface SupportConversationReadCount {
+  conversationId?: string;
+  messageCount?: number;
+  readByCount?: SupportReadByCountEntry[];
+  readByPartCount?: SupportPartReadByCountEntry[];
+}
+
+export interface SupportConversationReadCountListApiResponse {
+  data: SupportConversationReadCount[];
+  message: string;
+}
+
 export interface ErrandFilterQuery {
   /**
    * Free text, matched against errand and stakeholder fields
@@ -447,6 +649,40 @@ export interface SupportMeasure {
   createdBy?: string;
   modifiedBy?: string;
   version?: number;
+}
+
+export interface SupportMeasureListApiResponse {
+  data: SupportMeasure[];
+  message: string;
+}
+
+export interface SupportErrandVersion {
+  errandVersion: number;
+}
+
+export interface SupportErrandVersionApiResponse {
+  data: SupportErrandVersion;
+  message: string;
+}
+
+export interface SupportMeasureWritten {
+  measure: SupportMeasure;
+  errandVersion: number;
+}
+
+export interface SupportMeasureWrittenApiResponse {
+  data: SupportMeasureWritten;
+  message: string;
+}
+
+export interface SupportMeasureAttachmentCreated {
+  id: string;
+  errandVersion: number;
+}
+
+export interface SupportMeasureAttachmentCreatedApiResponse {
+  data: SupportMeasureAttachmentCreated;
+  message: string;
 }
 
 export interface SupportNotification {
@@ -717,41 +953,36 @@ export interface SupportFacilitiesApiResponse {
   message: string;
 }
 
-export interface SupportEmailInput {
+export interface NewSupportMeasureInput {
+  type: NewSupportMeasureInputTypeEnum;
   /**
-   * Repeat the field for each recipient
-   * @minItems 1
+   * @maxLength 255
+   * @pattern \S
    */
-  recipients: string[];
-  cc?: string[];
-  /** @minLength 1 */
-  subject: string;
-  /** @minLength 1 */
-  htmlMessage: string;
-  /**
-   * The message as plain text, for mail clients that do not show HTML
-   * @minLength 1
-   */
-  message: string;
-  /** Ids of attachments already on the errand to send along. Repeat the field for each */
-  attachmentIds?: string[];
+  title: string;
+  /** @maxLength 3000 */
+  description?: string;
+  /** Defaults to ACTIVE */
+  status?: NewSupportMeasureInputStatusEnum;
+  /** @pattern T\d{2}:\d{2}.*(Z|[+-]\d{2}:\d{2})$ */
+  dueAt?: string;
+  /** @maxLength 255 */
+  responsibleUser?: string;
 }
 
-export interface SupportSmsInput {
+export interface UpdateSupportMeasureInput {
   /**
-   * @pattern ^\+467[02369]\d{7}$
-   * @example "+46701740605"
+   * @maxLength 255
+   * @pattern \S
    */
-  recipient: string;
-  /** @minLength 1 */
-  message: string;
-}
-
-export interface SupportWebMessageInput {
-  /** @minLength 1 */
-  message: string;
-  /** Ids of attachments already on the errand to send along. Repeat the field for each */
-  attachmentIds?: string[];
+  title?: string;
+  /** @maxLength 3000 */
+  description?: string;
+  status?: UpdateSupportMeasureInputStatusEnum;
+  /** @pattern T\d{2}:\d{2}.*(Z|[+-]\d{2}:\d{2})$ */
+  dueAt?: string;
+  /** @maxLength 255 */
+  responsibleUser?: string;
 }
 
 export interface SupportMetadataCategoryType {
@@ -1006,6 +1237,37 @@ export enum SupportErrandAttachmentChannelEnum {
   MY_PAGES = "MY_PAGES",
 }
 
+export enum SupportConversationParticipantInputTypeEnum {
+  AdAccount = "adAccount",
+  PartyId = "partyId",
+}
+
+export enum SupportConversationInputTypeEnum {
+  INTERNAL = "INTERNAL",
+  EXTERNAL = "EXTERNAL",
+}
+
+/** By when the message was written; defaults to desc, newest first */
+export enum SupportConversationMessageListQueryDirectionEnum {
+  Asc = "asc",
+  Desc = "desc",
+}
+
+export enum SupportConversationIdentifierTypeEnum {
+  AdAccount = "adAccount",
+  PartyId = "partyId",
+}
+
+export enum SupportConversationTypeEnum {
+  INTERNAL = "INTERNAL",
+  EXTERNAL = "EXTERNAL",
+}
+
+export enum SupportConversationMessageTypeEnum {
+  USER_CREATED = "USER_CREATED",
+  SYSTEM_CREATED = "SYSTEM_CREATED",
+}
+
 export enum ErrandFilterQueryPriorityEnum {
   LOW = "LOW",
   MEDIUM = "MEDIUM",
@@ -1046,6 +1308,26 @@ export enum EnrichedSupportErrandLifecycleEnum {
   ACTIVE = "ACTIVE",
 }
 
+export enum NewSupportMeasureInputTypeEnum {
+  INTERNAL = "INTERNAL",
+  EXTERNAL = "EXTERNAL",
+}
+
+/** Defaults to ACTIVE */
+export enum NewSupportMeasureInputStatusEnum {
+  DRAFT = "DRAFT",
+  ACTIVE = "ACTIVE",
+  COMPLETED = "COMPLETED",
+  CANCELLED = "CANCELLED",
+}
+
+export enum UpdateSupportMeasureInputStatusEnum {
+  DRAFT = "DRAFT",
+  ACTIVE = "ACTIVE",
+  COMPLETED = "COMPLETED",
+  CANCELLED = "CANCELLED",
+}
+
 /** Defaults to INTERNAL */
 export enum NewSupportNoteInputNoteTypeEnum {
   INTERNAL = "INTERNAL",
@@ -1056,6 +1338,12 @@ export enum NewSupportNoteInputNoteTypeEnum {
 export enum SupportNoteListQueryNoteTypeEnum {
   INTERNAL = "INTERNAL",
   PUBLIC = "PUBLIC",
+}
+
+/** By when the message was written; defaults to desc, newest first */
+export enum SupportConversationControllerMessagesParamsDirectionEnum {
+  Asc = "asc",
+  Desc = "desc",
 }
 
 export enum SupportErrandControllerGetErrandsParamsPriorityEnum {
