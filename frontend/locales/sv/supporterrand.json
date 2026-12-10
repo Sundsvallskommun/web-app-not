@@ -18,8 +18,6 @@
     "description": "Beskrivning",
     "place": "Plats",
     "no_place": "Ingen plats är angiven.",
-    "loading_place": "Hämtar plats",
-    "place_failed": "Kunde inte hämta platsen.",
     "property": "Fastighet: {{designation}}",
     "district": "Distriktnamn: {{name}}",
     "more_choices": "Fler val för {{name}}",

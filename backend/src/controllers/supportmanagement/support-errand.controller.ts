@@ -2,14 +2,13 @@ import { Body, Controller, Get, HttpCode, Param, Patch, Post, QueryParams, Req, 
 import { OpenAPI, ResponseSchema } from 'routing-controllers-openapi';
 
 import { supportErrandsPath } from '@/config/supportmanagement';
-import { CountResponse, Measure, PageErrand, Stakeholder } from '@/data-contracts/supportmanagement/data-contracts';
+import { CountResponse, PageErrand } from '@/data-contracts/supportmanagement/data-contracts';
 import { ErrandFilterQuery } from '@/dtos/supportmanagement/errand-filter.query';
 import { ErrandListQuery } from '@/dtos/supportmanagement/errand-list.query';
 import { NewSupportErrandDto } from '@/dtos/supportmanagement/new-support-errand.dto';
 import { UpdateSupportErrandDto } from '@/dtos/supportmanagement/update-support-errand.dto';
 import { HttpException } from '@/exceptions/HttpException';
 import { RequestWithUser } from '@/interfaces/auth.interface';
-import { User } from '@/interfaces/users.interface';
 import authMiddleware from '@/middlewares/auth.middleware';
 import { hasPermissions } from '@/middlewares/permissions.middleware';
 import { EnrichedSupportErrandApiResponse } from '@/responses/supportmanagement/enriched-support-errand.response';
@@ -17,12 +16,11 @@ import { SupportErrand, SupportErrandApiResponse } from '@/responses/supportmana
 import { SupportErrandCountApiResponse } from '@/responses/supportmanagement/support-errand-count.response';
 import { SupportErrandPageApiResponse } from '@/responses/supportmanagement/support-errand-page.response';
 import ApiService from '@/services/api.service';
+import { enrichErrand, getEnrichedErrand } from '@/services/supportmanagement/enriched-errand.service';
 import { buildErrandFilter } from '@/services/supportmanagement/errand-filter.service';
 import { createSupportErrand } from '@/services/supportmanagement/new-errand.service';
 import { withoutOrganizationNumberParameters } from '@/services/supportmanagement/organization-number-parameters';
-import { withStakeholderNumbers } from '@/services/supportmanagement/stakeholder-numbers';
-import { withSavedFacilityParameters } from '@/services/supportmanagement/support-facility.service';
-import { withMeasureFiles } from '@/services/supportmanagement/support-measure.service';
+import { withSavedPlaceParameters } from '@/services/supportmanagement/support-place.service';
 import { assertIfMatch } from '@/utils/assert-if-match';
 import { assertUuid } from '@/utils/assert-uuid';
 import { STRICT_VALIDATION } from '@/utils/strict-validation';
@@ -76,7 +74,7 @@ export class SupportErrandController {
     if (!errand) {
       throw new HttpException(404, 'Not found');
     }
-    return { data: await this.enriched(errand, req.user), message: 'success' };
+    return { data: await enrichErrand(this.apiService, errand, req.user), message: 'success' };
   }
 
   @Get('/:errandId')
@@ -84,8 +82,7 @@ export class SupportErrandController {
   @ResponseSchema(EnrichedSupportErrandApiResponse)
   async getErrand(@Req() req: RequestWithUser, @Param('errandId') errandId: string): Promise<EnrichedSupportErrandApiResponse> {
     assertUuid(errandId, 'errandId');
-    const res = await this.apiService.get<SupportErrand>({ url: supportErrandsPath(errandId), sentBy: req.user });
-    return { data: await this.enriched(res.data, req.user), message: 'success' };
+    return { data: await getEnrichedErrand(this.apiService, errandId, req.user), message: 'success' };
   }
 
   @Post('/')
@@ -118,7 +115,7 @@ export class SupportErrandController {
     // Read raw: @HeaderParam would JSON-parse the value and turn "3" into 3.
     const etag = assertIfMatch(req.get('if-match'));
     if (changes.parameters) {
-      changes.parameters = await withSavedFacilityParameters(this.apiService, errandId, changes.parameters, req.user);
+      changes.parameters = await withSavedPlaceParameters(this.apiService, errandId, changes.parameters, req.user);
     }
     if (changes.stakeholders) {
       changes.stakeholders = withoutOrganizationNumberParameters(changes.stakeholders);
@@ -131,12 +128,6 @@ export class SupportErrandController {
     });
     // SupportManagement answers a PATCH with the version from before it, so the errand is read
     // again: a client that kept the PATCH answer would have its next change refused as stale.
-    const saved = await this.apiService.get<SupportErrand>({ url: supportErrandsPath(errandId), sentBy: req.user });
-    return { data: await this.enriched(saved.data, req.user), message: 'success' };
-  }
-
-  /** The errand as the client gets it: with its stakeholders' numbers, and its measures with their files. */
-  private async enriched<ErrandType extends { id?: string; stakeholders?: Stakeholder[]; measures?: Measure[] }>(errand: ErrandType, user: User) {
-    return withStakeholderNumbers(this.apiService, await withMeasureFiles(this.apiService, errand, user), user);
+    return { data: await getEnrichedErrand(this.apiService, errandId, req.user), message: 'success' };
   }
 }

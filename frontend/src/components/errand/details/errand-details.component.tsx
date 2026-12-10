@@ -8,7 +8,6 @@ import DescriptionField from './description-field.component';
 import ErrandDetailsSummary from './errand-details-summary.component';
 import ErrandTypeField from './errand-type/errand-type-field.component';
 import PlaceSection from './place/place-section.component';
-import { useFacilities } from './place/use-facilities';
 import { CONTACT_ROLE, isPrimary, PRIMARY_ROLE } from './stakeholders/stakeholder-helpers';
 import StakeholderSection from './stakeholders/stakeholder-section.component';
 
@@ -23,15 +22,12 @@ interface ErrandDetailsProps {
 const ErrandDetails = ({ errandId, locked }: ErrandDetailsProps) => {
   const { t } = useTranslation();
   const stakeholders = useErrandStore((store) => store.errand?.stakeholders) ?? [];
-  const facilities = useFacilities(errandId);
+  const places = useErrandStore((store) => store.errand?.places) ?? [];
   // A new errand gets its stakeholders once it is saved.
   const stakeholdersLocked = locked || !errandId;
 
   return (
-    <CollapsibleErrandCard
-      title={t('supporterrand:details.title')}
-      summary={<ErrandDetailsSummary facilities={facilities} />}
-    >
+    <CollapsibleErrandCard title={t('supporterrand:details.title')} summary={<ErrandDetailsSummary places={places} />}>
       <div className="grid grid-cols-1 xl:grid-cols-2 gap-32 xl:gap-0">
         <div className="min-w-0 xl:pr-32 xl:border-r-1 border-divider">
           <StakeholderSection
@@ -55,7 +51,7 @@ const ErrandDetails = ({ errandId, locked }: ErrandDetailsProps) => {
         <div className="min-w-0 xl:pl-32 flex flex-col gap-24">
           <ErrandTypeField disabled={locked} />
           <DescriptionField disabled={locked} />
-          <PlaceSection facilities={facilities} locked={locked} />
+          <PlaceSection places={places} locked={locked} />
         </div>
       </div>
     </CollapsibleErrandCard>
