@@ -28,12 +28,13 @@ describe('todosOf', () => {
 describe('todoDate', () => {
   const thisYear = String(dayjs().year());
   const nextYear = String(dayjs().year() + 1);
-  const due = `${thisYear}-01-15T00:00:00+01:00`;
-  const completed = `${thisYear}-01-09T10:00:00+01:00`;
+  // In local time, as the handler's browser reads them, so the tests hold in any time zone (CI runs in UTC).
+  const due = dayjs(`${thisYear}-01-15`).format();
+  const completed = dayjs(`${thisYear}-01-09T10:00:00`).format();
 
   it('shows when an open to-do is due, leaving out the year when it is this year', () => {
     expect(todoDate(todo('open', { dueAt: due, completedAt: completed }))).toEqual({ kind: 'due', date: '15 Jan' });
-    expect(todoDate(todo('open', { dueAt: `${nextYear}-01-15T00:00:00+01:00` }))).toEqual({
+    expect(todoDate(todo('open', { dueAt: dayjs(`${nextYear}-01-15`).format() }))).toEqual({
       kind: 'due',
       date: `15 Jan ${nextYear}`,
     });
@@ -79,7 +80,7 @@ describe('todoChanges', () => {
     title: 'Ring',
     description: 'Om bygglovet',
     responsibleUser: 'abc',
-    dueAt: '2026-12-31T00:00:00+01:00',
+    dueAt: dayjs('2026-12-31').format(),
   });
 
   it('sends only what changed', () => {

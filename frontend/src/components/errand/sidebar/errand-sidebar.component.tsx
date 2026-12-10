@@ -15,8 +15,8 @@ import ErrandTodos from './todos/errand-todos.component';
 /** The files of the errand's measures, which are errand attachments too, so the attachments follow when they change. */
 const measureFilesOf = (errand?: EnrichedSupportErrand): string =>
   (errand?.measures ?? [])
-    .flatMap(({ attachments }) => (attachments ?? []).map(({ id }) => id))
-    .sort()
+    .flatMap(({ attachments }) => (attachments ?? []).flatMap(({ id }) => (id ? [id] : [])))
+    .sort((first, second) => first.localeCompare(second))
     .join();
 
 /** A file removed from the errand is gone from its to-dos too, which the errand held does not know. */
