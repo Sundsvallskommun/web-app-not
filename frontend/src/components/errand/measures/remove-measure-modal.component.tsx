@@ -3,9 +3,9 @@
 import { Button, Modal } from '@sk-web-gui/react';
 import { useTranslation } from 'react-i18next';
 
-import { MeasureKind } from './todo-helpers';
+import { MeasureKind } from './measure-helpers';
 
-interface RemoveTodoModalProps {
+interface RemoveMeasureModalProps {
   kind?: MeasureKind;
   title: string;
   onRemove: () => void;
@@ -14,7 +14,7 @@ interface RemoveTodoModalProps {
 }
 
 /** Asks before a to-do or an action for the customer is removed; it cannot be brought back. Its files stay on the errand. */
-const RemoveTodoModal = ({ kind = 'todos', title, onRemove, saving, onClose }: RemoveTodoModalProps) => {
+const RemoveMeasureModal = ({ kind = 'todos', title, onRemove, saving, onClose }: RemoveMeasureModalProps) => {
   const { t } = useTranslation();
   return (
     <Modal show onClose={onClose} label={t(`supporterrand:${kind}.remove_title`)} className="w-[48rem] max-w-full">
@@ -33,4 +33,4 @@ const RemoveTodoModal = ({ kind = 'todos', title, onRemove, saving, onClose }: R
   );
 };
 
-export default RemoveTodoModal;
+export default RemoveMeasureModal;

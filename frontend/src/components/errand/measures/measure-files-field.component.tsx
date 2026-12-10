@@ -3,21 +3,21 @@
 import { SupportErrandAttachment } from '@data-contracts/backend/data-contracts';
 import { useTranslation } from 'react-i18next';
 
-import AttachmentDropZone from '../../attachments/attachment-drop-zone.component';
-import AttachmentItem from '../../attachments/attachment-item.component';
-import PendingFileItem from '../../attachments/pending-file-item.component';
+import AttachmentDropZone from '../attachments/attachment-drop-zone.component';
+import AttachmentItem from '../attachments/attachment-item.component';
+import PendingFileItem from '../attachments/pending-file-item.component';
 
-/** A file picked to add to a to-do. */
-export interface PendingTodoFile {
+/** A file picked to add to a measure. */
+export interface PendingMeasureFile {
   key: string;
   file: File;
 }
 
-interface TodoFilesFieldProps {
-  /** Files already on the to-do and not taken off it. */
+interface MeasureFilesFieldProps {
+  /** Files already on the measure and not taken off it. */
   kept: SupportErrandAttachment[];
-  /** Files picked, saved with the to-do. */
-  added: PendingTodoFile[];
+  /** Files picked, saved with the measure. */
+  added: PendingMeasureFile[];
   /** Why picked files were turned away. */
   rejected: string[];
   saving: boolean;
@@ -27,8 +27,8 @@ interface TodoFilesFieldProps {
   onRemoveAdded: (key: string) => void;
 }
 
-/** The to-do's files: those it has, those picked to add, and where to drop more. */
-const TodoFilesField = ({
+/** The measure's files: those it has, those picked to add, and where to drop more. */
+const MeasureFilesField = ({
   kept,
   added,
   rejected,
@@ -37,7 +37,7 @@ const TodoFilesField = ({
   onFiles,
   onRemoveKept,
   onRemoveAdded,
-}: TodoFilesFieldProps) => {
+}: MeasureFilesFieldProps) => {
   const { t } = useTranslation();
   return (
     <fieldset className="m-0 p-0 border-0 min-w-0 flex flex-col gap-12">
@@ -84,4 +84,4 @@ const TodoFilesField = ({
   );
 };
 
-export default TodoFilesField;
+export default MeasureFilesField;

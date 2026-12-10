@@ -1,7 +1,7 @@
 import dayjs from 'dayjs';
 import { describe, expect, it } from 'vitest';
 
-import { emptyTodoDraft, newTodoInput, todoChanges, todoDate, todosOf, withMeasure } from './todo-helpers';
+import { emptyMeasureDraft, measureChanges, newMeasureInput, todoDate, todosOf, withMeasure } from './measure-helpers';
 
 const todo = (id: string, extra: object = {}) => ({ id, type: 'INTERNAL', title: id, status: 'ACTIVE', ...extra });
 
@@ -53,9 +53,9 @@ describe('todoDate', () => {
   });
 });
 
-describe('newTodoInput', () => {
+describe('newMeasureInput', () => {
   it('sends a to-do with what was filled in, the due date as the start of the day', () => {
-    const input = newTodoInput({
+    const input = newMeasureInput({
       title: ' Ring tillbaka ',
       description: '',
       dueDate: '2026-12-31',
@@ -71,11 +71,11 @@ describe('newTodoInput', () => {
   });
 
   it('starts a draft with the responsible handler given', () => {
-    expect(emptyTodoDraft('abc').responsibleUser).toBe('abc');
+    expect(emptyMeasureDraft('abc').responsibleUser).toBe('abc');
   });
 });
 
-describe('todoChanges', () => {
+describe('measureChanges', () => {
   const saved = todo('saved', {
     title: 'Ring',
     description: 'Om bygglovet',
@@ -85,7 +85,7 @@ describe('todoChanges', () => {
 
   it('sends only what changed', () => {
     expect(
-      todoChanges(saved, { title: 'Ring', description: '', dueDate: '2026-12-31', responsibleUser: 'xyz' })
+      measureChanges(saved, { title: 'Ring', description: '', dueDate: '2026-12-31', responsibleUser: 'xyz' })
     ).toEqual({
       description: '',
       responsibleUser: 'xyz',
@@ -94,7 +94,7 @@ describe('todoChanges', () => {
 
   it('sends nothing for a due date left empty, which cannot be removed', () => {
     expect(
-      todoChanges(saved, { title: 'Ring', description: 'Om bygglovet', dueDate: '', responsibleUser: 'abc' })
+      measureChanges(saved, { title: 'Ring', description: 'Om bygglovet', dueDate: '', responsibleUser: 'abc' })
     ).toEqual({});
   });
 });
