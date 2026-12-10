@@ -18,10 +18,8 @@ import { Controller, useForm } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 
 import { Admin } from '../../../admins/use-admins';
-import AttachmentDropZone from '../../attachments/attachment-drop-zone.component';
 import { fileProblem, MAX_ATTACHMENT_MEGABYTES } from '../../attachments/attachment-helpers';
-import AttachmentItem from '../../attachments/attachment-item.component';
-import PendingFileItem from '../../attachments/pending-file-item.component';
+import TodoFilesField, { PendingTodoFile } from './todo-files-field.component';
 import { emptyTodoDraft, MeasureKind, StoredTodo, TodoDraft, toTodoDraft } from './todo-helpers';
 import { TodoFiles } from './use-todo-actions';
 
@@ -50,11 +48,6 @@ interface TodoModalProps {
   onClose: () => void;
 }
 
-interface PendingFile {
-  key: string;
-  file: File;
-}
-
 /** Adds a to-do or edits one: what is to be done, by when and by whom, and files that go with it. */
 const TodoModal = ({ kind = 'todos', todo, planning, onSave, saving, onClose }: TodoModalProps) => {
   const { t } = useTranslation();
@@ -64,7 +57,7 @@ const TodoModal = ({ kind = 'todos', todo, planning, onSave, saving, onClose }: 
     handleSubmit,
     formState: { errors },
   } = useForm<TodoDraft>({ defaultValues: todo ? toTodoDraft(todo) : emptyTodoDraft(planning?.defaultResponsible) });
-  const [added, setAdded] = useState<PendingFile[]>([]);
+  const [added, setAdded] = useState<PendingTodoFile[]>([]);
   const [removedIds, setRemovedIds] = useState<string[]>([]);
   const [rejected, setRejected] = useState<string[]>([]);
   const nextKey = useRef(0);
@@ -74,7 +67,7 @@ const TodoModal = ({ kind = 'todos', todo, planning, onSave, saving, onClose }: 
   const kept = (todo?.attachments ?? []).filter(({ id }) => id && !removedIds.includes(id));
 
   const addFiles = (picked: File[]) => {
-    const accepted: PendingFile[] = [];
+    const accepted: PendingTodoFile[] = [];
     const problems: string[] = [];
     for (const file of picked) {
       const problem = fileProblem(file);
@@ -151,50 +144,20 @@ const TodoModal = ({ kind = 'todos', todo, planning, onSave, saving, onClose }: 
                 : null}
               </FormControl>
             </div>
-            <fieldset className="m-0 p-0 border-0 min-w-0 flex flex-col gap-12">
-              <legend className="p-0 mb-8 text-label-medium">{t('supporterrand:todos.attachments')}</legend>
-              {kept.length > 0 ?
-                <ul aria-label={t('supporterrand:todos.attachments')} className="list-none m-0 p-0">
-                  {kept.map((attachment) => (
-                    <AttachmentItem
-                      key={attachment.id}
-                      attachment={attachment}
-                      actions={{
-                        onDownload: planning.onDownload,
-                        onRemove: ({ id }) => {
-                          if (id) setRemovedIds((current) => [...current, id]);
-                        },
-                      }}
-                    />
-                  ))}
-                </ul>
-              : null}
-              {added.length > 0 ?
-                <ul
-                  aria-label={t('supporterrand:attachments.selected', { count: added.length })}
-                  className="list-none m-0 p-0"
-                >
-                  {added.map(({ key, file }) => (
-                    <PendingFileItem
-                      key={key}
-                      file={file}
-                      disabled={saving}
-                      onRemove={() => {
-                        setAdded((current) => current.filter((pending) => pending.key !== key));
-                      }}
-                    />
-                  ))}
-                </ul>
-              : null}
-              <AttachmentDropZone onFiles={addFiles} disabled={saving} />
-              {rejected.length > 0 ?
-                <ul role="alert" className="m-0 pl-20 text-error-text-primary text-small">
-                  {rejected.map((problem) => (
-                    <li key={problem}>{problem}</li>
-                  ))}
-                </ul>
-              : null}
-            </fieldset>
+            <TodoFilesField
+              kept={kept}
+              added={added}
+              rejected={rejected}
+              saving={saving}
+              onDownload={planning.onDownload}
+              onFiles={addFiles}
+              onRemoveKept={(id) => {
+                setRemovedIds((current) => [...current, id]);
+              }}
+              onRemoveAdded={(key) => {
+                setAdded((current) => current.filter((pending) => pending.key !== key));
+              }}
+            />
           </>
         : null}
       </Modal.Content>
