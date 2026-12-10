@@ -19,7 +19,7 @@ import { useTranslation } from 'react-i18next';
 
 import { isStoredErrand, StoredErrand } from '../../save/stored-errand';
 import { ErrandWrite, isConflict, SaveOutcome, useSaveErrand } from '../../save/use-save-errand';
-import { isDone, newTodoInput, StoredTodo, todoChanges, TodoDraft, withMeasure } from './todo-helpers';
+import { isDone, MeasureKind, newTodoInput, StoredTodo, todoChanges, TodoDraft, withMeasure } from './todo-helpers';
 
 /** Files to add to a to-do, and ids of files to take off it. */
 export interface TodoFiles {
@@ -34,10 +34,11 @@ const todoNow = (current: StoredErrand, todo: StoredTodo): StoredTodo =>
   current.measures?.find((measure): measure is StoredTodo => measure.id === todo.id) ?? todo;
 
 /**
- * Adds, changes and removes the errand's to-dos. Each write changes the errand's version, so it runs as an errand
- * save does: queued behind the others, against the latest version, and a refusal as stale marks the errand so.
+ * Adds, changes and removes the errand's to-dos, or its actions for the customer. Each write changes the errand's
+ * version, so it runs as an errand save does: queued behind the others, against the latest version, and a refusal as
+ * stale marks the errand so.
  */
-export const useTodoActions = () => {
+export const useTodoActions = (kind: MeasureKind = 'todos') => {
   const { t } = useTranslation();
   const toast = useSnackbar();
   const { write, saving } = useSaveErrand();
@@ -106,8 +107,8 @@ export const useTodoActions = () => {
   const add = (draft: TodoDraft, files: TodoFiles = NO_FILES) =>
     run(
       async (current) =>
-        afterWrite(current, await createSupportMeasure(current.id, current.version, newTodoInput(draft)), files),
-      { success: t('supporterrand:todos.added'), failure: t('supporterrand:todos.failed') }
+        afterWrite(current, await createSupportMeasure(current.id, current.version, newTodoInput(draft, kind)), files),
+      { success: t(`supporterrand:${kind}.added`), failure: t(`supporterrand:${kind}.failed`) }
     );
 
   /** Saves what the handler changed in the dialog; nothing changed saves nothing. */
@@ -123,7 +124,7 @@ export const useTodoActions = () => {
           : { measure: todoNow(current, todo), errandVersion: current.version };
         return afterWrite(current, written, files);
       },
-      { success: t('supporterrand:todos.saved'), failure: t('supporterrand:todos.failed') }
+      { success: t(`supporterrand:${kind}.saved`), failure: t(`supporterrand:${kind}.failed`) }
     );
   };
 
@@ -146,7 +147,7 @@ export const useTodoActions = () => {
         const version = await deleteSupportMeasure(current.id, current.version, todo.id);
         return { ...current, version, measures: (current.measures ?? []).filter(({ id }) => id !== todo.id) };
       },
-      { success: t('supporterrand:todos.removed'), failure: t('supporterrand:todos.remove_failed') }
+      { success: t(`supporterrand:${kind}.removed`), failure: t(`supporterrand:${kind}.remove_failed`) }
     );
 
   return { saving, add, change, toggle, remove };

@@ -8,6 +8,7 @@ import ErrandDetails from './details/errand-details.component';
 import ErrandStatusBanner from './errand-status-banner.component';
 import ErrandForm from './form/errand-form.component';
 import ErrandHeader from './header/errand-header.component';
+import ErrandMeasures from './measures/errand-measures.component';
 import LeaveErrandGuard from './save/leave-errand-guard.component';
 import ErrandSidebar from './sidebar/errand-sidebar.component';
 
@@ -27,6 +28,7 @@ const ErrandView = ({ errand }: ErrandViewProps) => {
           <div className="bg-background-100 lg:grow min-w-0 py-56 px-40 flex flex-col gap-24">
             <ErrandStatusBanner errand={errand} />
             <ErrandDetails errandId={errand?.id} locked={isClosedErrand(errand?.status)} />
+            <ErrandMeasures errand={errand} />
             <ErrandActivity />
           </div>
           <ErrandSidebar errand={errand} />
