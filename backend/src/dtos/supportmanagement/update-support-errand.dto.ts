@@ -104,7 +104,7 @@ export class UpdateSupportErrandDto implements Pick<Errand, WritableErrandField>
   @Type(() => SupportParameterInput)
   @IsOptional()
   @JSONSchema({
-    description: "Replaces the errand's parameters, except its facilities: those are saved through /facilities and may not be sent here",
+    description: "Replaces the errand's parameters, except its places: those are saved through /places and may not be sent here",
   })
   parameters?: SupportParameterInput[];
   @IsArray()

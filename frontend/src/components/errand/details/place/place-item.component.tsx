@@ -1,22 +1,22 @@
 'use client';
 
-import { SupportFacility } from '@data-contracts/backend/data-contracts';
+import { SupportPlace } from '@data-contracts/backend/data-contracts';
 import { Map, Pencil, Trash2 } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 
 import ItemMenu from '../shared/item-menu.component';
-import { facilityCoordinates, facilityName } from './facility-helpers';
+import { placeCoordinates, placeName } from './place-helpers';
 
 interface PlaceItemProps {
-  facility: SupportFacility;
+  place: SupportPlace;
   /** Hides the menu. */
   locked: boolean;
 }
 
-const PlaceItem = ({ facility, locked }: PlaceItemProps) => {
+const PlaceItem = ({ place, locked }: PlaceItemProps) => {
   const { t } = useTranslation();
-  const { street, propertyDesignation, districtName } = facility;
-  const coordinates = facilityCoordinates(facility);
+  const { street, propertyDesignation, districtName } = place;
+  const coordinates = placeCoordinates(place);
   return (
     <li className="flex items-center gap-8">
       <div className="grow min-w-0 flex flex-col gap-4 break-words">
@@ -39,7 +39,7 @@ const PlaceItem = ({ facility, locked }: PlaceItemProps) => {
       </div>
       {locked ? null : (
         <ItemMenu
-          label={t('supporterrand:details.more_choices', { name: facilityName(facility) })}
+          label={t('supporterrand:details.more_choices', { name: placeName(place) })}
           choices={[
             { label: t('supporterrand:details.show_map'), icon: Map },
             { label: t('supporterrand:details.change_place'), icon: Pencil },

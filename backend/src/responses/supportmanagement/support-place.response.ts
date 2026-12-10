@@ -3,7 +3,7 @@ import { IsArray, IsNumber, IsOptional, IsString, ValidateNested } from 'class-v
 
 import { ApiResponse } from '@/interfaces/api-service.interface';
 
-export class SupportFacility {
+export class SupportPlace {
   @IsString()
   @IsOptional()
   propertyDesignation?: string;
@@ -21,11 +21,11 @@ export class SupportFacility {
   lon?: number;
 }
 
-export class SupportFacilitiesApiResponse implements ApiResponse<SupportFacility[]> {
+export class SupportPlacesApiResponse implements ApiResponse<SupportPlace[]> {
   @IsArray()
   @ValidateNested({ each: true })
-  @Type(() => SupportFacility)
-  data!: SupportFacility[];
+  @Type(() => SupportPlace)
+  data!: SupportPlace[];
   @IsString()
   message!: string;
 }

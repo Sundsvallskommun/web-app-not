@@ -374,10 +374,7 @@ describe('SupportErrandController', () => {
     it.each([
       ['a server-managed field', { version: 3 }],
       ['a parameter version', { parameters: [{ key: 'contactReason', values: ['Fråga'], version: 2 }] }],
-      [
-        'a facility parameter, which is saved through /facilities',
-        { parameters: [{ key: 'propertyDesignation', values: [mockPropertyDesignation] }] },
-      ],
+      ['a place parameter, which is saved through /places', { parameters: [{ key: 'propertyDesignation', values: [mockPropertyDesignation] }] }],
       ['an unknown priority', { priority: 'URGENT' }],
     ])('answers 400 to %s, naming the problem', async (_label, body) => {
       const response = await patchErrand(body);
@@ -387,14 +384,14 @@ describe('SupportErrandController', () => {
       expect(upstream.patch).not.toHaveBeenCalled();
     });
 
-    it('keeps the saved facilities when the update replaces the parameters', async () => {
-      const facility = { key: 'propertyDesignation', displayName: 'Fastighetsbeteckning', group: 'facility', values: [mockPropertyDesignation] };
+    it('keeps the saved places when the update replaces the parameters', async () => {
+      const place = { key: 'propertyDesignation', displayName: 'Fastighetsbeteckning', group: 'facility', values: [mockPropertyDesignation] };
       upstream.get.mockImplementation(({ url }: { url: string }) =>
         Promise.resolve({
           data: url.endsWith('/parameters')
             ? [
                 { key: 'contactReason', values: ['Fråga'], version: 1 },
-                { ...facility, version: 3 },
+                { ...place, version: 3 },
               ]
             : errand,
           message: 'success',
@@ -407,7 +404,7 @@ describe('SupportErrandController', () => {
       expect(response.status).toBe(200);
       expect(upstream.get).toHaveBeenCalledWith(expect.objectContaining({ url: `${ERRANDS_URL}/${ERRAND_ID}/parameters` }));
       expect(upstream.patch).toHaveBeenCalledWith(
-        expect.objectContaining({ data: { parameters: [{ key: 'contactReason', values: ['Klagomål'] }, facility] } }),
+        expect.objectContaining({ data: { parameters: [{ key: 'contactReason', values: ['Klagomål'] }, place] } }),
       );
     });
 

@@ -1,4 +1,4 @@
-// Drives the facility routes over HTTP through the real App - auth, permissions and validation - with only the
+// Drives the place routes over HTTP through the real App - auth, permissions and validation - with only the
 // upstream ApiService mocked.
 
 import session from 'express-session';
@@ -6,9 +6,9 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vites
 
 import App from '@/app';
 import { BASE_URL_PREFIX } from '@/config';
-import { MAX_FACILITIES } from '@/config/facilities';
+import { MAX_PLACES } from '@/config/places';
 import { CONTROLLERS } from '@/controllers';
-import { facilityParameters } from '@/services/supportmanagement/facility-parameters';
+import { placeParameters } from '@/services/supportmanagement/place-parameters';
 
 import {
   mockDistrictName,
@@ -43,7 +43,7 @@ const PARAMETERS_URL = `supportmanagement/18.5/${mockMunicipalityId}/${mockSuppo
 const searched = { propertyDesignation: mockPropertyDesignation, street: mockStreet, districtName: mockDistrictName };
 const clicked = { lat: mockLatitude, lon: mockLongitude };
 
-describe('SupportFacilityController', () => {
+describe('SupportPlaceController', () => {
   let server: TestServer;
   let handlerCookie: string;
   let unprivilegedCookie: string;
@@ -63,14 +63,14 @@ describe('SupportFacilityController', () => {
   });
 
   const call = (method: string, body?: unknown, cookie = handlerCookie) =>
-    fetch(`${server.baseUrl}${BASE_URL_PREFIX}/supportmanagement/errands/${mockSupportErrandId}/facilities`, {
+    fetch(`${server.baseUrl}${BASE_URL_PREFIX}/supportmanagement/errands/${mockSupportErrandId}/places`, {
       method,
       headers: { cookie, 'content-type': 'application/json' },
       ...(body !== undefined && { body: JSON.stringify(body) }),
     });
 
-  it('GET lists the facilities read from the parameters', async () => {
-    upstream.get.mockResolvedValue({ data: facilityParameters([searched, clicked]), message: 'success' });
+  it('GET lists the places read from the parameters', async () => {
+    upstream.get.mockResolvedValue({ data: placeParameters([searched, clicked]), message: 'success' });
 
     const response = await call('GET');
 
@@ -80,21 +80,21 @@ describe('SupportFacilityController', () => {
   });
 
   describe('PUT', () => {
-    it('saves the facilities and returns them', async () => {
-      upstream.get.mockResolvedValue({ data: facilityParameters([]), message: 'success' });
+    it('saves the places and returns them', async () => {
+      upstream.get.mockResolvedValue({ data: placeParameters([]), message: 'success' });
       upstream.patch.mockResolvedValue({ data: {}, message: 'success' });
 
-      const response = await call('PUT', { facilities: [searched, clicked] });
+      const response = await call('PUT', { places: [searched, clicked] });
 
       expect(response.status).toBe(200);
       expect(await response.json()).toEqual({ data: [searched, clicked], message: 'success' });
     });
 
-    it('accepts an empty list, which removes every facility', async () => {
-      upstream.get.mockResolvedValue({ data: facilityParameters([searched]), message: 'success' });
+    it('accepts an empty list, which removes every place', async () => {
+      upstream.get.mockResolvedValue({ data: placeParameters([searched]), message: 'success' });
       upstream.patch.mockResolvedValue({ data: {}, message: 'success' });
 
-      const response = await call('PUT', { facilities: [] });
+      const response = await call('PUT', { places: [] });
 
       expect(response.status).toBe(200);
       expect(upstream.patch).toHaveBeenCalledWith(expect.objectContaining({ url: `${PARAMETERS_URL}/propertyDesignation`, data: [] }));
@@ -108,15 +108,15 @@ describe('SupportFacilityController', () => {
       ['a latitude out of range', { lat: 91, lon: mockLongitude }],
       ['a coordinate sent as text', { lat: String(mockLatitude), lon: mockLongitude }],
       ['an unknown field', { propertyDesignation: mockPropertyDesignation, districtname: mockDistrictName }],
-    ])('answers 400 to a facility with %s, without calling upstream', async (_reason, facility) => {
-      const response = await call('PUT', { facilities: [facility] });
+    ])('answers 400 to a place with %s, without calling upstream', async (_reason, place) => {
+      const response = await call('PUT', { places: [place] });
 
       expect(response.status).toBe(400);
       expect(upstream.get).not.toHaveBeenCalled();
     });
 
-    it(`answers 400 to more than ${String(MAX_FACILITIES)} facilities`, async () => {
-      const response = await call('PUT', { facilities: Array.from({ length: MAX_FACILITIES + 1 }, () => clicked) });
+    it(`answers 400 to more than ${String(MAX_PLACES)} places`, async () => {
+      const response = await call('PUT', { places: Array.from({ length: MAX_PLACES + 1 }, () => clicked) });
 
       expect(response.status).toBe(400);
     });

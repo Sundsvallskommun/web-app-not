@@ -20,7 +20,7 @@ import { buildErrandFilter } from '@/services/supportmanagement/errand-filter.se
 import { createSupportErrand } from '@/services/supportmanagement/new-errand.service';
 import { withoutOrganizationNumberParameters } from '@/services/supportmanagement/organization-number-parameters';
 import { withStakeholderNumbers } from '@/services/supportmanagement/stakeholder-numbers';
-import { withSavedFacilityParameters } from '@/services/supportmanagement/support-facility.service';
+import { withSavedPlaceParameters } from '@/services/supportmanagement/support-place.service';
 import { assertIfMatch } from '@/utils/assert-if-match';
 import { assertUuid } from '@/utils/assert-uuid';
 import { STRICT_VALIDATION } from '@/utils/strict-validation';
@@ -116,7 +116,7 @@ export class SupportErrandController {
     // Read raw: @HeaderParam would JSON-parse the value and turn "3" into 3.
     const etag = assertIfMatch(req.get('if-match'));
     if (changes.parameters) {
-      changes.parameters = await withSavedFacilityParameters(this.apiService, errandId, changes.parameters, req.user);
+      changes.parameters = await withSavedPlaceParameters(this.apiService, errandId, changes.parameters, req.user);
     }
     if (changes.stakeholders) {
       changes.stakeholders = withoutOrganizationNumberParameters(changes.stakeholders);

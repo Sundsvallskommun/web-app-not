@@ -9,15 +9,15 @@ import {
   mockStreet,
 } from '@/tests/helpers/mock-data';
 
-import { facilitiesFromParameters, facilityParameters } from './facility-parameters';
+import { placeParameters, placesFromParameters } from './place-parameters';
 
 const searched = { propertyDesignation: mockPropertyDesignation, street: mockStreet, districtName: mockDistrictName };
 const clicked = { propertyDesignation: mockSecondaryPropertyDesignation, lat: mockLatitude, lon: mockLongitude };
 const clickedOnly = { lat: mockLatitude, lon: mockLongitude };
 
-describe('facilityParameters', () => {
-  it('writes one grouped parameter per field, every one with a value per facility', () => {
-    expect(facilityParameters([searched, clickedOnly])).toEqual([
+describe('placeParameters', () => {
+  it('writes one grouped parameter per field, every one with a value per place', () => {
+    expect(placeParameters([searched, clickedOnly])).toEqual([
       { key: 'propertyDesignation', displayName: 'Fastighetsbeteckning', group: 'facility', values: [mockPropertyDesignation, ''] },
       { key: 'street', displayName: 'Adress', group: 'facility', values: [mockStreet, ''] },
       { key: 'districtname', displayName: 'Distriktnamn', group: 'facility', values: [mockDistrictName, ''] },
@@ -26,17 +26,17 @@ describe('facilityParameters', () => {
     ]);
   });
 
-  it('writes empty lists for no facilities', () => {
-    expect(facilityParameters([]).every(parameter => parameter.values.length === 0)).toBe(true);
+  it('writes empty lists for no places', () => {
+    expect(placeParameters([]).every(parameter => parameter.values.length === 0)).toBe(true);
   });
 });
 
-describe('facilitiesFromParameters', () => {
+describe('placesFromParameters', () => {
   it('reads back what it wrote', () => {
-    expect(facilitiesFromParameters(facilityParameters([searched, clicked, clickedOnly]))).toEqual([searched, clicked, clickedOnly]);
+    expect(placesFromParameters(placeParameters([searched, clicked, clickedOnly]))).toEqual([searched, clicked, clickedOnly]);
   });
 
-  it("reads Draken's facilities: no group, no coordinates, other parameters around them", () => {
+  it("reads Draken's places: no group, no coordinates, other parameters around them", () => {
     const draken = [
       { key: 'contactReason', values: ['Fråga'] },
       { key: 'propertyDesignation', displayName: 'Fastighetsbeteckning', values: [mockPropertyDesignation, mockSecondaryPropertyDesignation] },
@@ -44,7 +44,7 @@ describe('facilitiesFromParameters', () => {
       { key: 'street', displayName: 'Adress', values: [mockStreet, ''] },
     ];
 
-    expect(facilitiesFromParameters(draken)).toEqual([searched, { propertyDesignation: mockSecondaryPropertyDesignation }]);
+    expect(placesFromParameters(draken)).toEqual([searched, { propertyDesignation: mockSecondaryPropertyDesignation }]);
   });
 
   it('leaves out a position with neither a property designation nor both coordinates', () => {
@@ -55,10 +55,10 @@ describe('facilitiesFromParameters', () => {
       { key: 'longitude', values: ['not a number', ''] },
     ];
 
-    expect(facilitiesFromParameters(parameters)).toEqual([{ propertyDesignation: mockPropertyDesignation }]);
+    expect(placesFromParameters(parameters)).toEqual([{ propertyDesignation: mockPropertyDesignation }]);
   });
 
-  it('reads no facilities from an errand without facility parameters', () => {
-    expect(facilitiesFromParameters([{ key: 'contactReason', values: ['Fråga'] }])).toEqual([]);
+  it('reads no places from an errand without place parameters', () => {
+    expect(placesFromParameters([{ key: 'contactReason', values: ['Fråga'] }])).toEqual([]);
   });
 });
