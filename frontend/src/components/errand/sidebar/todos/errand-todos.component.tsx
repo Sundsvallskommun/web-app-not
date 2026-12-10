@@ -1,0 +1,117 @@
+'use client';
+
+import { EnrichedSupportErrand, SupportErrandAttachment } from '@data-contracts/backend/data-contracts';
+import { useSnackbar } from '@sk-web-gui/react';
+import { useState } from 'react';
+import { useTranslation } from 'react-i18next';
+
+import { isClosedErrand } from '../../../../config/supportmanagement';
+import { useAdmins } from '../../../admins/use-admins';
+import { downloadAttachment } from '../../attachments/download-attachment';
+import AddButton from '../../details/shared/add-button.component';
+import SidebarSection from '../sidebar-section.component';
+import RemoveTodoModal from './remove-todo-modal.component';
+import { isDone, StoredTodo, todosOf } from './todo-helpers';
+import TodoItem from './todo-item.component';
+import TodoModal from './todo-modal.component';
+import { useTodoActions } from './use-todo-actions';
+
+type Dialog = { action: 'add' } | { action: 'edit' | 'remove'; todo: StoredTodo };
+
+/** "Att göra" in the errand sidebar: the handlers' own to-dos on the errand. Anyone may change them on an open errand. */
+const ErrandTodos = ({ errand }: { errand?: EnrichedSupportErrand }) => {
+  const { t } = useTranslation();
+  const toast = useSnackbar();
+  const admins = useAdmins();
+  const actions = useTodoActions();
+  const [dialog, setDialog] = useState<Dialog>();
+
+  const todos = todosOf(errand);
+  const editable = !!errand?.id && !isClosedErrand(errand.status);
+  const nameOf = (username?: string) =>
+    username ? (admins?.find((admin) => admin.username === username)?.displayName ?? username) : undefined;
+
+  const close = () => {
+    setDialog(undefined);
+  };
+  const closeIfDone = async (outcome: Promise<string>) => {
+    if ((await outcome) !== 'failed') close();
+  };
+
+  const download = (attachment: SupportErrandAttachment) => {
+    const name = attachment.fileName ?? t('supporterrand:attachments.unnamed');
+    if (!errand?.id || !attachment.id) return;
+    downloadAttachment(errand.id, attachment.id, name).catch((error: unknown) => {
+      console.error('Failed to download the attachment.', error);
+      toast({ status: 'error', message: t('supporterrand:attachments.download_failed', { name }) });
+    });
+  };
+
+  const itemActions =
+    editable ?
+      {
+        saving: actions.saving,
+        onToggle: (todo: StoredTodo) => void actions.toggle(todo),
+        onEdit: (todo: StoredTodo) => {
+          setDialog({ action: 'edit', todo });
+        },
+        onRemove: (todo: StoredTodo) => {
+          setDialog({ action: 'remove', todo });
+        },
+      }
+    : undefined;
+
+  return (
+    <SidebarSection
+      title={t('supporterrand:sidebar.todos')}
+      count={todos.filter((todo) => !isDone(todo)).length}
+      action={
+        editable ?
+          <AddButton
+            label={t('supporterrand:todos.add_title')}
+            onClick={() => {
+              setDialog({ action: 'add' });
+            }}
+          />
+        : null
+      }
+      dialogs={
+        <>
+          {dialog?.action === 'add' || dialog?.action === 'edit' ?
+            <TodoModal
+              todo={dialog.action === 'edit' ? dialog.todo : undefined}
+              defaultResponsible={errand?.assignedUserId}
+              admins={admins}
+              saving={actions.saving}
+              onDownload={download}
+              onSave={(draft, files) =>
+                void closeIfDone(
+                  dialog.action === 'edit' ? actions.change(dialog.todo, draft, files) : actions.add(draft, files)
+                )
+              }
+              onClose={close}
+            />
+          : null}
+          {dialog?.action === 'remove' ?
+            <RemoveTodoModal
+              title={dialog.todo.title ?? ''}
+              saving={actions.saving}
+              onRemove={() => void closeIfDone(actions.remove(dialog.todo))}
+              onClose={close}
+            />
+          : null}
+        </>
+      }
+    >
+      {todos.length > 0 ?
+        <ul aria-label={t('supporterrand:sidebar.todos')} className="list-none m-0 p-0">
+          {todos.map((todo) => (
+            <TodoItem key={todo.id} todo={todo} responsibleName={nameOf(todo.responsibleUser)} actions={itemActions} />
+          ))}
+        </ul>
+      : <p className="m-0 italic text-dark-secondary">{t('supporterrand:todos.empty')}</p>}
+    </SidebarSection>
+  );
+};
+
+export default ErrandTodos;

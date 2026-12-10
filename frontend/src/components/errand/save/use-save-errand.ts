@@ -1,6 +1,6 @@
 'use client';
 
-import { UpdateSupportErrandDto } from '@data-contracts/backend/data-contracts';
+import { EnrichedSupportErrand, UpdateSupportErrandDto } from '@data-contracts/backend/data-contracts';
 import { updateSupportErrand } from '@services/supportmanagement/support-errand-service';
 import { useSnackbar } from '@sk-web-gui/react';
 import { useErrandStore } from '@stores/index';
@@ -27,6 +27,9 @@ export type SaveOutcome = 'saved' | 'conflict' | 'failed';
 /** HTTP statuses that mean the errand changed under the handler. */
 const CONFLICT_STATUSES = new Set([409, 412]);
 
+export const isConflict = (error: unknown): boolean =>
+  axios.isAxiosError(error) && CONFLICT_STATUSES.has(error.response?.status ?? 0);
+
 /**
  * The errand to save against: the one held now, when it is the same errand. Every save bumps the version, so a save
  * queued behind another must use the version that one left, not the one its caller read.
@@ -38,27 +41,31 @@ const latestVersionOf = (errand: StoredErrand): StoredErrand => {
 
 const isOpen = (errand: StoredErrand): boolean => useErrandStore.getState().errand?.id === errand.id;
 
-/** Saves changes to an errand against the version it was read at, one save at a time, and says how it went. */
+/**
+ * A write that changes the errand's version, such as an errand update or a change to one of its to-dos. It is given
+ * the errand at the version to write against, and resolves to the errand as it is after the write.
+ */
+export type ErrandWrite = (current: StoredErrand) => Promise<EnrichedSupportErrand>;
+
+/**
+ * Saves changes to an errand against the version it was read at, one save at a time, and says how it went. `write`
+ * runs any other write that changes the errand's version the same way.
+ */
 export const useSaveErrand = () => {
   const toast = useSnackbar();
   const [saving, setSaving] = useState(false);
 
-  const send = async (
-    errand: StoredErrand,
-    changes: UpdateSupportErrandDto,
-    messages: SaveMessages
-  ): Promise<SaveOutcome> => {
+  const send = async (errand: StoredErrand, run: ErrandWrite, messages: SaveMessages): Promise<SaveOutcome> => {
     const { setErrand, markStale, stale } = useErrandStore.getState();
     // A save queued behind one that was refused would be refused too.
     if (stale) return 'conflict';
     try {
-      const current = latestVersionOf(errand);
-      const saved = await updateSupportErrand(current.id, current.version, changes);
+      const saved = await run(latestVersionOf(errand));
       if (isOpen(errand)) setErrand(saved);
       if (messages.success) toast({ status: 'success', message: messages.success });
       return 'saved';
     } catch (error) {
-      if (axios.isAxiosError(error) && CONFLICT_STATUSES.has(error.response?.status ?? 0)) {
+      if (isConflict(error)) {
         if (isOpen(errand)) markStale();
         return 'conflict';
       }
@@ -67,18 +74,14 @@ export const useSaveErrand = () => {
     }
   };
 
-  const save = async (
-    errand: StoredErrand,
-    changes: UpdateSupportErrandDto,
-    messages: SaveMessages
-  ): Promise<SaveOutcome> => {
+  const write = async (errand: StoredErrand, run: ErrandWrite, messages: SaveMessages): Promise<SaveOutcome> => {
     const { beginSave, endSave } = useErrandStore.getState();
     setSaving(true);
     // Counted from the moment it is queued, so the header and the Save button know a save is on its way.
     beginSave();
     let outcome: SaveOutcome = 'failed';
     try {
-      outcome = await enqueueSave(() => send(errand, changes, messages));
+      outcome = await enqueueSave(() => send(errand, run, messages));
       return outcome;
     } finally {
       endSave(outcome === 'failed');
@@ -86,5 +89,8 @@ export const useSaveErrand = () => {
     }
   };
 
-  return { save, saving };
+  const save = (errand: StoredErrand, changes: UpdateSupportErrandDto, messages: SaveMessages): Promise<SaveOutcome> =>
+    write(errand, (current) => updateSupportErrand(current.id, current.version, changes), messages);
+
+  return { save, write, saving };
 };

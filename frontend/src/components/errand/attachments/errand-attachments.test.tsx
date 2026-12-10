@@ -279,7 +279,8 @@ describe('ErrandAttachments', () => {
   it('removes an attachment once the handler confirms', async () => {
     mockedList.mockResolvedValue([attachment('ritning', 9)]);
     mockedDelete.mockResolvedValue();
-    render(<ErrandAttachments errandId={ERRAND_ID} locked={false} />);
+    const onRemoved = vi.fn();
+    render(<ErrandAttachments errandId={ERRAND_ID} locked={false} onRemoved={onRemoved} />);
 
     fireEvent.click(await screen.findByRole('button', { name: 'supporterrand:attachments.remove_named' }));
     expect(mockedDelete).not.toHaveBeenCalled();
@@ -291,6 +292,8 @@ describe('ErrandAttachments', () => {
     expect(await screen.findByText('supporterrand:attachments.empty')).toBeInTheDocument();
     expect(mockedDelete).toHaveBeenCalledWith(ERRAND_ID, 'ritning');
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    // So a to-do that had the file no longer shows it.
+    expect(onRemoved).toHaveBeenCalledTimes(1);
   });
 
   it('explains that an attachment in use cannot be removed, and keeps the dialog open', async () => {

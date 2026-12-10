@@ -681,6 +681,40 @@ export interface SupportMeasure {
   version?: number;
 }
 
+export interface SupportMeasureListApiResponse {
+  data: SupportMeasure[];
+  message: string;
+}
+
+export interface SupportErrandVersion {
+  errandVersion: number;
+}
+
+export interface SupportErrandVersionApiResponse {
+  data: SupportErrandVersion;
+  message: string;
+}
+
+export interface SupportMeasureWritten {
+  measure: SupportMeasure;
+  errandVersion: number;
+}
+
+export interface SupportMeasureWrittenApiResponse {
+  data: SupportMeasureWritten;
+  message: string;
+}
+
+export interface SupportMeasureAttachmentCreated {
+  id: string;
+  errandVersion: number;
+}
+
+export interface SupportMeasureAttachmentCreatedApiResponse {
+  data: SupportMeasureAttachmentCreated;
+  message: string;
+}
+
 export interface SupportNotification {
   id?: string;
   created?: string;
@@ -917,83 +951,36 @@ export interface SupportErrandPageApiResponse {
   message: string;
 }
 
-export interface SupportPlaceInput {
+export interface NewSupportMeasureInput {
+  type: NewSupportMeasureInputTypeEnum;
   /**
-   * @maxLength 3000
+   * @maxLength 255
    * @pattern \S
    */
-  propertyDesignation?: any;
+  title: string;
   /** @maxLength 3000 */
-  street?: string;
+  description?: string;
+  /** Defaults to ACTIVE */
+  status?: NewSupportMeasureInputStatusEnum;
+  /** @pattern T\d{2}:\d{2}.*(Z|[+-]\d{2}:\d{2})$ */
+  dueAt?: string;
+  /** @maxLength 255 */
+  responsibleUser?: string;
+}
+
+export interface UpdateSupportMeasureInput {
+  /**
+   * @maxLength 255
+   * @pattern \S
+   */
+  title?: string;
   /** @maxLength 3000 */
-  districtName?: string;
-  /**
-   * WGS84 latitude, decimal degrees
-   * @min -90
-   * @max 90
-   */
-  lat?: any;
-  /**
-   * WGS84 longitude, decimal degrees
-   * @min -180
-   * @max 180
-   */
-  lon?: any;
-}
-
-export interface SupportPlacesInput {
-  /** @maxItems 100 */
-  places: SupportPlaceInput[];
-}
-
-export interface SupportPlace {
-  propertyDesignation?: string;
-  street?: string;
-  districtName?: string;
-  lat?: number;
-  lon?: number;
-}
-
-export interface SupportPlacesApiResponse {
-  data: SupportPlace[];
-  message: string;
-}
-
-export interface SupportEmailInput {
-  /**
-   * Repeat the field for each recipient
-   * @minItems 1
-   */
-  recipients: string[];
-  cc?: string[];
-  /** @minLength 1 */
-  subject: string;
-  /** @minLength 1 */
-  htmlMessage: string;
-  /**
-   * The message as plain text, for mail clients that do not show HTML
-   * @minLength 1
-   */
-  message: string;
-  /** Ids of attachments already on the errand to send along. Repeat the field for each */
-  attachmentIds?: string[];
-}
-
-export interface SupportSmsInput {
-  /**
-   * @pattern ^\+467[02369]\d{7}$
-   * @example "+46701740605"
-   */
-  recipient: string;
-  /** @minLength 1 */
-  message: string;
-}
-
-export interface SupportWebMessageInput {
-  /** @minLength 1 */
-  message: string;
-  /** Ids of attachments already on the errand to send along. Repeat the field for each */
-  attachmentIds?: string[];
+  description?: string;
+  status?: UpdateSupportMeasureInputStatusEnum;
+  /** @pattern T\d{2}:\d{2}.*(Z|[+-]\d{2}:\d{2})$ */
+  dueAt?: string;
+  /** @maxLength 255 */
+  responsibleUser?: string;
 }
 
 export interface SupportMetadataCategoryType {
@@ -1346,6 +1333,26 @@ export enum EnrichedSupportErrandPriorityEnum {
 export enum EnrichedSupportErrandLifecycleEnum {
   DRAFT = "DRAFT",
   ACTIVE = "ACTIVE",
+}
+
+export enum NewSupportMeasureInputTypeEnum {
+  INTERNAL = "INTERNAL",
+  EXTERNAL = "EXTERNAL",
+}
+
+/** Defaults to ACTIVE */
+export enum NewSupportMeasureInputStatusEnum {
+  DRAFT = "DRAFT",
+  ACTIVE = "ACTIVE",
+  COMPLETED = "COMPLETED",
+  CANCELLED = "CANCELLED",
+}
+
+export enum UpdateSupportMeasureInputStatusEnum {
+  DRAFT = "DRAFT",
+  ACTIVE = "ACTIVE",
+  COMPLETED = "COMPLETED",
+  CANCELLED = "CANCELLED",
 }
 
 /** Defaults to INTERNAL */

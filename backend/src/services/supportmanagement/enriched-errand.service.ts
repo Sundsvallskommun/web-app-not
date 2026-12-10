@@ -5,14 +5,15 @@ import ApiService from '@/services/api.service';
 
 import { placesFromParameters } from './place-parameters';
 import { withStakeholderNumbers } from './stakeholder-numbers';
+import { withMeasureFiles } from './support-measure.service';
 
-/** The errand as the frontend gets it: stakeholders with their numbers, and its places read from its parameters. */
-export const enrichErrand = async <ErrandType extends Pick<Errand, 'stakeholders' | 'parameters'>>(
+/** The errand as the frontend gets it: stakeholders with their numbers, measures with their files, and its places read from its parameters. */
+export const enrichErrand = async <ErrandType extends Pick<Errand, 'id' | 'stakeholders' | 'parameters' | 'measures'>>(
   apiService: ApiService,
   errand: ErrandType,
   user: User,
 ) => ({
-  ...(await withStakeholderNumbers(apiService, errand, user)),
+  ...(await withStakeholderNumbers(apiService, await withMeasureFiles(apiService, errand, user), user)),
   places: placesFromParameters(errand.parameters ?? []),
 });
 

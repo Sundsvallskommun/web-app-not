@@ -7,6 +7,7 @@ import { LegalEntityController } from './controllers/legalentity/legal-entity.co
 import { SupportAttachmentController } from './controllers/supportmanagement/support-attachment.controller';
 import { SupportConversationController } from './controllers/supportmanagement/support-conversation.controller';
 import { SupportErrandController } from './controllers/supportmanagement/support-errand.controller';
+import { SupportMeasureController } from './controllers/supportmanagement/support-measure.controller';
 import { SupportMessageController } from './controllers/supportmanagement/support-message.controller';
 import { SupportMetadataController } from './controllers/supportmanagement/support-metadata.controller';
 import { SupportNoteController } from './controllers/supportmanagement/support-note.controller';
@@ -25,6 +26,7 @@ export const CONTROLLERS = [
   SupportNoteController,
   SupportMessageController,
   SupportConversationController,
+  SupportMeasureController,
   SupportPlaceController,
   PropertyController,
   ActiveDirectoryController,

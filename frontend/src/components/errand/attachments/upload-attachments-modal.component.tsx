@@ -1,7 +1,6 @@
 'use client';
 
 import { Button, Modal, Select } from '@sk-web-gui/react';
-import { FileText, X } from 'lucide-react';
 import { useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
@@ -9,11 +8,11 @@ import AttachmentDropZone from './attachment-drop-zone.component';
 import {
   ATTACHMENT_CHANNELS,
   fileProblem,
-  formatFileSize,
   isUploadChannel,
   MAX_ATTACHMENT_MEGABYTES,
   PurposeOption,
 } from './attachment-helpers';
+import PendingFileItem from './pending-file-item.component';
 import { PendingFile } from './use-attachment-actions';
 
 interface UploadAttachmentsModalProps {
@@ -84,17 +83,21 @@ const UploadAttachmentsModal = ({ purposes, onUpload, uploading, onClose }: Uplo
             </h3>
             <ul className="list-none m-0 p-0">
               {files.map((pending) => (
-                <li key={pending.key} className="flex items-center gap-12 py-8 border-b-1 border-divider">
-                  <FileText aria-hidden size={20} className="shrink-0" />
-                  <div className="grow min-w-0 break-words">
-                    {pending.file.name}{' '}
-                    <span className="text-small text-dark-secondary">{formatFileSize(pending.file.size)}</span>
-                    {pending.failed ?
+                <PendingFileItem
+                  key={pending.key}
+                  file={pending.file}
+                  disabled={uploading}
+                  onRemove={() => {
+                    setFiles((current) => current.filter(({ key }) => key !== pending.key));
+                  }}
+                  note={
+                    pending.failed ?
                       <span className="block text-small text-error-text-primary">
                         {t('supporterrand:attachments.not_uploaded')}
                       </span>
-                    : null}
-                  </div>
+                    : null
+                  }
+                >
                   <Select
                     size="sm"
                     className="w-[20rem] shrink-0"
@@ -135,21 +138,7 @@ const UploadAttachmentsModal = ({ purposes, onUpload, uploading, onClose }: Uplo
                       ))}
                     </Select>
                   : null}
-                  <Button
-                    type="button"
-                    size="sm"
-                    variant="tertiary"
-                    showBackground={false}
-                    iconButton
-                    disabled={uploading}
-                    aria-label={t('supporterrand:attachments.remove_file', { name: pending.file.name })}
-                    onClick={() => {
-                      setFiles((current) => current.filter(({ key }) => key !== pending.key));
-                    }}
-                  >
-                    <X aria-hidden />
-                  </Button>
-                </li>
+                </PendingFileItem>
               ))}
             </ul>
           </div>

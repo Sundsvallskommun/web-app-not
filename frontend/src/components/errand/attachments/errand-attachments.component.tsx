@@ -27,12 +27,16 @@ interface ErrandAttachmentsProps {
   errandId?: string;
   /** A closed errand's attachments can be downloaded, not uploaded, changed or removed. */
   locked: boolean;
+  /** Ids of the files of the errand's to-dos and other measures; the list is read again when they change. */
+  measureFiles?: string;
+  /** Told when an attachment has been removed, which also takes it off any to-do or other measure that had it. */
+  onRemoved?: () => void;
 }
 
 /** "Bilagor" in the errand sidebar: the newest attachments, uploading more, and every attachment on request. */
-const ErrandAttachments = ({ errandId = '', locked }: ErrandAttachmentsProps) => {
+const ErrandAttachments = ({ errandId = '', locked, measureFiles, onRemoved }: ErrandAttachmentsProps) => {
   const { t } = useTranslation();
-  const { state, reload } = useAttachments(errandId || undefined);
+  const { state, reload } = useAttachments(errandId || undefined, measureFiles);
   const actions = useAttachmentActions(errandId, reload);
   const metadataPurposes = useMetadataStore((store) => store.supportMetadata?.attachmentPurposes);
   const [dialog, setDialog] = useState<Dialog>();
@@ -90,7 +94,14 @@ const ErrandAttachments = ({ errandId = '', locked }: ErrandAttachmentsProps) =>
         <RemoveAttachmentModal
           name={dialog.attachment.fileName ?? t('supporterrand:attachments.unnamed')}
           saving={actions.saving}
-          onRemove={() => void closeIfDone(actions.remove(dialog.attachment))}
+          onRemove={() =>
+            void closeIfDone(
+              actions.remove(dialog.attachment).then((removed) => {
+                if (removed) onRemoved?.();
+                return removed;
+              })
+            )
+          }
           onClose={close}
         />
       : null}
@@ -149,21 +160,23 @@ const ErrandAttachments = ({ errandId = '', locked }: ErrandAttachmentsProps) =>
           </Button>
         : null
       }
+      dialogs={
+        showAll ?
+          <AllAttachmentsModal
+            attachments={attachments}
+            purposes={metadataPurposes}
+            actions={rowActions}
+            onUpload={openUpload}
+            onClose={() => {
+              if (!dialog) setShowAll(false);
+            }}
+          >
+            {dialogs}
+          </AllAttachmentsModal>
+        : dialogs
+      }
     >
       {content()}
-      {showAll ?
-        <AllAttachmentsModal
-          attachments={attachments}
-          purposes={metadataPurposes}
-          actions={rowActions}
-          onUpload={openUpload}
-          onClose={() => {
-            if (!dialog) setShowAll(false);
-          }}
-        >
-          {dialogs}
-        </AllAttachmentsModal>
-      : dialogs}
     </SidebarSection>
   );
 };

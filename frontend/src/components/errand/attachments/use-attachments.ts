@@ -14,9 +14,10 @@ const initialState = (errandId?: string): AttachmentsState =>
 
 /**
  * The errand's attachments, newest first. They have an endpoint of their own and do not change the errand's version,
- * so they are kept here rather than in the errand. A new errand, without id, has none.
+ * so they are kept here rather than in the errand. A new errand, without id, has none. The list is read again when
+ * `measureFiles` changes: files added to or taken off the errand's measures through their own endpoint.
  */
-export const useAttachments = (errandId?: string) => {
+export const useAttachments = (errandId?: string, measureFiles?: string) => {
   const [state, setState] = useState<AttachmentsState>(() => initialState(errandId));
   // Bumped to read the list again after a change; the list on show stays until the new one arrives.
   const [readCount, setReadCount] = useState(0);
@@ -40,7 +41,7 @@ export const useAttachments = (errandId?: string) => {
     return () => {
       cancelled = true;
     };
-  }, [errandId, readCount]);
+  }, [errandId, readCount, measureFiles]);
 
   const reload = useCallback(() => {
     setReadCount((count) => count + 1);
