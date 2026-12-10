@@ -7,7 +7,7 @@ import { Download, FileText, ImageIcon, Pencil, Trash2 } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 
 import ItemMenu, { ItemMenuChoice } from '../details/shared/item-menu.component';
-import { attachmentSource, formatFileSize, isImage, purposeLabel } from './attachment-helpers';
+import { formatFileSize, isImage, purposeLabel } from './attachment-helpers';
 
 /** What can be done with an attachment. Edit and remove are left out on a closed errand. */
 export interface AttachmentRowActions {
@@ -78,7 +78,7 @@ export const AttachmentButtons = ({
   );
 };
 
-/** One attachment in the sidebar: its name and purpose, where it came from, its size and when it came in. */
+/** One attachment in the sidebar: its name and purpose, the channel it came through, its size and when it came in. */
 const AttachmentItem = ({
   attachment,
   actions,
@@ -89,7 +89,7 @@ const AttachmentItem = ({
   const { t } = useTranslation();
   const received = attachment.received ?? attachment.created;
   const details = [
-    t(`supporterrand:attachments.source.${attachmentSource(attachment)}`),
+    attachment.channel ? t(`supporterrand:attachments.channel.${attachment.channel}`) : undefined,
     attachment.fileSize === undefined ? undefined : formatFileSize(attachment.fileSize),
     received ? dayjs(received).format('YYYY-MM-DD') : undefined,
   ].filter(Boolean);

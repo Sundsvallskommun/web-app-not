@@ -223,12 +223,8 @@
     "show_all": "Visa alla bilagor",
     "all_title": "Bilagor",
     "unnamed": "Namnlös fil",
-    "source": {
-      "internal": "Intern",
-      "customer": "Från kund"
-    },
     "file": "Fil",
-    "purpose": "Syfte",
+    "purpose": "Kategori",
     "source_label": "Källa",
     "date": "Datum",
     "actions": "Åtgärder",
@@ -237,9 +233,17 @@
     "download": "Ladda ner",
     "download_failed": "Kunde inte ladda ner {{name}}.",
     "save": "Spara",
-    "choose_purpose": "Välj syfte",
-    "no_purpose": "Inget syfte",
-    "purpose_for": "Syfte för {{name}}",
+    "choose_purpose": "Välj kategori",
+    "no_purpose": "Ingen kategori",
+    "purpose_for": "Kategori för {{name}}",
+    "choose_channel": "Välj källa",
+    "channel_for": "Källa för {{name}}",
+    "channel": {
+      "WEB_UI": "Intern",
+      "EMAIL": "E-post",
+      "ESERVICE": "E-tjänst",
+      "MY_PAGES": "Mina sidor"
+    },
     "purpose_saved": "Bilagan sparades",
     "purpose_failed": "Kunde inte spara bilagan.",
     "remove": "Ta bort",
@@ -268,14 +272,9 @@
       "size": "{{name}}: filen är större än {{max}} MB.",
       "empty": "{{name}}: filen är tom."
     },
-    "source_filter": {
-      "all": "Alla",
-      "customer": "Från kund",
-      "internal": "Intern"
-    },
     "deprecated_purpose": "{{purpose}} (används inte längre)",
     "no_match": "Inga bilagor matchar filtret",
-    "no_match_hint": "Ändra källa eller syfte för att se fler.",
+    "no_match_hint": "Ändra källa eller kategori för att se fler.",
     "clear_filter": "Rensa filter"
   }
 }

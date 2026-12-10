@@ -4,7 +4,6 @@ import { describe, expect, it } from 'vitest';
 import { MAX_ATTACHMENT_BYTES } from '../../../config/attachments';
 import {
   allPurposeOptions,
-  attachmentSource,
   fileProblem,
   formatFileSize,
   isImage,
@@ -46,14 +45,6 @@ describe('formatFileSize', () => {
     [MAX_ATTACHMENT_BYTES, '50,0 MB'],
   ])('writes %i bytes as %s', (bytes, expected) => {
     expect(formatFileSize(bytes).replace(/\s/g, ' ')).toBe(expected);
-  });
-});
-
-describe('attachmentSource', () => {
-  it('calls a file uploaded in NOT internal and anything else from the customer', () => {
-    expect(attachmentSource({ channel: SupportErrandAttachmentChannelEnum.WEB_UI })).toBe('internal');
-    expect(attachmentSource({ channel: SupportErrandAttachmentChannelEnum.EMAIL })).toBe('customer');
-    expect(attachmentSource({ channel: SupportErrandAttachmentChannelEnum.ESERVICE })).toBe('customer');
   });
 });
 
@@ -136,25 +127,30 @@ describe('allPurposeOptions', () => {
 
 describe('matchesFilter', () => {
   const internal = { id: 'internal', channel: SupportErrandAttachmentChannelEnum.WEB_UI, purpose: { id: 'drawing' } };
-  const fromCustomer = { id: 'customer', channel: SupportErrandAttachmentChannelEnum.EMAIL };
+  const emailed = { id: 'customer', channel: SupportErrandAttachmentChannelEnum.EMAIL };
 
   it('lets everything through when nothing is chosen', () => {
     expect(matchesFilter(internal, NO_FILTER)).toBe(true);
-    expect(matchesFilter(fromCustomer, NO_FILTER)).toBe(true);
+    expect(matchesFilter(emailed, NO_FILTER)).toBe(true);
   });
 
-  it('keeps only attachments from the chosen source', () => {
-    expect(matchesFilter(internal, { ...NO_FILTER, source: 'customer' })).toBe(false);
-    expect(matchesFilter(fromCustomer, { ...NO_FILTER, source: 'customer' })).toBe(true);
+  it('keeps attachments that came through any of the chosen channels', () => {
+    expect(matchesFilter(internal, { ...NO_FILTER, channels: ['EMAIL'] })).toBe(false);
+    expect(matchesFilter(emailed, { ...NO_FILTER, channels: ['EMAIL'] })).toBe(true);
+    expect(matchesFilter(internal, { ...NO_FILTER, channels: ['EMAIL', 'WEB_UI'] })).toBe(true);
+  });
+
+  it('leaves out an attachment without a channel once a channel is chosen', () => {
+    expect(matchesFilter({ id: 'unknown' }, { ...NO_FILTER, channels: ['EMAIL'] })).toBe(false);
   });
 
   it('keeps attachments with any of the chosen purposes, "no purpose" included', () => {
     expect(matchesFilter(internal, { ...NO_FILTER, purposes: ['drawing'] })).toBe(true);
-    expect(matchesFilter(fromCustomer, { ...NO_FILTER, purposes: ['drawing'] })).toBe(false);
-    expect(matchesFilter(fromCustomer, { ...NO_FILTER, purposes: ['drawing', NO_PURPOSE] })).toBe(true);
+    expect(matchesFilter(emailed, { ...NO_FILTER, purposes: ['drawing'] })).toBe(false);
+    expect(matchesFilter(emailed, { ...NO_FILTER, purposes: ['drawing', NO_PURPOSE] })).toBe(true);
   });
 
-  it('needs both the source and the purpose to match', () => {
-    expect(matchesFilter(internal, { source: 'customer', purposes: ['drawing'] })).toBe(false);
+  it('needs both the channel and the purpose to match', () => {
+    expect(matchesFilter(internal, { channels: ['EMAIL'], purposes: ['drawing'] })).toBe(false);
   });
 });

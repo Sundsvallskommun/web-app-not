@@ -6,7 +6,14 @@ import { useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import AttachmentDropZone from './attachment-drop-zone.component';
-import { fileProblem, formatFileSize, MAX_ATTACHMENT_MEGABYTES, PurposeOption } from './attachment-helpers';
+import {
+  ATTACHMENT_CHANNELS,
+  fileProblem,
+  formatFileSize,
+  isUploadChannel,
+  MAX_ATTACHMENT_MEGABYTES,
+  PurposeOption,
+} from './attachment-helpers';
 import { PendingFile } from './use-attachment-actions';
 
 interface UploadAttachmentsModalProps {
@@ -18,7 +25,7 @@ interface UploadAttachmentsModalProps {
 }
 
 /**
- * "Ladda upp bilagor": the handler drops or picks one or more files and may give each a purpose. Files that fail to
+ * "Ladda upp bilagor": the handler drops or picks one or more files, says for each the channel it came through, and may give each a purpose. Files that fail to
  * upload stay in the list, marked, for another try; the dialog closes once every file is uploaded.
  */
 const UploadAttachmentsModal = ({ purposes, onUpload, uploading, onClose }: UploadAttachmentsModalProps) => {
@@ -36,7 +43,7 @@ const UploadAttachmentsModal = ({ purposes, onUpload, uploading, onClose }: Uplo
         problems.push(
           t(`supporterrand:attachments.rejected.${problem}`, { name: file.name, max: MAX_ATTACHMENT_MEGABYTES })
         );
-      else accepted.push({ key: String(nextKey.current++), file, purposeId: '' });
+      else accepted.push({ key: String(nextKey.current++), file, channel: '', purposeId: '' });
     }
     setRejected(problems);
     setFiles((current) => [...current, ...accepted]);
@@ -45,6 +52,8 @@ const UploadAttachmentsModal = ({ purposes, onUpload, uploading, onClose }: Uplo
   const update = (key: string, changes: Partial<PendingFile>) => {
     setFiles((current) => current.map((pending) => (pending.key === key ? { ...pending, ...changes } : pending)));
   };
+
+  const missingChannel = files.some((pending) => !pending.channel);
 
   const onSubmit = async () => {
     const failed = await onUpload(files);
@@ -86,6 +95,27 @@ const UploadAttachmentsModal = ({ purposes, onUpload, uploading, onClose }: Uplo
                       </span>
                     : null}
                   </div>
+                  <Select
+                    size="sm"
+                    className="w-[20rem] shrink-0"
+                    aria-label={t('supporterrand:attachments.channel_for', { name: pending.file.name })}
+                    aria-required
+                    value={pending.channel}
+                    disabled={uploading}
+                    onChange={(event) => {
+                      const channel = event.target.value;
+                      update(pending.key, { channel: isUploadChannel(channel) ? channel : '' });
+                    }}
+                  >
+                    <Select.Option value="" disabled>
+                      {t('supporterrand:attachments.choose_channel')}
+                    </Select.Option>
+                    {ATTACHMENT_CHANNELS.map((channel) => (
+                      <Select.Option key={channel} value={channel}>
+                        {t(`supporterrand:attachments.channel.${channel}`)}
+                      </Select.Option>
+                    ))}
+                  </Select>
                   {purposes.length > 0 ?
                     <Select
                       size="sm"
@@ -133,7 +163,7 @@ const UploadAttachmentsModal = ({ purposes, onUpload, uploading, onClose }: Uplo
           variant="primary"
           color="vattjom"
           onClick={() => void onSubmit()}
-          disabled={files.length === 0}
+          disabled={files.length === 0 || missingChannel}
           loading={uploading}
           loadingText={t('supporterrand:attachments.uploading')}
         >

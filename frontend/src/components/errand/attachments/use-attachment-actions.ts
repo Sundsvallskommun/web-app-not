@@ -1,6 +1,6 @@
 'use client';
 
-import { SupportErrandAttachment } from '@data-contracts/backend/data-contracts';
+import { NewSupportAttachmentInputChannelEnum, SupportErrandAttachment } from '@data-contracts/backend/data-contracts';
 import {
   deleteSupportAttachment,
   updateSupportAttachmentPurpose,
@@ -13,10 +13,11 @@ import { useTranslation } from 'react-i18next';
 
 import { downloadAttachment } from './download-attachment';
 
-/** A file picked for upload, with the purpose chosen for it ('' for none). */
+/** A file picked for upload, with the channel ('' until chosen) and purpose ('' for none) chosen for it. */
 export interface PendingFile {
   key: string;
   file: File;
+  channel: NewSupportAttachmentInputChannelEnum | '';
   purposeId: string;
   /** The last try to upload it failed. */
   failed?: boolean;
@@ -95,7 +96,11 @@ export const useAttachmentActions = (errandId: string, reload: () => void) => {
       const failed: PendingFile[] = [];
       for (const pending of files) {
         try {
-          await uploadSupportAttachment(errandId, pending.file, pending.purposeId || undefined);
+          if (!pending.channel) throw new Error('No channel chosen for the attachment.');
+          await uploadSupportAttachment(errandId, pending.file, {
+            channel: pending.channel,
+            purposeId: pending.purposeId || undefined,
+          });
         } catch (error) {
           console.error('Failed to upload the attachment.', error);
           failed.push({ ...pending, failed: true });

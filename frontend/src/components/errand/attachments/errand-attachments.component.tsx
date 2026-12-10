@@ -138,7 +138,7 @@ const ErrandAttachments = ({ errandId = '', locked }: ErrandAttachmentsProps) =>
         openUpload && state.status === 'loaded' ?
           <Button
             type="button"
-            size="sm"
+            size="md"
             variant="tertiary"
             showBackground={false}
             leftIcon={<Upload aria-hidden />}

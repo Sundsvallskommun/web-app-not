@@ -1,4 +1,8 @@
-import { SupportErrandAttachment, SupportErrandAttachmentChannelEnum } from '@data-contracts/backend/data-contracts';
+import {
+  NewSupportAttachmentInputChannelEnum,
+  SupportErrandAttachment,
+  SupportErrandAttachmentChannelEnum,
+} from '@data-contracts/backend/data-contracts';
 import {
   deleteSupportAttachment,
   getSupportAttachments,
@@ -67,13 +71,20 @@ const pick = (files: File[]) => {
   fireEvent.change(input, { target: { files } });
 };
 
+/** Says every picked file in the upload dialog came in by e-mail. */
+const chooseChannels = (upload: ReturnType<typeof dialog>) => {
+  for (const select of upload.getAllByRole('combobox', { name: 'supporterrand:attachments.channel_for' })) {
+    fireEvent.change(select, { target: { value: NewSupportAttachmentInputChannelEnum.EMAIL } });
+  }
+};
+
 describe('ErrandAttachments', () => {
   beforeEach(() => {
     vi.resetAllMocks();
     useMetadataStore.getState().setSupportMetadata({ attachmentPurposes: [PURPOSE] });
   });
 
-  it('shows the three newest attachments with purpose, source, size and date, and the rest on request', async () => {
+  it('shows the three newest attachments with purpose, channel, size and date, and the rest on request', async () => {
     mockedList.mockResolvedValue([
       attachment('oldest', 1),
       attachment('newest', 9, { purpose: PURPOSE }),
@@ -90,8 +101,8 @@ describe('ErrandAttachments', () => {
       'middle.pdf',
     ]);
     expect(items[0]).toHaveTextContent('(Presentation)');
-    expect(items[0]).toHaveTextContent(/supporterrand:attachments\.source\.internal · 2,4 MB · 2026-12-09/);
-    expect(items[2]).toHaveTextContent('supporterrand:attachments.source.customer');
+    expect(items[0]).toHaveTextContent(/supporterrand:attachments\.channel\.WEB_UI · 2,4 MB · 2026-12-09/);
+    expect(items[2]).toHaveTextContent('supporterrand:attachments.channel.EMAIL');
     expect(screen.getByRole('heading', { name: /supporterrand:sidebar\.attachments/ })).toHaveTextContent('4');
 
     fireEvent.click(screen.getByRole('button', { name: /supporterrand:attachments\.show_all/ }));
@@ -99,7 +110,7 @@ describe('ErrandAttachments', () => {
     expect(within(table).getAllByRole('row')).toHaveLength(5);
   });
 
-  it('filters all attachments by source and by purpose, deprecated purposes and no purpose included', async () => {
+  it('filters all attachments by channel and by purpose, deprecated purposes and no purpose included', async () => {
     const OLD_PURPOSE = { id: 'old-id', name: 'OLD', displayName: 'Gammal', deprecated: true };
     useMetadataStore.getState().setSupportMetadata({ attachmentPurposes: [PURPOSE, OLD_PURPOSE] });
     mockedList.mockResolvedValue([
@@ -118,9 +129,21 @@ describe('ErrandAttachments', () => {
         .map((row) => row.querySelector('.font-bold')?.textContent);
     expect(shownFiles()).toEqual(['presentation.pdf', 'emailed.pdf', 'plain.pdf']);
 
-    fireEvent.click(all.getByRole('button', { name: 'supporterrand:attachments.source_filter.customer' }));
+    const channelButton = all.getByRole('button', { name: 'supporterrand:attachments.source_label', expanded: false });
+    fireEvent.click(channelButton);
+    const channelMenu = within(channelButton.parentElement ?? document.body);
+    expect(channelMenu.getAllByRole('menuitemcheckbox').map((box) => box.getAttribute('value'))).toEqual([
+      'WEB_UI',
+      'EMAIL',
+      'ESERVICE',
+      'MY_PAGES',
+    ]);
+    const channelOption = (channel: string) =>
+      channelMenu.getAllByRole('menuitemcheckbox').find((box) => box.getAttribute('value') === channel) ??
+      document.body;
+    fireEvent.click(channelOption('EMAIL'));
     expect(shownFiles()).toEqual(['emailed.pdf']);
-    fireEvent.click(all.getByRole('button', { name: 'supporterrand:attachments.source_filter.all' }));
+    fireEvent.click(channelOption('EMAIL'));
 
     const purposeButton = all.getByRole('button', { name: 'supporterrand:attachments.purpose', expanded: false });
     fireEvent.click(purposeButton);
@@ -135,7 +158,7 @@ describe('ErrandAttachments', () => {
     fireEvent.click(menu.getByRole('menuitemcheckbox', { name: 'supporterrand:attachments.no_purpose' }));
     expect(shownFiles()).toEqual(['emailed.pdf', 'plain.pdf']);
 
-    fireEvent.click(all.getByRole('button', { name: 'supporterrand:attachments.source_filter.internal' }));
+    fireEvent.click(channelOption('WEB_UI'));
     expect(shownFiles()).toEqual(['plain.pdf']);
     fireEvent.click(menu.getByRole('menuitemcheckbox', { name: 'supporterrand:attachments.no_purpose' }));
     expect(all.queryByRole('table')).not.toBeInTheDocument();
@@ -158,7 +181,7 @@ describe('ErrandAttachments', () => {
     expect(await screen.findByRole('alert')).toHaveTextContent('supporterrand:attachments.failed');
   });
 
-  it('uploads several files one at a time, each with its own purpose, and turns away a type not allowed', async () => {
+  it('uploads several files one at a time, each with its own channel and purpose, and turns away a type not allowed', async () => {
     mockedList.mockResolvedValue([]);
     mockedUpload.mockResolvedValue('new-id');
     render(<ErrandAttachments errandId={ERRAND_ID} locked={false} />);
@@ -174,15 +197,24 @@ describe('ErrandAttachments', () => {
     const [drawingPurpose] = upload.getAllByRole('combobox', { name: 'supporterrand:attachments.purpose_for' });
     if (!drawingPurpose) throw new Error('No purpose select');
     fireEvent.change(drawingPurpose, { target: { value: PURPOSE.id } });
+    const [drawingChannel, photoChannel] = upload.getAllByRole('combobox', {
+      name: 'supporterrand:attachments.channel_for',
+    });
+    if (!drawingChannel || !photoChannel) throw new Error('No channel selects');
+    // No channel is assumed: the files cannot be uploaded until each has one.
+    const uploadButton = upload.getByRole('button', { name: 'supporterrand:attachments.upload_files' });
+    fireEvent.change(drawingChannel, { target: { value: NewSupportAttachmentInputChannelEnum.WEB_UI } });
+    expect(uploadButton).toBeDisabled();
+    fireEvent.change(photoChannel, { target: { value: NewSupportAttachmentInputChannelEnum.EMAIL } });
     mockedList.mockResolvedValue([attachment('ritning', 9)]);
-    fireEvent.click(upload.getByRole('button', { name: 'supporterrand:attachments.upload_files' }));
+    fireEvent.click(uploadButton);
 
     await waitFor(() => {
       expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
     });
     expect(mockedUpload.mock.calls).toEqual([
-      [ERRAND_ID, drawing, PURPOSE.id],
-      [ERRAND_ID, photo, undefined],
+      [ERRAND_ID, drawing, { channel: NewSupportAttachmentInputChannelEnum.WEB_UI, purposeId: PURPOSE.id }],
+      [ERRAND_ID, photo, { channel: NewSupportAttachmentInputChannelEnum.EMAIL, purposeId: undefined }],
     ]);
     expect(toast).toHaveBeenCalledWith({ status: 'success', message: 'supporterrand:attachments.uploaded' });
     expect(await (await sidebarList()).findByText('ritning.pdf')).toBeInTheDocument();
@@ -199,6 +231,7 @@ describe('ErrandAttachments', () => {
       new File(['a'], 'gick.pdf', { type: 'application/pdf' }),
       new File(['b'], 'fel.pdf', { type: 'application/pdf' }),
     ]);
+    chooseChannels(dialog('supporterrand:attachments.upload_title'));
     fireEvent.click(
       dialog('supporterrand:attachments.upload_title').getByRole('button', {
         name: 'supporterrand:attachments.upload_files',
@@ -309,6 +342,7 @@ describe('ErrandAttachments', () => {
       dialog('supporterrand:attachments.all_title').getByRole('button', { name: 'supporterrand:attachments.upload' })
     );
     pick([new File(['ritning'], 'ritning.pdf', { type: 'application/pdf' })]);
+    chooseChannels(dialog('supporterrand:attachments.upload_title'));
     fireEvent.click(
       dialog('supporterrand:attachments.upload_title').getByRole('button', {
         name: 'supporterrand:attachments.upload_files',
