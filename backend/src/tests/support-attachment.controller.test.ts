@@ -68,11 +68,16 @@ describe('SupportAttachmentController', () => {
   const call = (path: string, init: RequestInit = {}, cookie = handlerCookie) =>
     fetch(url(path), { ...init, headers: { cookie, ...(init.headers as Record<string, string> | undefined) } });
 
-  const fileForm = (fields: Record<string, string> = {}, file: Blob = new Blob([BINARY], { type: 'application/pdf' }), name = FILE_NAME) => {
+  /** A form with the file and the channel it came through, plus `fields`; a field set to undefined is left out. */
+  const fileForm = (
+    fields: Record<string, string | undefined> = {},
+    file: Blob = new Blob([BINARY], { type: 'application/pdf' }),
+    name = FILE_NAME,
+  ) => {
     const form = new FormData();
     form.append('file', file, name);
-    Object.entries(fields).forEach(([key, value]) => {
-      form.append(key, value);
+    Object.entries({ channel: 'EMAIL', ...fields }).forEach(([key, value]) => {
+      if (value !== undefined) form.append(key, value);
     });
     return form;
   };
@@ -138,6 +143,7 @@ describe('SupportAttachmentController', () => {
       const part = data.get('errandAttachment') as File;
       expect(part.name).toBe(FILE_NAME);
       expect(Buffer.from(await part.arrayBuffer())).toEqual(BINARY);
+      expect(data.get('channel')).toBe('EMAIL');
       expect(upstream.patch).not.toHaveBeenCalled();
     });
 
@@ -163,6 +169,8 @@ describe('SupportAttachmentController', () => {
           return form;
         })(),
       ],
+      ['no channel', 400, fileForm({ channel: undefined })],
+      ['an unknown channel', 400, fileForm({ channel: 'POST' })],
       ['a purpose id that is not a UUID', 400, fileForm({ purposeId: 'RESPONSE' })],
       ['an unknown field', 400, fileForm({ extra: 'x' })],
     ])('answers %s with %i without calling upstream', async (_reason, status, body) => {
