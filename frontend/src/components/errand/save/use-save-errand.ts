@@ -1,6 +1,6 @@
 'use client';
 
-import { UpdateSupportErrandDto } from '@data-contracts/backend/data-contracts';
+import { EnrichedSupportErrand, UpdateSupportErrandDto } from '@data-contracts/backend/data-contracts';
 import { updateSupportErrand } from '@services/supportmanagement/support-errand-service';
 import { useSnackbar } from '@sk-web-gui/react';
 import { useErrandStore } from '@stores/index';
@@ -24,6 +24,12 @@ interface SaveMessages {
  */
 export type SaveOutcome = 'saved' | 'conflict' | 'failed';
 
+/**
+ * A write to the errand, against the version it is given. It answers with the errand as saved, and is refused with
+ * 409 or 412 when the errand has changed since that version.
+ */
+type ErrandWrite = (errand: StoredErrand) => Promise<EnrichedSupportErrand>;
+
 /** HTTP statuses that mean the errand changed under the handler. */
 const CONFLICT_STATUSES = new Set([409, 412]);
 
@@ -43,17 +49,12 @@ export const useSaveErrand = () => {
   const toast = useSnackbar();
   const [saving, setSaving] = useState(false);
 
-  const send = async (
-    errand: StoredErrand,
-    changes: UpdateSupportErrandDto,
-    messages: SaveMessages
-  ): Promise<SaveOutcome> => {
+  const send = async (errand: StoredErrand, write: ErrandWrite, messages: SaveMessages): Promise<SaveOutcome> => {
     const { setErrand, markStale, stale } = useErrandStore.getState();
     // A save queued behind one that was refused would be refused too.
     if (stale) return 'conflict';
     try {
-      const current = latestVersionOf(errand);
-      const saved = await updateSupportErrand(current.id, current.version, changes);
+      const saved = await write(latestVersionOf(errand));
       if (isOpen(errand)) setErrand(saved);
       if (messages.success) toast({ status: 'success', message: messages.success });
       return 'saved';
@@ -67,18 +68,15 @@ export const useSaveErrand = () => {
     }
   };
 
-  const save = async (
-    errand: StoredErrand,
-    changes: UpdateSupportErrandDto,
-    messages: SaveMessages
-  ): Promise<SaveOutcome> => {
+  /** Runs a write of the errand, such as its places, the way `save` runs an update. */
+  const saveWith = async (errand: StoredErrand, write: ErrandWrite, messages: SaveMessages): Promise<SaveOutcome> => {
     const { beginSave, endSave } = useErrandStore.getState();
     setSaving(true);
     // Counted from the moment it is queued, so the header and the Save button know a save is on its way.
     beginSave();
     let outcome: SaveOutcome = 'failed';
     try {
-      outcome = await enqueueSave(() => send(errand, changes, messages));
+      outcome = await enqueueSave(() => send(errand, write, messages));
       return outcome;
     } finally {
       endSave(outcome === 'failed');
@@ -86,5 +84,8 @@ export const useSaveErrand = () => {
     }
   };
 
-  return { save, saving };
+  const save = (errand: StoredErrand, changes: UpdateSupportErrandDto, messages: SaveMessages): Promise<SaveOutcome> =>
+    saveWith(errand, (current) => updateSupportErrand(current.id, current.version, changes), messages);
+
+  return { save, saveWith, saving };
 };

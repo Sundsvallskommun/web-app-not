@@ -210,5 +210,28 @@
     "remove_question": "{{name}} tas bort från ärendet.",
     "changed_meanwhile": "Parten har ändrats sedan du öppnade den. Ändringen sparades inte.",
     "remove": "Ta bort"
+  },
+  "place": {
+    "close": "Stäng",
+    "loading": "Laddar karta...",
+    "use_my_position": "Använd min position",
+    "location_heading": "Vald plats",
+    "location_wgs84": "WGS 84",
+    "location_add": "Lägg till plats",
+    "location_added": "Tillagd",
+    "error_outside_municipality": "Platsen ligger utanför kommunens gränser. Markera en plats inom kommunen.",
+    "properties_heading": "Valda fastigheter ({{count}})",
+    "properties_empty": "Inga fastigheter valda. Klicka på en fastighet i kartan, eller markera flera med verktygen i kartan.",
+    "property_designation": "Fastighet",
+    "property_tract": "Trakt",
+    "property_area": "Area",
+    "property_report": "Rapport",
+    "property_report_link": "Fastighetsrapport",
+    "property_add": "Lägg till",
+    "property_added": "Tillagd",
+    "remove_title": "Ta bort {{name}}?",
+    "remove_question": "{{name}} tas bort från ärendets platser.",
+    "remove": "Ta bort",
+    "changed_meanwhile": "Platserna har ändrats sedan de visades. Försök igen."
   }
 }

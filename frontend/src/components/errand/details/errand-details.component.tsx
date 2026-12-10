@@ -23,8 +23,8 @@ const ErrandDetails = ({ errandId, locked }: ErrandDetailsProps) => {
   const { t } = useTranslation();
   const stakeholders = useErrandStore((store) => store.errand?.stakeholders) ?? [];
   const places = useErrandStore((store) => store.errand?.places) ?? [];
-  // A new errand gets its stakeholders once it is saved.
-  const stakeholdersLocked = locked || !errandId;
+  // A new errand gets its stakeholders and places once it is saved.
+  const listsLocked = locked || !errandId;
 
   return (
     <CollapsibleErrandCard title={t('supporterrand:details.title')} summary={<ErrandDetailsSummary places={places} />}>
@@ -36,7 +36,7 @@ const ErrandDetails = ({ errandId, locked }: ErrandDetailsProps) => {
             role={PRIMARY_ROLE}
             addLabel={t('supporterrand:stakeholder.add_owner')}
             stakeholders={stakeholders.filter(isPrimary)}
-            locked={stakeholdersLocked}
+            locked={listsLocked}
           />
           <StakeholderSection
             title={t('supporterrand:details.other_parties')}
@@ -45,13 +45,13 @@ const ErrandDetails = ({ errandId, locked }: ErrandDetailsProps) => {
             addLabel={t('supporterrand:stakeholder.add_party')}
             stakeholders={stakeholders.filter((stakeholder) => !isPrimary(stakeholder))}
             showRoles
-            locked={stakeholdersLocked}
+            locked={listsLocked}
           />
         </div>
         <div className="min-w-0 xl:pl-32 flex flex-col gap-24">
           <ErrandTypeField disabled={locked} />
           <DescriptionField disabled={locked} />
-          <PlaceSection places={places} locked={locked} />
+          <PlaceSection places={places} locked={listsLocked} />
         </div>
       </div>
     </CollapsibleErrandCard>

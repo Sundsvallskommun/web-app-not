@@ -7,7 +7,7 @@ import { useTranslation } from 'react-i18next';
 
 import { SaveOutcome } from '../../save/use-save-errand';
 import AddButton from '../shared/add-button.component';
-import RemoveStakeholderModal from './remove-stakeholder-modal.component';
+import RemoveModal from '../shared/remove-modal.component';
 import { fromDraft } from './stakeholder-draft';
 import { stakeholderName } from './stakeholder-helpers';
 import StakeholderItem from './stakeholder-item.component';
@@ -108,8 +108,10 @@ const StakeholderSection = ({
         />
       : null}
       {dialog?.action === 'remove' ?
-        <RemoveStakeholderModal
-          name={nameOf(dialog.stakeholder)}
+        <RemoveModal
+          title={t('supporterrand:stakeholder.remove_title', { name: nameOf(dialog.stakeholder) })}
+          question={t('supporterrand:stakeholder.remove_question', { name: nameOf(dialog.stakeholder) })}
+          removeLabel={t('supporterrand:stakeholder.remove')}
           saving={list.saving}
           onRemove={() => void closeUnlessFailed(list.remove(dialog.stakeholder))}
           onClose={close}

@@ -11,9 +11,10 @@ interface PlaceItemProps {
   place: SupportPlace;
   /** Hides the menu. */
   locked: boolean;
+  onRemove: () => void;
 }
 
-const PlaceItem = ({ place, locked }: PlaceItemProps) => {
+const PlaceItem = ({ place, locked, onRemove }: PlaceItemProps) => {
   const { t } = useTranslation();
   const { street, propertyDesignation, districtName } = place;
   const coordinates = placeCoordinates(place);
@@ -43,7 +44,7 @@ const PlaceItem = ({ place, locked }: PlaceItemProps) => {
           choices={[
             { label: t('supporterrand:details.show_map'), icon: Map },
             { label: t('supporterrand:details.change_place'), icon: Pencil },
-            { label: t('supporterrand:details.remove_place'), icon: Trash2 },
+            { label: t('supporterrand:details.remove_place'), icon: Trash2, onSelect: onRemove },
           ]}
         />
       )}
