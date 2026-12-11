@@ -4,13 +4,13 @@ import { Pencil, Trash2 } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 
 import ItemMenu from '../details/shared/item-menu.component';
-import { formatTodoDate, StoredTodo } from '../sidebar/todos/todo-helpers';
+import { formatMeasureDate, StoredMeasure } from './measure-helpers';
 
 interface CustomerActionItemProps {
-  action: StoredTodo;
+  action: StoredMeasure;
   /** Left out on a closed errand, whose actions cannot be changed. */
-  onEdit?: (action: StoredTodo) => void;
-  onRemove?: (action: StoredTodo) => void;
+  onEdit?: (action: StoredMeasure) => void;
+  onRemove?: (action: StoredMeasure) => void;
 }
 
 /** One action for the customer, with when it was created. */
@@ -23,7 +23,7 @@ const CustomerActionItem = ({ action, onEdit, onRemove }: CustomerActionItemProp
         <span>{title}</span>
         {action.created ?
           <span className="text-small text-dark-secondary">
-            {t('supporterrand:customer_actions.created', { date: formatTodoDate(action.created) })}
+            {t('supporterrand:customer_actions.created', { date: formatMeasureDate(action.created) })}
           </span>
         : null}
       </div>

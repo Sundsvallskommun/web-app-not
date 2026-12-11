@@ -7,18 +7,18 @@ import { useTranslation } from 'react-i18next';
 
 import { isClosedErrand } from '../../../config/supportmanagement';
 import ErrandCard from '../errand-card.component';
-import RemoveTodoModal from '../sidebar/todos/remove-todo-modal.component';
-import { customerActionsOf, StoredTodo } from '../sidebar/todos/todo-helpers';
-import TodoModal from '../sidebar/todos/todo-modal.component';
-import { useTodoActions } from '../sidebar/todos/use-todo-actions';
 import CustomerActionItem from './customer-action-item.component';
+import { customerActionsOf, StoredMeasure } from './measure-helpers';
+import MeasureModal from './measure-modal.component';
+import RemoveMeasureModal from './remove-measure-modal.component';
+import { useMeasureActions } from './use-measure-actions';
 
-type Dialog = { action: 'add' } | { action: 'edit' | 'remove'; measure: StoredTodo };
+type Dialog = { action: 'add' } | { action: 'edit' | 'remove'; measure: StoredMeasure };
 
 /** "Åtgärder": what the customer is asked to do, shown to them on Mina sidor. Anyone may change it on an open errand. */
 const ErrandMeasures = ({ errand }: { errand?: EnrichedSupportErrand }) => {
   const { t } = useTranslation();
-  const actions = useTodoActions('customer_actions');
+  const actions = useMeasureActions('customer_actions');
   const [dialog, setDialog] = useState<Dialog>();
 
   const customerActions = customerActionsOf(errand);
@@ -30,10 +30,10 @@ const ErrandMeasures = ({ errand }: { errand?: EnrichedSupportErrand }) => {
   const closeIfDone = async (outcome: Promise<string>) => {
     if ((await outcome) !== 'failed') close();
   };
-  const edit = (measure: StoredTodo) => {
+  const edit = (measure: StoredMeasure) => {
     setDialog({ action: 'edit', measure });
   };
-  const remove = (measure: StoredTodo) => {
+  const remove = (measure: StoredMeasure) => {
     setDialog({ action: 'remove', measure });
   };
 
@@ -57,9 +57,9 @@ const ErrandMeasures = ({ errand }: { errand?: EnrichedSupportErrand }) => {
       dialogs={
         <>
           {dialog?.action === 'add' || dialog?.action === 'edit' ?
-            <TodoModal
+            <MeasureModal
               kind="customer_actions"
-              todo={dialog.action === 'edit' ? dialog.measure : undefined}
+              measure={dialog.action === 'edit' ? dialog.measure : undefined}
               saving={actions.saving}
               onSave={(draft) =>
                 void closeIfDone(dialog.action === 'edit' ? actions.change(dialog.measure, draft) : actions.add(draft))
@@ -68,7 +68,7 @@ const ErrandMeasures = ({ errand }: { errand?: EnrichedSupportErrand }) => {
             />
           : null}
           {dialog?.action === 'remove' ?
-            <RemoveTodoModal
+            <RemoveMeasureModal
               kind="customer_actions"
               title={dialog.measure.title ?? ''}
               saving={actions.saving}

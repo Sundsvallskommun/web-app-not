@@ -9,21 +9,21 @@ import { isClosedErrand } from '../../../../config/supportmanagement';
 import { useAdmins } from '../../../admins/use-admins';
 import { downloadAttachment } from '../../attachments/download-attachment';
 import AddButton from '../../details/shared/add-button.component';
+import { isDone, StoredMeasure, todosOf } from '../../measures/measure-helpers';
+import MeasureModal from '../../measures/measure-modal.component';
+import RemoveMeasureModal from '../../measures/remove-measure-modal.component';
+import { useMeasureActions } from '../../measures/use-measure-actions';
 import SidebarSection from '../sidebar-section.component';
-import RemoveTodoModal from './remove-todo-modal.component';
-import { isDone, StoredTodo, todosOf } from './todo-helpers';
 import TodoItem from './todo-item.component';
-import TodoModal from './todo-modal.component';
-import { useTodoActions } from './use-todo-actions';
 
-type Dialog = { action: 'add' } | { action: 'edit' | 'remove'; todo: StoredTodo };
+type Dialog = { action: 'add' } | { action: 'edit' | 'remove'; todo: StoredMeasure };
 
 /** "Att göra" in the errand sidebar: the handlers' own to-dos on the errand. Anyone may change them on an open errand. */
 const ErrandTodos = ({ errand }: { errand?: EnrichedSupportErrand }) => {
   const { t } = useTranslation();
   const toast = useSnackbar();
   const admins = useAdmins();
-  const actions = useTodoActions();
+  const actions = useMeasureActions();
   const [dialog, setDialog] = useState<Dialog>();
 
   const todos = todosOf(errand);
@@ -51,11 +51,11 @@ const ErrandTodos = ({ errand }: { errand?: EnrichedSupportErrand }) => {
     editable ?
       {
         saving: actions.saving,
-        onToggle: (todo: StoredTodo) => void actions.toggle(todo),
-        onEdit: (todo: StoredTodo) => {
+        onToggle: (todo: StoredMeasure) => void actions.toggle(todo),
+        onEdit: (todo: StoredMeasure) => {
           setDialog({ action: 'edit', todo });
         },
-        onRemove: (todo: StoredTodo) => {
+        onRemove: (todo: StoredMeasure) => {
           setDialog({ action: 'remove', todo });
         },
       }
@@ -78,8 +78,8 @@ const ErrandTodos = ({ errand }: { errand?: EnrichedSupportErrand }) => {
       dialogs={
         <>
           {dialog?.action === 'add' || dialog?.action === 'edit' ?
-            <TodoModal
-              todo={dialog.action === 'edit' ? dialog.todo : undefined}
+            <MeasureModal
+              measure={dialog.action === 'edit' ? dialog.todo : undefined}
               planning={{ defaultResponsible: errand?.assignedUserId, admins, onDownload: download }}
               saving={actions.saving}
               onSave={(draft, files) =>
@@ -91,7 +91,7 @@ const ErrandTodos = ({ errand }: { errand?: EnrichedSupportErrand }) => {
             />
           : null}
           {dialog?.action === 'remove' ?
-            <RemoveTodoModal
+            <RemoveMeasureModal
               title={dialog.todo.title ?? ''}
               saving={actions.saving}
               onRemove={() => void closeIfDone(actions.remove(dialog.todo))}

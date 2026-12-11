@@ -17,11 +17,11 @@ import { useRef, useState } from 'react';
 import { Controller, useForm } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 
-import { Admin } from '../../../admins/use-admins';
-import { fileProblem, MAX_ATTACHMENT_MEGABYTES } from '../../attachments/attachment-helpers';
-import TodoFilesField, { PendingTodoFile } from './todo-files-field.component';
-import { emptyTodoDraft, MeasureKind, StoredTodo, TodoDraft, toTodoDraft } from './todo-helpers';
-import { TodoFiles } from './use-todo-actions';
+import { Admin } from '../../admins/use-admins';
+import { fileProblem, MAX_ATTACHMENT_MEGABYTES } from '../attachments/attachment-helpers';
+import MeasureFilesField, { PendingMeasureFile } from './measure-files-field.component';
+import { emptyMeasureDraft, MeasureDraft, MeasureKind, StoredMeasure, toMeasureDraft } from './measure-helpers';
+import { MeasureFiles } from './use-measure-actions';
 
 // Kept in step with the backend's NewSupportMeasureInput (backend/src/dtos/supportmanagement/support-measure.input.ts).
 const TITLE_MAX_LENGTH = 255;
@@ -36,38 +36,40 @@ interface TodoPlanning {
   onDownload: (attachment: SupportErrandAttachment) => void;
 }
 
-interface TodoModalProps {
+interface MeasureModalProps {
   kind?: MeasureKind;
   /** Left out to add one. */
-  todo?: StoredTodo;
+  measure?: StoredMeasure;
   /** Left out for an action for the customer, which has only a title and a description. */
   planning?: TodoPlanning;
   /** Saves what the handler entered; the dialog stays open meanwhile, and closes when it is done. */
-  onSave: (draft: TodoDraft, files: TodoFiles) => void;
+  onSave: (draft: MeasureDraft, files: MeasureFiles) => void;
   saving: boolean;
   onClose: () => void;
 }
 
-/** Adds a to-do or edits one: what is to be done, by when and by whom, and files that go with it. */
-const TodoModal = ({ kind = 'todos', todo, planning, onSave, saving, onClose }: TodoModalProps) => {
+/** Adds a to-do or an action for the customer, or edits one. A to-do also has a due date, a responsible handler and files. */
+const MeasureModal = ({ kind = 'todos', measure, planning, onSave, saving, onClose }: MeasureModalProps) => {
   const { t } = useTranslation();
   const {
     control,
     register,
     handleSubmit,
     formState: { errors },
-  } = useForm<TodoDraft>({ defaultValues: todo ? toTodoDraft(todo) : emptyTodoDraft(planning?.defaultResponsible) });
-  const [added, setAdded] = useState<PendingTodoFile[]>([]);
+  } = useForm<MeasureDraft>({
+    defaultValues: measure ? toMeasureDraft(measure) : emptyMeasureDraft(planning?.defaultResponsible),
+  });
+  const [added, setAdded] = useState<PendingMeasureFile[]>([]);
   const [removedIds, setRemovedIds] = useState<string[]>([]);
   const [rejected, setRejected] = useState<string[]>([]);
   const nextKey = useRef(0);
 
   // SupportManagement cannot take a due date away, so one that is set can be changed but not emptied.
-  const keepsDueDate = !!todo?.dueAt;
-  const kept = (todo?.attachments ?? []).filter(({ id }) => id && !removedIds.includes(id));
+  const keepsDueDate = !!measure?.dueAt;
+  const kept = (measure?.attachments ?? []).filter(({ id }) => id && !removedIds.includes(id));
 
   const addFiles = (picked: File[]) => {
-    const accepted: PendingTodoFile[] = [];
+    const accepted: PendingMeasureFile[] = [];
     const problems: string[] = [];
     for (const file of picked) {
       const problem = fileProblem(file);
@@ -89,7 +91,7 @@ const TodoModal = ({ kind = 'todos', todo, planning, onSave, saving, onClose }: 
     <Modal
       show
       onClose={saving ? undefined : onClose}
-      label={t(todo ? `supporterrand:${kind}.edit_title` : `supporterrand:${kind}.add_title`)}
+      label={t(measure ? `supporterrand:${kind}.edit_title` : `supporterrand:${kind}.add_title`)}
       className="w-[64rem] max-w-full"
     >
       <Modal.Content className="flex flex-col gap-24">
@@ -144,7 +146,7 @@ const TodoModal = ({ kind = 'todos', todo, planning, onSave, saving, onClose }: 
                 : null}
               </FormControl>
             </div>
-            <TodoFilesField
+            <MeasureFilesField
               kept={kept}
               added={added}
               rejected={rejected}
@@ -172,11 +174,11 @@ const TodoModal = ({ kind = 'todos', todo, planning, onSave, saving, onClose }: 
           loadingText={t('common:saving')}
           onClick={() => void submit()}
         >
-          {todo ? t('common:save') : t(`supporterrand:${kind}.add`)}
+          {measure ? t('common:save') : t(`supporterrand:${kind}.add`)}
         </Button>
       </Modal.Footer>
     </Modal>
   );
 };
 
-export default TodoModal;
+export default MeasureModal;

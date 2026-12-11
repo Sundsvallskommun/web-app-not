@@ -5,19 +5,19 @@ import { Pencil, Trash2 } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 
 import ItemMenu from '../../details/shared/item-menu.component';
-import { isDone, StoredTodo, todoDate } from './todo-helpers';
+import { isDone, StoredMeasure, todoDate } from '../../measures/measure-helpers';
 
 interface TodoItemProps {
-  todo: StoredTodo;
+  todo: StoredMeasure;
   /** The responsible handler's name, or their username while the names are fetched. */
   responsibleName?: string;
   /** Left out on a closed errand, whose to-dos cannot be changed. */
   actions?: {
     /** A to-do write is on its way; ticking waits for it. */
     saving: boolean;
-    onToggle: (todo: StoredTodo) => void;
-    onEdit: (todo: StoredTodo) => void;
-    onRemove: (todo: StoredTodo) => void;
+    onToggle: (todo: StoredMeasure) => void;
+    onEdit: (todo: StoredMeasure) => void;
+    onRemove: (todo: StoredMeasure) => void;
   };
 }
 
