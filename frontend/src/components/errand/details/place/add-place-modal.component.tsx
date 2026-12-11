@@ -6,7 +6,7 @@ import { searchPropertiesByDesignation } from '@services/estateinfo/property-ser
 import { Button, Modal } from '@sk-web-gui/react';
 import { useTranslation } from 'react-i18next';
 
-import { isPlaceAtLocation, isPlaceOfProperty, placeFromLocation, placeFromProperty } from './place-from-property';
+import { isPlaceAtLocation, isPlaceOfProperty, placeFromLocation, placeFromProperty } from './place-from-map';
 
 interface AddPlaceModalProps {
   /** The errand's places, to tell which properties and points are added already. */
