@@ -6,6 +6,7 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vites
 
 import App from '@/app';
 import { BASE_URL_PREFIX } from '@/config';
+import { getApiBase } from '@/config/api-config';
 import { CONTROLLERS } from '@/controllers';
 import { HttpException } from '@/exceptions/HttpException';
 
@@ -43,7 +44,7 @@ vi.mock('@/utils/redis', () => ({
 }));
 
 const ERRAND_ID = mockSupportErrandId;
-const ERRANDS_URL = `supportmanagement/18.5/${mockMunicipalityId}/${mockSupportNamespace}/errands`;
+const ERRANDS_URL = `${getApiBase('supportmanagement')}/${mockMunicipalityId}/${mockSupportNamespace}/errands`;
 const errand = { id: ERRAND_ID, errandNumber: mockSupportErrandNumber, title: 'Ett ärende', status: 'NEW' };
 
 /** Matches the session user the upstream requests are sent on behalf of. */

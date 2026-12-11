@@ -6,6 +6,7 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vites
 
 import App from '@/app';
 import { BASE_URL_PREFIX } from '@/config';
+import { getApiBase } from '@/config/api-config';
 import { CONTROLLERS } from '@/controllers';
 import { HttpException } from '@/exceptions/HttpException';
 import { MAX_ATTACHMENT_BYTES } from '@/utils/file-upload';
@@ -38,7 +39,7 @@ vi.mock('@/utils/redis', () => ({
   destroyRedisClient: () => undefined,
 }));
 
-const ATTACHMENTS_URL = `supportmanagement/18.5/${mockMunicipalityId}/${mockSupportNamespace}/errands/${mockSupportErrandId}/attachments`;
+const ATTACHMENTS_URL = `${getApiBase('supportmanagement')}/${mockMunicipalityId}/${mockSupportNamespace}/errands/${mockSupportErrandId}/attachments`;
 const FILE_NAME = 'Bilaga åäö.pdf';
 /** Every byte value, so a lossy text or base64 round trip would show. */
 const BINARY = Buffer.from(Array.from({ length: 256 }, (_, byte) => byte));
