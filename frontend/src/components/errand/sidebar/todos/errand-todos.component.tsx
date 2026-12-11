@@ -80,10 +80,8 @@ const ErrandTodos = ({ errand }: { errand?: EnrichedSupportErrand }) => {
           {dialog?.action === 'add' || dialog?.action === 'edit' ?
             <TodoModal
               todo={dialog.action === 'edit' ? dialog.todo : undefined}
-              defaultResponsible={errand?.assignedUserId}
-              admins={admins}
+              planning={{ defaultResponsible: errand?.assignedUserId, admins, onDownload: download }}
               saving={actions.saving}
-              onDownload={download}
               onSave={(draft, files) =>
                 void closeIfDone(
                   dialog.action === 'edit' ? actions.change(dialog.todo, draft, files) : actions.add(draft, files)

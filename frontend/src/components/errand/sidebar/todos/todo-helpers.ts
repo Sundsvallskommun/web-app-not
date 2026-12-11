@@ -8,8 +8,13 @@ import {
 } from '@data-contracts/backend/data-contracts';
 import dayjs from 'dayjs';
 
-/** A to-do is a measure of this type; the errand's other measures are actions for the customer. */
-const TODO_TYPE = NewSupportMeasureInputTypeEnum.INTERNAL;
+/** The errand's measures: the handlers' to-dos and the actions for the customer. Also their translation key. */
+export type MeasureKind = 'todos' | 'customer_actions';
+
+const MEASURE_TYPE: Record<MeasureKind, NewSupportMeasureInputTypeEnum> = {
+  todos: NewSupportMeasureInputTypeEnum.INTERNAL,
+  customer_actions: NewSupportMeasureInputTypeEnum.EXTERNAL,
+};
 
 const DATE_FORMAT = 'YYYY-MM-DD';
 
@@ -30,19 +35,29 @@ export const isDone = (todo: SupportMeasure): boolean => todo.status === UpdateS
 
 const dueOrder = (todo: SupportMeasure): string => todo.dueAt ?? '￿';
 
+const createdOrder = (first: SupportMeasure, second: SupportMeasure): number =>
+  (first.created ?? '').localeCompare(second.created ?? '');
+
+const measuresOf = (errand: EnrichedSupportErrand | undefined, kind: MeasureKind): StoredTodo[] =>
+  (errand?.measures ?? []).filter(
+    (measure): measure is StoredTodo => measure.type === MEASURE_TYPE[kind] && !!measure.id
+  );
+
 /** The errand's to-dos: the ones left first, the soonest due first and those without a date last, then the done. */
 export const todosOf = (errand: EnrichedSupportErrand | undefined): StoredTodo[] =>
-  (errand?.measures ?? [])
-    .filter((measure): measure is StoredTodo => measure.type === TODO_TYPE && !!measure.id)
-    .sort(
-      (first, second) =>
-        Number(isDone(first)) - Number(isDone(second)) ||
-        dueOrder(first).localeCompare(dueOrder(second)) ||
-        (first.created ?? '').localeCompare(second.created ?? '')
-    );
+  measuresOf(errand, 'todos').sort(
+    (first, second) =>
+      Number(isDone(first)) - Number(isDone(second)) ||
+      dueOrder(first).localeCompare(dueOrder(second)) ||
+      createdOrder(first, second)
+  );
+
+/** The errand's actions for the customer, the oldest first. */
+export const customerActionsOf = (errand: EnrichedSupportErrand | undefined): StoredTodo[] =>
+  measuresOf(errand, 'customer_actions').sort(createdOrder);
 
 /** "15 jan", with the year when it is not this year. */
-const formatTodoDate = (dateTime: string): string => {
+export const formatTodoDate = (dateTime: string): string => {
   const date = dayjs(dateTime);
   return date.format(date.year() === dayjs().year() ? 'D MMM' : 'D MMM YYYY');
 };
@@ -74,8 +89,8 @@ export const toTodoDraft = (todo: SupportMeasure): TodoDraft => ({
   responsibleUser: todo.responsibleUser ?? '',
 });
 
-export const newTodoInput = (draft: TodoDraft): NewSupportMeasureInput => ({
-  type: TODO_TYPE,
+export const newTodoInput = (draft: TodoDraft, kind: MeasureKind = 'todos'): NewSupportMeasureInput => ({
+  type: MEASURE_TYPE[kind],
   title: draft.title.trim(),
   ...(draft.description.trim() && { description: draft.description.trim() }),
   ...(draft.dueDate && { dueAt: toDueAt(draft.dueDate) }),

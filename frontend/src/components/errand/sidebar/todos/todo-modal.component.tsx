@@ -18,46 +18,46 @@ import { Controller, useForm } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 
 import { Admin } from '../../../admins/use-admins';
-import AttachmentDropZone from '../../attachments/attachment-drop-zone.component';
 import { fileProblem, MAX_ATTACHMENT_MEGABYTES } from '../../attachments/attachment-helpers';
-import AttachmentItem from '../../attachments/attachment-item.component';
-import PendingFileItem from '../../attachments/pending-file-item.component';
-import { emptyTodoDraft, StoredTodo, TodoDraft, toTodoDraft } from './todo-helpers';
+import TodoFilesField, { PendingTodoFile } from './todo-files-field.component';
+import { emptyTodoDraft, MeasureKind, StoredTodo, TodoDraft, toTodoDraft } from './todo-helpers';
 import { TodoFiles } from './use-todo-actions';
 
 // Kept in step with the backend's NewSupportMeasureInput (backend/src/dtos/supportmanagement/support-measure.input.ts).
 const TITLE_MAX_LENGTH = 255;
 const DESCRIPTION_MAX_LENGTH = 3000;
 
-interface TodoModalProps {
-  /** Left out to add one. */
-  todo?: StoredTodo;
+/** A to-do's due date, responsible handler and files. */
+interface TodoPlanning {
   /** Chosen as responsible for a new to-do: the errand's handler. */
   defaultResponsible?: string;
   /** The handlers to choose from; undefined while they are fetched. */
   admins?: readonly Admin[];
+  onDownload: (attachment: SupportErrandAttachment) => void;
+}
+
+interface TodoModalProps {
+  kind?: MeasureKind;
+  /** Left out to add one. */
+  todo?: StoredTodo;
+  /** Left out for an action for the customer, which has only a title and a description. */
+  planning?: TodoPlanning;
   /** Saves what the handler entered; the dialog stays open meanwhile, and closes when it is done. */
   onSave: (draft: TodoDraft, files: TodoFiles) => void;
-  onDownload: (attachment: SupportErrandAttachment) => void;
   saving: boolean;
   onClose: () => void;
 }
 
-interface PendingFile {
-  key: string;
-  file: File;
-}
-
 /** Adds a to-do or edits one: what is to be done, by when and by whom, and files that go with it. */
-const TodoModal = ({ todo, defaultResponsible, admins, onSave, onDownload, saving, onClose }: TodoModalProps) => {
+const TodoModal = ({ kind = 'todos', todo, planning, onSave, saving, onClose }: TodoModalProps) => {
   const { t } = useTranslation();
   const {
     control,
     register,
     handleSubmit,
     formState: { errors },
-  } = useForm<TodoDraft>({ defaultValues: todo ? toTodoDraft(todo) : emptyTodoDraft(defaultResponsible) });
-  const [added, setAdded] = useState<PendingFile[]>([]);
+  } = useForm<TodoDraft>({ defaultValues: todo ? toTodoDraft(todo) : emptyTodoDraft(planning?.defaultResponsible) });
+  const [added, setAdded] = useState<PendingTodoFile[]>([]);
   const [removedIds, setRemovedIds] = useState<string[]>([]);
   const [rejected, setRejected] = useState<string[]>([]);
   const nextKey = useRef(0);
@@ -67,7 +67,7 @@ const TodoModal = ({ todo, defaultResponsible, admins, onSave, onDownload, savin
   const kept = (todo?.attachments ?? []).filter(({ id }) => id && !removedIds.includes(id));
 
   const addFiles = (picked: File[]) => {
-    const accepted: PendingFile[] = [];
+    const accepted: PendingTodoFile[] = [];
     const problems: string[] = [];
     for (const file of picked) {
       const problem = fileProblem(file);
@@ -89,7 +89,7 @@ const TodoModal = ({ todo, defaultResponsible, admins, onSave, onDownload, savin
     <Modal
       show
       onClose={saving ? undefined : onClose}
-      label={t(todo ? 'supporterrand:todos.edit_title' : 'supporterrand:todos.add_title')}
+      label={t(todo ? `supporterrand:${kind}.edit_title` : `supporterrand:${kind}.add_title`)}
       className="w-[64rem] max-w-full"
     >
       <Modal.Content className="flex flex-col gap-24">
@@ -107,85 +107,59 @@ const TodoModal = ({ todo, defaultResponsible, admins, onSave, onDownload, savin
           <FormLabel>{t('supporterrand:todos.description')}</FormLabel>
           <Textarea className="w-full" rows={4} maxLength={DESCRIPTION_MAX_LENGTH} {...register('description')} />
         </FormControl>
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-16">
-          <FormControl id="todo-due-date" className="w-full" required={keepsDueDate} invalid={!!errors.dueDate}>
-            <FormLabel>{t('supporterrand:todos.due_date')}</FormLabel>
-            <DatePicker
-              type="date"
-              {...register('dueDate', {
-                validate: (value) => !keepsDueDate || !!value || t('supporterrand:todos.due_date_kept'),
-              })}
-            />
-            {errors.dueDate ?
-              <FormErrorMessage>{errors.dueDate.message}</FormErrorMessage>
-            : null}
-          </FormControl>
-          <FormControl id="todo-responsible" className="w-full">
-            <FormLabel>{t('supporterrand:todos.responsible')}</FormLabel>
-            {/* Controlled, so the handler chosen beforehand stays chosen while the handlers are fetched. */}
-            <Controller
-              control={control}
-              name="responsibleUser"
-              render={({ field }) => (
-                <Select className="w-full" disabled={!admins?.length} {...field}>
-                  <Select.Option value="">{t('supporterrand:todos.no_responsible')}</Select.Option>
-                  {(admins ?? []).map((admin) => (
-                    <Select.Option key={admin.username} value={admin.username}>
-                      {admin.displayName}
-                    </Select.Option>
-                  ))}
-                </Select>
-              )}
-            />
-            {admins?.length === 0 ?
-              <FormHelperText>{t('supporterrand:assign_errand.no_admins')}</FormHelperText>
-            : null}
-          </FormControl>
-        </div>
-        <fieldset className="m-0 p-0 border-0 min-w-0 flex flex-col gap-12">
-          <legend className="p-0 mb-8 text-label-medium">{t('supporterrand:todos.attachments')}</legend>
-          {kept.length > 0 ?
-            <ul aria-label={t('supporterrand:todos.attachments')} className="list-none m-0 p-0">
-              {kept.map((attachment) => (
-                <AttachmentItem
-                  key={attachment.id}
-                  attachment={attachment}
-                  actions={{
-                    onDownload,
-                    onRemove: ({ id }) => {
-                      if (id) setRemovedIds((current) => [...current, id]);
-                    },
-                  }}
+        {planning ?
+          <>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-16">
+              <FormControl id="todo-due-date" className="w-full" required={keepsDueDate} invalid={!!errors.dueDate}>
+                <FormLabel>{t('supporterrand:todos.due_date')}</FormLabel>
+                <DatePicker
+                  type="date"
+                  {...register('dueDate', {
+                    validate: (value) => !keepsDueDate || !!value || t('supporterrand:todos.due_date_kept'),
+                  })}
                 />
-              ))}
-            </ul>
-          : null}
-          {added.length > 0 ?
-            <ul
-              aria-label={t('supporterrand:attachments.selected', { count: added.length })}
-              className="list-none m-0 p-0"
-            >
-              {added.map(({ key, file }) => (
-                <PendingFileItem
-                  key={key}
-                  file={file}
-                  disabled={saving}
-                  onRemove={() => {
-                    setAdded((current) => current.filter((pending) => pending.key !== key));
-                  }}
+                {errors.dueDate ?
+                  <FormErrorMessage>{errors.dueDate.message}</FormErrorMessage>
+                : null}
+              </FormControl>
+              <FormControl id="todo-responsible" className="w-full">
+                <FormLabel>{t('supporterrand:todos.responsible')}</FormLabel>
+                {/* Controlled, so the handler chosen beforehand stays chosen while the handlers are fetched. */}
+                <Controller
+                  control={control}
+                  name="responsibleUser"
+                  render={({ field }) => (
+                    <Select className="w-full" disabled={!planning.admins?.length} {...field}>
+                      <Select.Option value="">{t('supporterrand:todos.no_responsible')}</Select.Option>
+                      {(planning.admins ?? []).map((admin) => (
+                        <Select.Option key={admin.username} value={admin.username}>
+                          {admin.displayName}
+                        </Select.Option>
+                      ))}
+                    </Select>
+                  )}
                 />
-              ))}
-            </ul>
-          : null}
-          <AttachmentDropZone onFiles={addFiles} disabled={saving} />
-          {rejected.length > 0 ?
-            <ul role="alert" className="m-0 pl-20 text-error-text-primary text-small">
-              {rejected.map((problem) => (
-                <li key={problem}>{problem}</li>
-              ))}
-            </ul>
-          : null}
-        </fieldset>
+                {planning.admins?.length === 0 ?
+                  <FormHelperText>{t('supporterrand:assign_errand.no_admins')}</FormHelperText>
+                : null}
+              </FormControl>
+            </div>
+            <TodoFilesField
+              kept={kept}
+              added={added}
+              rejected={rejected}
+              saving={saving}
+              onDownload={planning.onDownload}
+              onFiles={addFiles}
+              onRemoveKept={(id) => {
+                setRemovedIds((current) => [...current, id]);
+              }}
+              onRemoveAdded={(key) => {
+                setAdded((current) => current.filter((pending) => pending.key !== key));
+              }}
+            />
+          </>
+        : null}
       </Modal.Content>
       <Modal.Footer>
         <Button variant="secondary" onClick={onClose} disabled={saving}>
@@ -198,7 +172,7 @@ const TodoModal = ({ todo, defaultResponsible, admins, onSave, onDownload, savin
           loadingText={t('common:saving')}
           onClick={() => void submit()}
         >
-          {todo ? t('common:save') : t('supporterrand:todos.add')}
+          {todo ? t('common:save') : t(`supporterrand:${kind}.add`)}
         </Button>
       </Modal.Footer>
     </Modal>

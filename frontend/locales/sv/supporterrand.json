@@ -237,6 +237,24 @@
     "failed": "Kunde inte spara att göra.",
     "remove_failed": "Kunde inte ta bort att göra."
   },
+  "customer_actions": {
+    "card_title": "Åtgärder",
+    "title": "Åtgärder för kunden",
+    "visible": "Syns för kunden på Mina sidor",
+    "empty": "Inga åtgärder för kunden.",
+    "new": "Ny åtgärd",
+    "add": "Lägg till",
+    "add_title": "Ny åtgärd för kunden",
+    "edit_title": "Redigera åtgärd för kunden",
+    "created": "Skapad {{date}}",
+    "remove_title": "Ta bort åtgärd för kunden",
+    "remove_question": "Vill du ta bort {{title}}?",
+    "added": "Åtgärden lades till",
+    "saved": "Åtgärden sparades",
+    "removed": "Åtgärden togs bort",
+    "failed": "Kunde inte spara åtgärden.",
+    "remove_failed": "Kunde inte ta bort åtgärden."
+  },
   "attachments": {
     "upload": "Ladda upp",
     "upload_title": "Ladda upp bilagor",
