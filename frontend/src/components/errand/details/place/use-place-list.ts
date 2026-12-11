@@ -27,7 +27,7 @@ const indexOf = (places: SupportPlace[], place: SupportPlace) => {
 export const usePlaceList = () => {
   const { t } = useTranslation();
   const toast = useSnackbar();
-  const { saveWith, saving } = useSaveErrand();
+  const { write, saving } = useSaveErrand();
 
   const change = (changeList: (places: SupportPlace[]) => SupportPlace[]): Promise<SaveOutcome> => {
     const errand = useErrandStore.getState().errand;
@@ -36,7 +36,7 @@ export const usePlaceList = () => {
       toast({ status: 'error', message: failure });
       return Promise.resolve('failed');
     }
-    return saveWith(
+    return write(
       errand,
       (current) => saveSupportPlaces(current.id, current.version, changeList(current.places ?? [])),
       { failure }
