@@ -4,10 +4,13 @@ import { emptyUser } from '@services/user-service/defaults';
 import { useMetadataStore, useUserStore } from '@stores/index';
 import { fireEvent, render, screen, within } from '@testing-library/react';
 import { mockColleagueAdUsername, mockOtherAdUsername, mockOwnAdUsername } from '@utils/test/mock-data';
-import { beforeEach, describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import ErrandForm from '../form/errand-form.component';
 import ErrandHeader from './errand-header.component';
+
+// A new errand is opened as stored once it is registered.
+vi.mock('next/navigation', () => ({ useRouter: () => ({ replace: vi.fn() }) }));
 
 const errand = {
   id: '3f0e57b2-2876-4cb8-aa71-537b5805be27',
@@ -110,9 +113,11 @@ describe('ErrandHeader', () => {
     expect(screen.getByRole('button', { name: 'supporterrand:header.more' })).toBeInTheDocument();
   });
 
-  it('shows only the heading for a new errand', () => {
+  it('offers only registering a new errand', () => {
     renderHeader();
     expect(screen.getByRole('heading', { level: 1, name: 'supporterrand:new_errand' })).toBeInTheDocument();
-    expect(screen.queryByRole('button')).not.toBeInTheDocument();
+    expect(screen.getAllByRole('button').map((button) => button.textContent)).toEqual([
+      'supporterrand:register_errand.button',
+    ]);
   });
 });

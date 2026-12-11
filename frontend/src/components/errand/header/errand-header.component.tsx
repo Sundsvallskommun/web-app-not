@@ -8,6 +8,7 @@ import ErrandActions from './errand-actions.component';
 import ErrandAssignee from './errand-assignee.component';
 import ErrandMoreMenu from './errand-more-menu.component';
 import ErrandPriority from './errand-priority.component';
+import ErrandRegisterButton from './errand-register-button.component';
 import ErrandSaveButton from './errand-save-button.component';
 import ErrandSaveStatus from './errand-save-status.component';
 import ErrandStatusLabel from './errand-status-label.component';
@@ -62,7 +63,11 @@ const ErrandHeader = ({ errand }: ErrandHeaderProps) => {
             <ErrandMoreMenu errand={errand} />
           </div>
         </>
-      : null}
+      : <div className="ml-auto flex items-center gap-24">
+          <ErrandSaveStatus />
+          <ErrandRegisterButton />
+        </div>
+      }
     </header>
   );
 };

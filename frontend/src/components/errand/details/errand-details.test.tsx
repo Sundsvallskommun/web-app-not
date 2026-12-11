@@ -234,6 +234,11 @@ describe('ErrandDetails', () => {
     ]);
   });
 
+  it('offers to add stakeholders and places only once a new errand is registered', () => {
+    renderDetails({ errand: {} });
+    expect(addButtons()).toEqual([]);
+  });
+
   it('offers to add nothing when locked', () => {
     renderDetails({ errand: {}, locked: true });
     expect(addButtons()).toEqual([]);

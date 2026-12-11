@@ -1,6 +1,9 @@
 import {
   EnrichedSupportErrand,
   EnrichedSupportErrandApiResponse,
+  NewSupportErrandDto,
+  SupportErrand,
+  SupportErrandApiResponse,
   UpdateSupportErrandDto,
 } from '@data-contracts/backend/data-contracts';
 import { apiService } from '@services/api-service';
@@ -16,6 +19,10 @@ export const getSupportErrandByNumber = (errandNumber: string): Promise<Enriched
   apiService
     .get<EnrichedSupportErrandApiResponse>(`supportmanagement/errands/errandnumber/${encodeURIComponent(errandNumber)}`)
     .then((res) => res.data.data);
+
+/** Registers a new errand, assigned to the user, and returns it as stored, with its errand number. */
+export const createSupportErrand = (newErrand: NewSupportErrandDto): Promise<SupportErrand> =>
+  apiService.post<SupportErrandApiResponse>('supportmanagement/errands', newErrand).then((res) => res.data.data);
 
 /**
  * Saves changes to an errand; send only the fields that change. `version` is the version the changes

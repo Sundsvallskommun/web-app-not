@@ -26,6 +26,7 @@ export const createSupportErrand = async (apiService: ApiService, prefill: NewSu
     reporterUserId: user.username,
     assignedUserId: user.username,
     labels: prefill.labels ?? [],
+    ...(prefill.description ? { description: prefill.description } : {}),
     ...(prefill.stakeholders ? { stakeholders: withoutOrganizationNumberParameters(prefill.stakeholders) } : {}),
     ...(prefill.jsonParameters ? { jsonParameters: prefill.jsonParameters } : {}),
   } satisfies Omit<Errand, 'jsonParameters'> & Pick<NewSupportErrandDto, 'jsonParameters'>;
