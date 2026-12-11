@@ -78,6 +78,7 @@ export const mockAttachmentPurposeId = 'cccccccc-dddd-4eee-8fff-000000000004';
 export const mockSupportNoteId = 'cccccccc-dddd-4eee-8fff-000000000005';
 // A second errand, for a note that belongs to another errand than the one asked about
 export const mockSecondarySupportErrandId = 'cccccccc-dddd-4eee-8fff-000000000006';
+export const mockSupportMeasureId = 'cccccccc-dddd-4eee-8fff-000000000007';
 
 /** A logged-in handler, built from the values above. */
 export const mockUser: User = {

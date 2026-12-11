@@ -24,6 +24,7 @@ describe('ErrandView', () => {
     const mainHeadings = screen.getAllByRole('heading', { level: 2 }).filter((heading) => !heading.closest('aside'));
     expect(mainHeadings.map((heading) => heading.textContent)).toEqual([
       'supporterrand:details.title',
+      'supporterrand:customer_actions.card_title',
       'supporterrand:activity.title',
     ]);
 

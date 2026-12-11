@@ -175,6 +175,7 @@ export interface LegalEntityPersonEngagementsApiResponse {
 }
 
 export interface NewSupportAttachmentInput {
+  channel: NewSupportAttachmentInputChannelEnum;
   /** @format uuid */
   purposeId?: string;
 }
@@ -680,6 +681,40 @@ export interface SupportMeasure {
   version?: number;
 }
 
+export interface SupportMeasureListApiResponse {
+  data: SupportMeasure[];
+  message: string;
+}
+
+export interface SupportErrandVersion {
+  errandVersion: number;
+}
+
+export interface SupportErrandVersionApiResponse {
+  data: SupportErrandVersion;
+  message: string;
+}
+
+export interface SupportMeasureWritten {
+  measure: SupportMeasure;
+  errandVersion: number;
+}
+
+export interface SupportMeasureWrittenApiResponse {
+  data: SupportMeasureWritten;
+  message: string;
+}
+
+export interface SupportMeasureAttachmentCreated {
+  id: string;
+  errandVersion: number;
+}
+
+export interface SupportMeasureAttachmentCreatedApiResponse {
+  data: SupportMeasureAttachmentCreated;
+  message: string;
+}
+
 export interface SupportNotification {
   id?: string;
   created?: string;
@@ -914,6 +949,38 @@ export interface SupportErrandPage {
 export interface SupportErrandPageApiResponse {
   data: SupportErrandPage;
   message: string;
+}
+
+export interface NewSupportMeasureInput {
+  type: NewSupportMeasureInputTypeEnum;
+  /**
+   * @maxLength 255
+   * @pattern \S
+   */
+  title: string;
+  /** @maxLength 3000 */
+  description?: string;
+  /** Defaults to ACTIVE */
+  status?: NewSupportMeasureInputStatusEnum;
+  /** @pattern T\d{2}:\d{2}.*(Z|[+-]\d{2}:\d{2})$ */
+  dueAt?: string;
+  /** @maxLength 255 */
+  responsibleUser?: string;
+}
+
+export interface UpdateSupportMeasureInput {
+  /**
+   * @maxLength 255
+   * @pattern \S
+   */
+  title?: string;
+  /** @maxLength 3000 */
+  description?: string;
+  status?: UpdateSupportMeasureInputStatusEnum;
+  /** @pattern T\d{2}:\d{2}.*(Z|[+-]\d{2}:\d{2})$ */
+  dueAt?: string;
+  /** @maxLength 255 */
+  responsibleUser?: string;
 }
 
 export interface SupportMetadataCategoryType {
@@ -1183,6 +1250,13 @@ export interface UserApiResponse {
   message: string;
 }
 
+export enum NewSupportAttachmentInputChannelEnum {
+  EMAIL = "EMAIL",
+  ESERVICE = "ESERVICE",
+  WEB_UI = "WEB_UI",
+  MY_PAGES = "MY_PAGES",
+}
+
 export enum SupportErrandAttachmentChannelEnum {
   EMAIL = "EMAIL",
   ESERVICE = "ESERVICE",
@@ -1259,6 +1333,26 @@ export enum EnrichedSupportErrandPriorityEnum {
 export enum EnrichedSupportErrandLifecycleEnum {
   DRAFT = "DRAFT",
   ACTIVE = "ACTIVE",
+}
+
+export enum NewSupportMeasureInputTypeEnum {
+  INTERNAL = "INTERNAL",
+  EXTERNAL = "EXTERNAL",
+}
+
+/** Defaults to ACTIVE */
+export enum NewSupportMeasureInputStatusEnum {
+  DRAFT = "DRAFT",
+  ACTIVE = "ACTIVE",
+  COMPLETED = "COMPLETED",
+  CANCELLED = "CANCELLED",
+}
+
+export enum UpdateSupportMeasureInputStatusEnum {
+  DRAFT = "DRAFT",
+  ACTIVE = "ACTIVE",
+  COMPLETED = "COMPLETED",
+  CANCELLED = "CANCELLED",
 }
 
 /** Defaults to INTERNAL */

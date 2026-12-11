@@ -109,6 +109,33 @@ describe('SupportErrandController', () => {
       });
     });
 
+    it("fills in the measures' files, which SupportManagement leaves out of the errand", async () => {
+      const measure = { id: 'measure', type: 'INTERNAL', title: 'Ring tillbaka' };
+      const withFiles = { ...measure, attachments: [{ id: 'file', fileName: 'Bilaga.pdf' }] };
+      upstream.get.mockImplementation(({ url }: { url: string }) =>
+        Promise.resolve({ data: url.endsWith('/measures') ? [withFiles] : { ...errand, measures: [measure] }, message: 'success' }),
+      );
+
+      const response = await call('GET', `/${ERRAND_ID}`);
+
+      expect(await response.json()).toMatchObject({ data: { measures: [withFiles] } });
+      expect(upstream.get).toHaveBeenCalledWith({ url: `${ERRANDS_URL}/${ERRAND_ID}/measures`, sentBy: sentByHandler });
+    });
+
+    it('keeps the measures without files when their files cannot be read', async () => {
+      const measure = { id: 'measure', type: 'INTERNAL', title: 'Ring tillbaka' };
+      upstream.get.mockImplementation(({ url }: { url: string }) =>
+        url.endsWith('/measures')
+          ? Promise.reject(new HttpException(500, 'Internal server error'))
+          : Promise.resolve({ data: { ...errand, measures: [measure] }, message: 'success' }),
+      );
+
+      const response = await call('GET', `/${ERRAND_ID}`);
+
+      expect(response.status).toBe(200);
+      expect(await response.json()).toMatchObject({ data: { measures: [measure] } });
+    });
+
     it('answers 400 without calling upstream when the id is not a UUID', async () => {
       const response = await call('GET', '/..%2F..%2Fmetadata');
 

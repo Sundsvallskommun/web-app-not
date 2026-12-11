@@ -21,6 +21,19 @@ describe('useErrandStore', () => {
     expect(useErrandStore.getState().saveFailed).toBe(false);
   });
 
+  it("holds the errand's measures as read again, keeping its version and whether it is stale", () => {
+    const { setErrand, setMeasures, markStale } = useErrandStore.getState();
+    setErrand(errand);
+    markStale();
+    const measures = [{ id: 'todo', type: 'INTERNAL', attachments: [] }];
+
+    setMeasures(errand.id, measures);
+    setMeasures('another-errand', []);
+
+    expect(useErrandStore.getState().errand).toEqual({ ...errand, measures });
+    expect(useErrandStore.getState().stale).toBe(true);
+  });
+
   it('holds a read errand as no longer stale', () => {
     const { setErrand, markStale } = useErrandStore.getState();
     setErrand(errand);
