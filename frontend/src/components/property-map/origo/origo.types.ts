@@ -53,6 +53,13 @@ export interface MapLocation {
   lon: number;
 }
 
+/** A place to show on the map: the property it is on, a point, or both. As saved on an errand. */
+export interface ShownPlace {
+  propertyDesignation?: string;
+  lat?: number;
+  lon?: number;
+}
+
 /** Origo components are opaque objects handed to `viewer.addComponent`. */
 type OrigoComponent = object;
 

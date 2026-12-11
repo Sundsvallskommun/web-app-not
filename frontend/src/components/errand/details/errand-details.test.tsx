@@ -170,7 +170,8 @@ describe('ErrandDetails', () => {
     });
 
     const places = within(screen.getByRole('list', { name: 'supporterrand:details.place' }));
-    expect(places.getAllByRole('listitem').map(({ textContent }) => textContent)).toEqual([
+    // The text of each place, without its menu.
+    expect(places.getAllByRole('listitem').map((item) => item.firstElementChild?.textContent)).toEqual([
       `${mockStreet}supporterrand:details.propertysupporterrand:details.district`,
       'supporterrand:details.property',
       'WGS 84 1,000000° N, 2,000000° E',
@@ -190,7 +191,9 @@ describe('ErrandDetails', () => {
   });
 
   it('offers a menu for every stakeholder and place', async () => {
-    renderDetails({ errand: { ...errand, id: 'errand-id', places: [{ street: mockStreet }] } });
+    renderDetails({
+      errand: { ...errand, id: 'errand-id', places: [{ street: mockStreet, propertyDesignation: 'FASTIGHET 1' }] },
+    });
 
     await waitFor(() => {
       const choices = screen.getAllByRole('menu', { hidden: true }).map((menu) =>
@@ -201,7 +204,7 @@ describe('ErrandDetails', () => {
       expect(choices).toEqual([
         ['supporterrand:details.edit', 'supporterrand:details.remove'],
         ['supporterrand:details.edit', 'supporterrand:details.remove'],
-        ['supporterrand:details.show_map', 'supporterrand:details.change_place', 'supporterrand:details.remove_place'],
+        ['supporterrand:details.show_map', 'supporterrand:details.remove_place'],
       ]);
     });
   });

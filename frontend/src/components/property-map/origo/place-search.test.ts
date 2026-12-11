@@ -1,6 +1,14 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
-import { fetchPropertyAreas, parseAddresses, parsePlaces, parseProperties, searchPlaces } from './place-search';
+import {
+  fetchPropertyAreas,
+  findPropertyId,
+  parseAddresses,
+  parsePlaces,
+  parseProperties,
+  searchPlaces,
+  withMunicipality,
+} from './place-search';
 
 // Shapes as the Lantmäteriet proxy answers, with srid=3014.
 const PROPERTIES = [
@@ -129,5 +137,44 @@ describe('fetchPropertyAreas', () => {
       )
     );
     expect(await fetchPropertyAreas('property-1')).toHaveLength(3);
+  });
+});
+
+describe('withMunicipality', () => {
+  it('adds the municipality to a designation saved without it, and leaves one with it as it is', () => {
+    expect(withMunicipality(' granlo 1:53 ')).toBe('SUNDSVALL GRANLO 1:53');
+    expect(withMunicipality('SUNDSVALL GRANLO 1:53')).toBe('SUNDSVALL GRANLO 1:53');
+  });
+});
+
+describe('findPropertyId', () => {
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  const property = (name: string, objid: string) => ({
+    geometry: { coordinates: [[1, 2]], type: 'Point' },
+    properties: { name, objid },
+    type: 'Feature',
+  });
+
+  it('finds the property with exactly the designation, not one it begins', async () => {
+    const fetchMock = vi.fn((_url: string) =>
+      Promise.resolve(
+        Response.json([property('SUNDSVALL GRANLO 1:530', 'wrong'), property('SUNDSVALL GRANLO 1:53', 'right')])
+      )
+    );
+    vi.stubGlobal('fetch', fetchMock);
+
+    expect(await findPropertyId('GRANLO 1:53')).toBe('right');
+    expect(fetchMock.mock.calls[0]?.[0]).toContain('q=SUNDSVALL+GRANLO+1%3A53');
+  });
+
+  it('is null when no property has the designation', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(() => Promise.resolve(Response.json([property('SUNDSVALL GRANLO 1:530', 'wrong')])))
+    );
+    expect(await findPropertyId('GRANLO 1:53')).toBeNull();
   });
 });

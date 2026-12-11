@@ -9,7 +9,7 @@ import { useCallback, useEffect, useId, useRef, useState } from 'react';
 
 import { type SelectedFeature, watchSelection } from './map-selection';
 import { addMunicipalityBoundary, isWithinExtent } from './municipality-boundary';
-import type { MapCoordinate, MapLocation, OrigoOlNamespace } from './origo.types';
+import type { MapCoordinate, MapExtent, MapLocation, OrigoOlNamespace, ShownPlace } from './origo.types';
 import { ORIGO_CONFIG, ORIGO_TARGET_ID, PROJECTION } from './origo-config';
 import { loadOrigo } from './origo-loader';
 import {
@@ -19,7 +19,7 @@ import {
   OVERLAY_Z_INDEX,
   userPositionStyle,
 } from './overlay-layers';
-import { fetchPropertyAreas, type SearchHit } from './place-search';
+import { fetchPropertyAreas, findPropertyId, type SearchHit } from './place-search';
 import { addMultiselect, isClickSelecting, locateUserOnce, removeDefaultControls } from './viewer-setup';
 
 interface UseOrigoMapOptions {
@@ -31,7 +31,17 @@ interface UseOrigoMapOptions {
   highlightedId?: string | null;
   /** The selected feature under the pointer, by id; null when the pointer leaves it. Reported on change only. */
   onHoverChange?: (id: string | null) => void;
+  /**
+   * A map to look at only: nothing in it can be picked or selected, and it does not go to the user's position. Fixed
+   * for the life of the map.
+   */
+  viewOnly?: boolean;
+  /** A place to mark and fit the view to: its property outlined, its point marked. */
+  shownPlace?: ShownPlace;
 }
+
+/** How far the shown place's property has come: looked up, outlined, or not found. `none` when it has none. */
+type PropertyLookup = 'none' | 'loading' | 'found' | 'missing';
 
 /** A built map and what the hook needs from it after it has loaded. */
 interface MapRuntime {
@@ -42,6 +52,7 @@ interface MapRuntime {
   userPosition: MapCoordinate | null;
   showLocationMarker: (geometry: Geometry | undefined) => void;
   showHighlight: (geometry: Geometry | undefined) => void;
+  showPlaceOutline: (geometry: Geometry | undefined) => void;
   geometryOf: (id: string) => Geometry | undefined;
   idAt: (coordinate: MapCoordinate) => string | null;
 }
@@ -67,6 +78,25 @@ const loadPropertyAreas = async (ol: OrigoOlNamespace, propertyId: string): Prom
     return null;
   }
 };
+
+/** The land of the property with this designation; null when it can't be found or had. */
+const loadAreasOf = async (ol: OrigoOlNamespace, designation: string): Promise<MultiPolygon | null> => {
+  try {
+    const propertyId = await findPropertyId(designation);
+    return propertyId ? await loadPropertyAreas(ol, propertyId) : null;
+  } catch (error) {
+    console.warn('Failed to find the property.', error);
+    return null;
+  }
+};
+
+/** The smallest extent holding both. */
+const joinExtents = ([minX, minY, maxX, maxY]: MapExtent, [x, y]: MapCoordinate): MapExtent => [
+  Math.min(minX, x),
+  Math.min(minY, y),
+  Math.max(maxX, x),
+  Math.max(maxY, y),
+];
 
 /** A point inside the largest piece: a click there picks the property. */
 const pointInLargestPiece = (areas: MultiPolygon): MapCoordinate | null => {
@@ -97,6 +127,8 @@ export const useOrigoMap = ({
   onSelectionChange,
   highlightedId = null,
   onHoverChange,
+  viewOnly = false,
+  shownPlace,
 }: UseOrigoMapOptions) => {
   // Origo takes its target as a selector; one id per map, so two maps (or an old and a new one) never share it.
   const targetId = `${ORIGO_TARGET_ID}-${useId().replace(/[^\w-]/g, '')}`;
@@ -109,6 +141,7 @@ export const useOrigoMap = ({
   const [mapReady, setMapReady] = useState(false);
   const [hasUserPosition, setHasUserPosition] = useState(false);
   const [outsideMunicipality, setOutsideMunicipality] = useState(false);
+  const [propertyLookup, setPropertyLookup] = useState<PropertyLookup>('none');
 
   useEffect(() => {
     callbacksRef.current = { onLocationChange, onSelectionChange, onHoverChange };
@@ -186,6 +219,8 @@ export const useOrigoMap = ({
       // A copy for every map: Origo changes the options it is given (it turns the layer list around, among other
       // things), so a map built from the shared config would get what the one before left.
       const config = { ...structuredClone(ORIGO_CONFIG), target: `#${targetId}` };
+      // Nothing to select in a map to look at: a click on a layer then asks nothing and draws no selection.
+      if (viewOnly) config.layers = config.layers.map((layer) => ({ ...layer, queryable: false }));
       // No sprites of Origo's own: `loadOrigo` has put ours in the document, once for all maps.
       const origo = Origo(config, { svgSprites: [] });
 
@@ -199,7 +234,7 @@ export const useOrigoMap = ({
         builtMap = map;
 
         removeDefaultControls(map, element);
-        addMultiselect(viewer);
+        if (!viewOnly) addMultiselect(viewer);
 
         let hoveredId: string | null = null;
         reportHover = (id: string | null) => {
@@ -225,10 +260,11 @@ export const useOrigoMap = ({
         });
         element.addEventListener('mouseleave', onLeave);
 
+        const placeOutline = createOverlayLayer(ol, highlightStyle(ol), OVERLAY_Z_INDEX.placeOutline);
         const highlight = createOverlayLayer(ol, highlightStyle(ol), OVERLAY_Z_INDEX.highlight);
         const userDot = createOverlayLayer(ol, userPositionStyle(ol), OVERLAY_Z_INDEX.userPosition);
         const marker = createOverlayLayer(ol, locationMarkerStyle(ol), OVERLAY_Z_INDEX.locationMarker);
-        [highlight, userDot, marker].forEach(({ layer }) => {
+        [placeOutline, highlight, userDot, marker].forEach(({ layer }) => {
           map.addLayer(layer);
         });
 
@@ -239,19 +275,23 @@ export const useOrigoMap = ({
           userPosition: null,
           showLocationMarker: marker.show,
           showHighlight: highlight.show,
+          showPlaceOutline: placeOutline.show,
           geometryOf: selection.geometryOf,
           idAt: selection.idAt,
         };
         runtimeRef.current = runtime;
         setMapReady(true);
 
-        stopLocating = locateUserOnce(ol, map, (coordinate) => {
-          if (!isWithinMunicipality(runtime, coordinate)) return;
-          runtime.userPosition = coordinate;
-          setHasUserPosition(true);
-          userDot.show(new ol.geom.Point(coordinate));
-          map.getView().animate({ center: coordinate, zoom: PROJECTION.userZoom });
-        });
+        // A map to look at stays on what it shows.
+        if (!viewOnly) {
+          stopLocating = locateUserOnce(ol, map, (coordinate) => {
+            if (!isWithinMunicipality(runtime, coordinate)) return;
+            runtime.userPosition = coordinate;
+            setHasUserPosition(true);
+            userDot.show(new ol.geom.Point(coordinate));
+            map.getView().animate({ center: coordinate, zoom: PROJECTION.userZoom });
+          });
+        }
 
         addMunicipalityBoundary(ol, map)
           .then((municipality) => {
@@ -265,7 +305,7 @@ export const useOrigoMap = ({
         // Doesn't stop the click: Origo's feature info and the multiselect plugin still get it. Clicks that draw an
         // area (box, circle, polygon) leave the picked location where it is.
         map.on('click', ({ coordinate: [x, y] }) => {
-          if (x === undefined || y === undefined || !isClickSelecting(element)) return;
+          if (viewOnly || x === undefined || y === undefined || !isClickSelecting(element)) return;
           selectLocation([x, y]);
         });
       });
@@ -288,7 +328,52 @@ export const useOrigoMap = ({
       runtimeRef.current = null;
       setMapReady(false);
     };
-  }, [targetId, selectLocation]);
+  }, [targetId, selectLocation, viewOnly]);
+
+  // Marks the shown place and fits the view to it, once the map is there and whenever the place changes.
+  const placeDesignation = shownPlace?.propertyDesignation;
+  const placeLat = shownPlace?.lat;
+  const placeLon = shownPlace?.lon;
+  useEffect(() => {
+    const runtime = runtimeRef.current;
+    if (!mapReady || !runtime) return undefined;
+    let replaced = false;
+    const { ol, map } = runtime;
+    const point =
+      placeLat !== undefined && placeLon !== undefined ?
+        (ol.proj.fromLonLat([placeLon, placeLat], PROJECTION.code) as MapCoordinate)
+      : null;
+    runtime.showLocationMarker(point ? new ol.geom.Point(point) : undefined);
+    if (point) {
+      map.getView().setCenter(point);
+      map.getView().setZoom(PROJECTION.userZoom);
+    }
+
+    // The property is looked up after: a point is shown at once, and fitted to the property with it once found.
+    const outline = async () => {
+      if (!placeDesignation) {
+        runtime.showPlaceOutline(undefined);
+        setPropertyLookup('none');
+        return;
+      }
+      setPropertyLookup('loading');
+      const areas = await loadAreasOf(ol, placeDesignation);
+      if (replaced) return;
+      runtime.showPlaceOutline(areas ?? undefined);
+      setPropertyLookup(areas ? 'found' : 'missing');
+      if (!areas) return;
+      const [minX = 0, minY = 0, maxX = 0, maxY = 0] = areas.getExtent();
+      const extent: MapExtent = [minX, minY, maxX, maxY];
+      map.getView().fit(point ? joinExtents(extent, point) : extent, {
+        padding: PROPERTY_FIT_PADDING,
+        maxZoom: PROJECTION.propertyMaxZoom,
+      });
+    };
+    void outline();
+    return () => {
+      replaced = true;
+    };
+  }, [mapReady, placeDesignation, placeLat, placeLon]);
 
   useEffect(() => {
     const runtime = runtimeRef.current;
@@ -306,6 +391,7 @@ export const useOrigoMap = ({
     loading,
     hasUserPosition,
     outsideMunicipality,
+    propertyLookup,
     goToUserPosition,
     goToSearchHit,
     selectedIdAt,

@@ -81,6 +81,19 @@ const fetchJson = async (url: string, signal?: AbortSignal): Promise<unknown> =>
   return response.json();
 };
 
+/** A designation as Lantmäteriet names the property, with the municipality: it may have been saved without. */
+export const withMunicipality = (designation: string) => {
+  const upper = designation.trim().toUpperCase();
+  return upper.startsWith(`${MUNICIPALITY_NAME} `) ? upper : `${MUNICIPALITY_NAME} ${upper}`;
+};
+
+/** Lantmäteriet's id of the property with exactly this designation; null when there is none. */
+export const findPropertyId = async (designation: string, signal?: AbortSignal): Promise<string | null> => {
+  const name = withMunicipality(designation);
+  const hits = parseProperties(await fetchJson(searchUrl('registerenheter', { q: name }), signal));
+  return hits.find(({ label }) => label === name)?.propertyId ?? null;
+};
+
 /**
  * Searches properties, addresses and place names in the municipality, each kind sorted by name. A kind whose search
  * fails is left out; only when all three fail does this reject.

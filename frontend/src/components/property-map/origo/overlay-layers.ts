@@ -8,9 +8,10 @@ import { LEGEND_HIDDEN_GROUP } from './origo-config';
 export const OVERLAY_Z_INDEX = {
   municipalityMask: 1,
   municipalityBorder: 2,
-  highlight: 3,
-  userPosition: 4,
-  locationMarker: 5,
+  placeOutline: 3,
+  highlight: 4,
+  userPosition: 5,
+  locationMarker: 6,
 } as const;
 
 /**

@@ -24,7 +24,6 @@
     "edit": "Redigera",
     "remove": "Ta bort",
     "show_map": "Visa karta",
-    "change_place": "Ändra plats",
     "remove_place": "Ta bort plats",
     "add": "Lägg till",
     "add_place": "Lägg till plats",
@@ -213,6 +212,9 @@
   },
   "place": {
     "close": "Stäng",
+    "map_title": "{{name}} på kartan",
+    "property_loading": "Hämtar fastigheten...",
+    "property_not_found": "Fastigheten {{designation}} kunde inte hittas på kartan.",
     "loading": "Laddar karta...",
     "use_my_position": "Använd min position",
     "search_label": "Sök adress, fastighet eller ort",

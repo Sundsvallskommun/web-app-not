@@ -40,9 +40,11 @@ const row = (designation: string): PropertyRow => ({
 const ROWS = [row(mockPropertyDesignation), row(mockSecondaryPropertyDesignation)];
 
 // Origo cannot run here: the map is a list of the properties "selected" in it, each with its add button, and buttons
-// adding the picked point, on its own or in the first property. The rest of the module is the real one.
+// adding the picked point, on its own or in the first property. A place shown on the map is a line naming it. The rest
+// of the module is the real one.
 vi.mock('@components/property-map', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@components/property-map')>()),
+  PlaceMap: ({ place }: { place: SupportPlace }) => <p>{`map of ${place.propertyDesignation ?? 'a point'}`}</p>,
   PropertyMap: ({
     onAdd,
     isAdded,
@@ -117,6 +119,12 @@ const openMap = () => {
 };
 
 const heldPlaces = () => useErrandStore.getState().errand?.places;
+
+/** The choices in the one place's menu. */
+const menuChoices = () =>
+  within(screen.getByRole('menu', { hidden: true }))
+    .getAllByRole('menuitem', { hidden: true })
+    .map(({ textContent }) => textContent);
 
 const first = <Item,>(items: Item[]): Item => {
   const [item] = items;
@@ -257,11 +265,29 @@ describe('PlaceSection', () => {
     });
   });
 
-  it('offers no adding and no menus when locked', () => {
+  it('offers no adding, and no menu for a place with nothing to show on the map, when locked', () => {
     useErrandStore.getState().setErrand({ ...ERRAND, places: [{ street: mockStreet }] });
     render(<PlaceSection places={[{ street: mockStreet }]} locked />);
 
     expect(screen.queryByRole('button', { name: 'supporterrand:details.add_place' })).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'supporterrand:details.more_choices' })).not.toBeInTheDocument();
+  });
+
+  it('offers only removing a place with nothing to show on the map', () => {
+    renderPlaces([{ street: mockStreet }]);
+    expect(menuChoices()).toEqual(['supporterrand:details.remove_place']);
+  });
+
+  it('shows a place on the map, also when locked', () => {
+    const place = { propertyDesignation: mockFullPropertyDesignation };
+    useErrandStore.getState().setErrand({ ...ERRAND, places: [place] });
+    render(<PlaceSection places={[place]} locked />);
+
+    expect(menuChoices()).toEqual(['supporterrand:details.show_map']);
+    fireEvent.click(screen.getByRole('menuitem', { name: 'supporterrand:details.show_map', hidden: true }));
+    expect(screen.getByText(`map of ${mockFullPropertyDesignation}`)).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: 'supporterrand:place.close' }));
+    expect(screen.queryByText(`map of ${mockFullPropertyDesignation}`)).not.toBeInTheDocument();
   });
 });

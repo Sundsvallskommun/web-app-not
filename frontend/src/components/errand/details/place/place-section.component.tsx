@@ -10,15 +10,16 @@ import RemoveModal from '../shared/remove-modal.component';
 import AddPlaceModal from './add-place-modal.component';
 import { placeName } from './place-helpers';
 import PlaceItem from './place-item.component';
+import ShowPlaceModal from './show-place-modal.component';
 import { usePlaceList } from './use-place-list';
 
 interface PlaceSectionProps {
   places: SupportPlace[];
-  /** Shows the places without letting them be changed. */
+  /** Shows the places without letting them be added or removed; they can still be shown on the map. */
   locked: boolean;
 }
 
-type Dialog = { action: 'add' } | { action: 'remove'; place: SupportPlace };
+type Dialog = { action: 'add' } | { action: 'map' | 'remove'; place: SupportPlace };
 
 /** "Plats": the places the errand concerns. */
 const PlaceSection = ({ places, locked }: PlaceSectionProps) => {
@@ -55,6 +56,9 @@ const PlaceSection = ({ places, locked }: PlaceSectionProps) => {
               key={index}
               place={place}
               locked={locked}
+              onShowMap={() => {
+                setDialog({ action: 'map', place });
+              }}
               onRemove={() => {
                 setDialog({ action: 'remove', place });
               }}
@@ -64,6 +68,9 @@ const PlaceSection = ({ places, locked }: PlaceSectionProps) => {
       }
       {dialog?.action === 'add' ?
         <AddPlaceModal places={places} onAdd={list.add} onClose={close} />
+      : null}
+      {dialog?.action === 'map' ?
+        <ShowPlaceModal place={dialog.place} onClose={close} />
       : null}
       {dialog?.action === 'remove' ?
         <RemoveModal
