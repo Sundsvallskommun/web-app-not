@@ -1,22 +1,30 @@
 import { describe, expect, it } from 'vitest';
 
-import { parseFeatureFlags } from './feature-flags';
+import { type FeatureFlag, parseFeatureFlags } from './feature-flags';
+
+/** Every flag unset, with the given ones set: the tests look at the activity log flag. */
+const env = (values: Partial<Record<FeatureFlag, string>>): Record<FeatureFlag, string | undefined> => ({
+  useActivityLog: undefined,
+  useMap: undefined,
+  ...values,
+});
 
 describe('parseFeatureFlags', () => {
   it('turns a flag on only for "true", in any case and spacing', () => {
-    expect(parseFeatureFlags({ useActivityLog: 'true' })).toEqual({ useActivityLog: true });
-    expect(parseFeatureFlags({ useActivityLog: ' TRUE ' })).toEqual({ useActivityLog: true });
+    expect(parseFeatureFlags(env({ useActivityLog: 'true' }))).toEqual({ useActivityLog: true, useMap: false });
+    expect(parseFeatureFlags(env({ useActivityLog: ' TRUE ' }))).toEqual({ useActivityLog: true, useMap: false });
   });
 
   it('leaves a flag off when it is unset, false or anything else', () => {
-    expect(parseFeatureFlags({ useActivityLog: undefined })).toEqual({ useActivityLog: false });
-    expect(parseFeatureFlags({ useActivityLog: 'false' })).toEqual({ useActivityLog: false });
-    expect(parseFeatureFlags({ useActivityLog: '' })).toEqual({ useActivityLog: false });
+    expect(parseFeatureFlags(env({}))).toEqual({ useActivityLog: false, useMap: false });
+    expect(parseFeatureFlags(env({ useActivityLog: 'false' }))).toEqual({ useActivityLog: false, useMap: false });
+    expect(parseFeatureFlags(env({ useActivityLog: '' }))).toEqual({ useActivityLog: false, useMap: false });
   });
 
   it('leaves a flag off when its build placeholder was never replaced', () => {
-    expect(parseFeatureFlags({ useActivityLog: 'NEXT_PUBLIC_USE_ACTIVITY_LOG_PLACEHOLDER' })).toEqual({
+    expect(parseFeatureFlags(env({ useActivityLog: 'NEXT_PUBLIC_USE_ACTIVITY_LOG_PLACEHOLDER' }))).toEqual({
       useActivityLog: false,
+      useMap: false,
     });
   });
 });

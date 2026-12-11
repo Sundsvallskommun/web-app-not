@@ -15,7 +15,7 @@ describe('ErrandActivity', () => {
   });
 
   it('shows the notes, messages and log tabs when the log is switched on', () => {
-    useFeatureFlagStore.getState().setFlags({ useActivityLog: true });
+    useFeatureFlagStore.getState().setFlags({ ...useFeatureFlagStore.getState().flags, useActivityLog: true });
     render(<ErrandActivity />);
 
     expect(screen.getByRole('heading', { level: 2, name: 'supporterrand:activity.title' })).toBeInTheDocument();
@@ -27,14 +27,14 @@ describe('ErrandActivity', () => {
   });
 
   it('hides the log tab when the feature flag is off', () => {
-    useFeatureFlagStore.getState().setFlags({ useActivityLog: false });
+    useFeatureFlagStore.getState().setFlags({ ...useFeatureFlagStore.getState().flags, useActivityLog: false });
     render(<ErrandActivity />);
 
     expect(tabNames()).toEqual(['supporterrand:activity.tabs.notes', 'supporterrand:activity.tabs.messages']);
   });
 
   it('opens on the notes tab and switches tab on click', () => {
-    useFeatureFlagStore.getState().setFlags({ useActivityLog: true });
+    useFeatureFlagStore.getState().setFlags({ ...useFeatureFlagStore.getState().flags, useActivityLog: true });
     render(<ErrandActivity />);
 
     const notes = screen.getByRole('tab', { name: 'supporterrand:activity.tabs.notes' });

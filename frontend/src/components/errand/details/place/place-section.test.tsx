@@ -2,7 +2,7 @@ import type { MapLocation, PropertyRow } from '@components/property-map';
 import { SupportPlace } from '@data-contracts/backend/data-contracts';
 import { searchPropertiesByDesignation } from '@services/estateinfo/property-service';
 import { saveSupportPlaces } from '@services/supportmanagement/support-place-service';
-import { useErrandStore } from '@stores/index';
+import { useErrandStore, useFeatureFlagStore } from '@stores/index';
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import {
   mockDistrictName,
@@ -134,6 +134,7 @@ const first = <Item,>(items: Item[]): Item => {
 
 describe('PlaceSection', () => {
   beforeEach(() => {
+    useFeatureFlagStore.getState().setFlags({ ...useFeatureFlagStore.getState().flags, useMap: true });
     mockedSearch.mockReset().mockResolvedValue([]);
     mockedSave.mockReset().mockImplementation(saveAsSent);
     toast.mockReset();

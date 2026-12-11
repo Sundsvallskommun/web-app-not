@@ -1,6 +1,7 @@
 'use client';
 
 import { SupportPlace } from '@data-contracts/backend/data-contracts';
+import { useFeatureFlagStore } from '@stores/feature-flag-store';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
@@ -24,6 +25,8 @@ type Dialog = { action: 'add' } | { action: 'map' | 'remove'; place: SupportPlac
 /** "Plats": the places the errand concerns. */
 const PlaceSection = ({ places, locked }: PlaceSectionProps) => {
   const { t } = useTranslation();
+  const flags = useFeatureFlagStore((state) => state.flags);
+  const mapEnabled = flags.useMap;
   const list = usePlaceList();
   const [dialog, setDialog] = useState<Dialog>();
   const close = () => {
@@ -43,7 +46,9 @@ const PlaceSection = ({ places, locked }: PlaceSectionProps) => {
           <AddButton
             label={t('supporterrand:details.add_place')}
             onClick={() => {
-              setDialog({ action: 'add' });
+              if (mapEnabled) {
+                setDialog({ action: 'add' });
+              }
             }}
           />
         )}
@@ -57,7 +62,9 @@ const PlaceSection = ({ places, locked }: PlaceSectionProps) => {
               place={place}
               locked={locked}
               onShowMap={() => {
-                setDialog({ action: 'map', place });
+                if (mapEnabled) {
+                  setDialog({ action: 'map', place });
+                }
               }}
               onRemove={() => {
                 setDialog({ action: 'remove', place });

@@ -1,5 +1,5 @@
 import { EnrichedSupportErrand, SupportMetadataLabel } from '@data-contracts/backend/data-contracts';
-import { useErrandStore, useMetadataStore } from '@stores/index';
+import { useErrandStore, useFeatureFlagStore, useMetadataStore } from '@stores/index';
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { mockOrganizationName, mockSecondaryFirstName, mockSecondaryLastName, mockStreet } from '@utils/test/mock-data';
 import { useWatch } from 'react-hook-form';
@@ -88,6 +88,7 @@ const description = () =>
 
 describe('ErrandDetails', () => {
   beforeEach(() => {
+    useFeatureFlagStore.getState().setFlags({ ...useFeatureFlagStore.getState().flags, useMap: true });
     useMetadataStore.getState().setSupportMetadata({
       roles: [{ name: 'CONTACT', displayName: 'Kontaktperson' }],
       labels: { labelStructure: [label('flat', 'CATEGORY'), label('deep', 'CATEGORY', [label('type', 'TYPE')])] },
