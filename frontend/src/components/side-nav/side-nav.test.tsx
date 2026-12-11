@@ -56,7 +56,14 @@ describe('SideNav', () => {
     render(<SideNav />);
 
     expect(screen.getByRole('button', { name: /organizations/ })).toBeDisabled();
-    expect(screen.getByRole('button', { name: 'layout:side_nav.new_errand' })).toBeDisabled();
+  });
+
+  it('opens a new errand in a tab of its own', () => {
+    render(<SideNav />);
+
+    const newErrand = screen.getByRole('link', { name: 'layout:side_nav.new_errand' });
+    expect(newErrand).toHaveAttribute('href', '/registrera');
+    expect(newErrand).toHaveAttribute('target', '_blank');
   });
 
   it('shows counters, capped at 999', () => {
