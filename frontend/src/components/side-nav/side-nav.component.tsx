@@ -4,6 +4,7 @@ import { errandListHref, parseErrandListParams } from '@components/errand-list/e
 import { Button, cx } from '@sk-web-gui/react';
 import { useUiStore } from '@stores/index';
 import { ChevronsLeft, ChevronsRight, SquareArrowOutUpRight } from 'lucide-react';
+import NextLink from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -19,6 +20,8 @@ const isActivePath = (pathname: string, href?: string) =>
   !!href && (pathname === href || pathname.startsWith(`${href}/`));
 
 const ERRAND_LIST_PATH = '/arenden';
+
+const NEW_ERRAND_PATH = '/registrera';
 
 export default function SideNav() {
   const { t } = useTranslation();
@@ -44,18 +47,20 @@ export default function SideNav() {
         open ? 'w-[32rem] px-6' : 'w-[5.6rem] items-center'
       )}
     >
-      {/* Disabled until the create errand story. */}
+      {/* A new errand opens in a tab of its own, as in the prototype, so the list or errand at hand stays open. */}
       <div className={cx('mb-40', open && CONTENT_INSET)}>
-        <Button
+        <Button.Component
+          as={NextLink}
+          href={NEW_ERRAND_PATH}
+          target="_blank"
           variant="primary"
-          disabled
           rightIcon={open ? <SquareArrowOutUpRight /> : undefined}
           leftIcon={open ? undefined : <SquareArrowOutUpRight />}
           iconButton={!open}
           aria-label={open ? undefined : newErrandLabel}
         >
           {open && newErrandLabel}
-        </Button>
+        </Button.Component>
       </div>
 
       <div className="flex flex-col gap-24">

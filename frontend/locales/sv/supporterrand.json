@@ -158,6 +158,11 @@
     "failed": "Kunde inte tilldela ärendet",
     "no_admins": "Kunde inte hämta handläggarna. Försök igen senare."
   },
+  "register_errand": {
+    "button": "Registrera",
+    "registered": "Nytt ärende skapat: {{errandNumber}}",
+    "failed": "Kunde inte registrera ärendet"
+  },
   "save_errand": {
     "saved": "Ärendet sparades",
     "failed": "Kunde inte spara ärendet"
