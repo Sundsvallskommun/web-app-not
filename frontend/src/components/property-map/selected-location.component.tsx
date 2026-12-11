@@ -1,12 +1,12 @@
 'use client';
 
-import { Button } from '@sk-web-gui/react';
 import { MapPin } from 'lucide-react';
-import { useId, useState } from 'react';
+import { useId } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import type { MapLocation } from './origo/origo.types';
 import { PROJECTION } from './origo/origo-config';
+import PendingButton from './pending-button.component';
 import type { PropertyRow } from './property-row';
 import { formatLatLon } from './wgs84';
 
@@ -34,17 +34,6 @@ const SelectedLocation = ({
 }: SelectedLocationProps) => {
   const { t } = useTranslation();
   const headingId = useId();
-  const [adding, setAdding] = useState(false);
-
-  const add = async () => {
-    setAdding(true);
-    try {
-      await onAdd();
-    } finally {
-      setAdding(false);
-    }
-  };
-
   // One row: heading, then each label next to its value; wraps by pair on narrow screens.
   return (
     <section
@@ -78,10 +67,7 @@ const SelectedLocation = ({
       <span className="ml-auto">
         {added ?
           <span className="text-dark-secondary">{t('supporterrand:place.location_added')}</span>
-        : <Button variant="tertiary" size="sm" loading={adding} disabled={adding} onClick={() => void add()}>
-            {t('supporterrand:place.location_add')}
-          </Button>
-        }
+        : <PendingButton onClick={onAdd}>{t('supporterrand:place.location_add')}</PendingButton>}
       </span>
     </section>
   );

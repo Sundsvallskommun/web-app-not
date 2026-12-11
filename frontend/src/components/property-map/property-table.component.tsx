@@ -1,10 +1,11 @@
 'use client';
 
-import { Button, Link, Pagination, Table } from '@sk-web-gui/react';
+import { Link, Pagination, Table } from '@sk-web-gui/react';
 import { useId, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import type { SelectedFeature } from './origo/map-selection';
+import PendingButton from './pending-button.component';
 import { type PropertyRow, toPropertyRow } from './property-row';
 
 const areaFormat = new Intl.NumberFormat('sv-SE');
@@ -26,22 +27,8 @@ const PropertyTable = ({ features, onAdd, isAdded, onHighlight, highlightedId }:
   const { t } = useTranslation();
   const rows = features.map(toPropertyRow).filter((row) => row !== null);
   const [page, setPage] = useState(1);
-  const [adding, setAdding] = useState<ReadonlySet<string>>(new Set());
   const headingId = useId();
 
-  const add = async (row: PropertyRow) => {
-    if (!onAdd) return;
-    setAdding((ids) => new Set(ids).add(row.id));
-    try {
-      await onAdd(row);
-    } finally {
-      setAdding((ids) => {
-        const next = new Set(ids);
-        next.delete(row.id);
-        return next;
-      });
-    }
-  };
   const pages = Math.max(1, Math.ceil(rows.length / PAGE_SIZE));
   // A new, smaller selection must not leave the table on a page that no longer exists.
   const activePage = Math.min(page, pages);
@@ -94,16 +81,10 @@ const PropertyTable = ({ features, onAdd, isAdded, onHighlight, highlightedId }:
                   <Table.Column>
                     {isAdded?.(row) ?
                       <span className="text-small text-dark-secondary">{t('supporterrand:place.property_added')}</span>
-                    : <Button
-                        variant="tertiary"
-                        size="sm"
-                        loading={adding.has(row.id)}
-                        disabled={adding.has(row.id)}
-                        onClick={() => void add(row)}
-                      >
+                    : <PendingButton onClick={() => onAdd(row)}>
                         {t('supporterrand:place.property_add')}
                         <span className="sr-only"> {row.designation}</span>
-                      </Button>
+                      </PendingButton>
                     }
                   </Table.Column>
                 )}
