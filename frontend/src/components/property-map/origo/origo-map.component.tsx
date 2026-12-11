@@ -1,7 +1,7 @@
 'use client';
 
 import { Button } from '@sk-web-gui/react';
-import { useLayoutEffect, useRef } from 'react';
+import { type ReactNode, useLayoutEffect, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import type { OrigoMapHandle } from './use-origo-map';
@@ -11,10 +11,15 @@ interface OrigoMapProps {
   map: OrigoMapHandle;
   /** Size of the map box; the map has no height of its own. */
   className: string;
+  /**
+   * Shown on top of the map, at the top left beside Origo's zoom and selection buttons. Outside the element Origo
+   * renders into, so clicks and drags on it never reach the map.
+   */
+  overlay?: ReactNode;
 }
 
 /** Shows a map built by `useOrigoMap`: its element is put in here while this is mounted. */
-const OrigoMap = ({ map, className }: OrigoMapProps) => {
+const OrigoMap = ({ map, className, overlay }: OrigoMapProps) => {
   const { t } = useTranslation();
   const { element, loading, hasUserPosition, outsideMunicipality, goToUserPosition } = map;
   const slotRef = useRef<HTMLDivElement>(null);
@@ -37,6 +42,10 @@ const OrigoMap = ({ map, className }: OrigoMapProps) => {
           </div>
         )}
         <div ref={slotRef} className="h-full w-full" />
+        {/* Clear of Origo's buttons on the left (64px) and of the legend, which opens from the bottom right. */}
+        {overlay && !loading ?
+          <div className="absolute left-64 right-16 top-16 z-10 max-w-[36rem]">{overlay}</div>
+        : null}
       </div>
 
       <div aria-live="polite">

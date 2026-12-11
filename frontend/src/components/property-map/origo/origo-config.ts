@@ -42,6 +42,10 @@ interface MapProjection {
   /** Start zoom, and the zoom when centering on the user's position: indexes into `resolutions`. */
   zoom: number;
   userZoom: number;
+  /** Zoom for a place name from the search: a district or village, not a building. */
+  placeZoom: number;
+  /** Closest zoom when fitting the view to a property, so a small one isn't blown up past the map's detail. */
+  propertyMaxZoom: number;
 }
 
 /**
@@ -66,6 +70,23 @@ export const PROJECTION: MapProjection = {
   municipalityExtent: [98072, 6886949, 200899, 6982498],
   zoom: 6,
   userZoom: 9,
+  placeZoom: 7,
+  propertyMaxZoom: 12,
+};
+
+/**
+ * Lantmäteriet's address, property and place-name search, through the municipality's proxy (the services Origo's
+ * lmsearch plugin uses). It answers in any projection given as `srid`, and allows calls from any origin.
+ */
+export const PLACE_SEARCH = {
+  url: 'https://karta.sundsvall.se/origoserver/lm',
+  user: 'sundsvall',
+  /** The municipality code the address and place-name searches are limited to; property search goes by name. */
+  municipalityCode: '2281',
+  /** Shortest query searched. */
+  minLength: 3,
+  /** Most hits shown per kind (property, address, place). */
+  limitPerKind: 8,
 };
 
 export const MUNICIPALITY_WFS_URL = `https://karta.sundsvall.se/geoserver/wfs?service=WFS&version=1.1.0&request=GetFeature&typeName=SundsvallsKommun:SundsvallsKommun_yta&outputFormat=application/json&srsName=${PROJECTION.code}`;

@@ -14,6 +14,8 @@ const loadScript = (src: string): Promise<void> =>
       resolve();
     };
     script.onerror = () => {
+      // Removed, so a retry adds the script again instead of finding this tag and going on without the global.
+      script.remove();
       reject(new Error(`Failed to load script: ${src}`));
     };
     document.head.appendChild(script);
@@ -90,7 +92,6 @@ let loading: Promise<OrigoGlobal> | null = null;
 
 /** Injects the Origo client and the multiselect plugin, resolving with the `Origo` global. */
 export const loadOrigo = (): Promise<OrigoGlobal> => {
-  if (window.Origo && window.Multiselect) return Promise.resolve(window.Origo);
   loading ??= load().catch((error: unknown) => {
     loading = null;
     throw error;

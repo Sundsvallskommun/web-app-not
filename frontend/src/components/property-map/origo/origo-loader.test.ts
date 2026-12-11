@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
-import { loadSprite, remToPx } from './origo-loader';
+import type { OrigoGlobal } from './origo.types';
+import { loadOrigo, loadSprite, remToPx } from './origo-loader';
 
 describe('remToPx', () => {
   it('converts rem values to px for a 16px root', () => {
@@ -55,5 +56,52 @@ describe('loadSprite', () => {
     );
     await loadSprite(url);
     expect(document.querySelector('#test-icon')).not.toBeNull();
+  });
+});
+
+describe('loadOrigo', () => {
+  afterEach(() => {
+    document.head.replaceChildren();
+    document.body.replaceChildren();
+    delete window.Origo;
+    delete window.Multiselect;
+    vi.unstubAllGlobals();
+    vi.restoreAllMocks();
+  });
+
+  /** jsdom loads no scripts: each added script fails, or succeeds and sets the globals. */
+  const scriptsWill = (outcome: 'fail' | 'load') => {
+    const append = document.head.appendChild.bind(document.head);
+    vi.spyOn(document.head, 'appendChild').mockImplementation(<T extends Node>(node: T): T => {
+      append(node);
+      if (node instanceof HTMLScriptElement) {
+        queueMicrotask(() => {
+          if (outcome === 'load') {
+            window.Origo = vi.fn() as unknown as OrigoGlobal;
+            window.Multiselect = vi.fn();
+          }
+          node.dispatchEvent(new Event(outcome === 'load' ? 'load' : 'error'));
+        });
+      }
+      return node;
+    });
+  };
+
+  it('loads the scripts again on a retry after they failed to load', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(() => Promise.resolve(new Response('')))
+    );
+    vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+
+    scriptsWill('fail');
+    await expect(loadOrigo()).rejects.toThrow('Failed to load script');
+    expect(document.querySelector('script')).toBeNull();
+
+    vi.restoreAllMocks();
+    scriptsWill('load');
+    const origo = await loadOrigo();
+    expect(origo).toBe(window.Origo);
+    expect(origo).toBeDefined();
   });
 });

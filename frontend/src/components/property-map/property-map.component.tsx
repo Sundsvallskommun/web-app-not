@@ -6,6 +6,7 @@ import type { SelectedFeature } from './origo/map-selection';
 import type { MapLocation } from './origo/origo.types';
 import OrigoMap from './origo/origo-map.component';
 import { useOrigoMap } from './origo/use-origo-map';
+import PlaceSearch from './place-search.component';
 import { type PropertyRow, toPropertyRow } from './property-row';
 import PropertyTable from './property-table.component';
 import SelectedLocation from './selected-location.component';
@@ -49,7 +50,17 @@ const PropertyMap = ({ onAdd, isAdded, onAddLocation, isLocationAdded, mapClassN
 
   return (
     <div className="flex flex-col gap-16">
-      <OrigoMap map={map} className={mapClassName} />
+      <OrigoMap
+        map={map}
+        className={mapClassName}
+        overlay={
+          <PlaceSearch
+            onPick={(hit) => {
+              void map.goToSearchHit(hit);
+            }}
+          />
+        }
+      />
       {location ?
         <SelectedLocation
           location={location}
