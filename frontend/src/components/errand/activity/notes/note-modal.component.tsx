@@ -13,13 +13,12 @@ import {
   Textarea,
 } from '@sk-web-gui/react';
 import { useMetadataStore } from '@stores/index';
-import { useRef, useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 
-import { fileProblem, MAX_ATTACHMENT_MEGABYTES } from '../../attachments/attachment-helpers';
-import MeasureFilesField, { PendingMeasureFile } from '../../measures/measure-files-field.component';
+import MeasureFilesField from '../../measures/measure-files-field.component';
 import { MeasureFiles } from '../../measures/use-measure-actions';
+import { usePendingFiles } from '../../measures/use-pending-files';
 import { emptyNoteDraft, noteCategoryChoices, NoteDraft, StoredNote, toNoteDraft } from './note-helpers';
 
 // Kept in step with the backend's NewSupportNoteInput (backend/src/dtos/supportmanagement/support-note.input.ts).
@@ -44,32 +43,13 @@ const NoteModal = ({ note, onDownload, onSave, saving, onClose }: NoteModalProps
     handleSubmit,
     formState: { errors },
   } = useForm<NoteDraft>({ defaultValues: note ? toNoteDraft(note) : emptyNoteDraft() });
-  const [added, setAdded] = useState<PendingMeasureFile[]>([]);
-  const [removedIds, setRemovedIds] = useState<string[]>([]);
-  const [rejected, setRejected] = useState<string[]>([]);
-  const nextKey = useRef(0);
+  const { fieldProps, files } = usePendingFiles(note?.attachments);
 
   const choices = noteCategoryChoices(categories, note?.category);
-  const kept = (note?.attachments ?? []).filter(({ id }) => id && !removedIds.includes(id));
   const required = (message: string) => (value: string) => !!value.trim() || message;
 
-  const addFiles = (picked: File[]) => {
-    const accepted: PendingMeasureFile[] = [];
-    const problems: string[] = [];
-    for (const file of picked) {
-      const problem = fileProblem(file);
-      if (problem)
-        problems.push(
-          t(`supporterrand:attachments.rejected.${problem}`, { name: file.name, max: MAX_ATTACHMENT_MEGABYTES })
-        );
-      else accepted.push({ key: String(nextKey.current++), file });
-    }
-    setRejected(problems);
-    setAdded((current) => [...current, ...accepted]);
-  };
-
   const submit = handleSubmit((draft) => {
-    onSave(draft, { added: added.map(({ file }) => file), removedIds });
+    onSave(draft, files);
   });
 
   return (
@@ -124,20 +104,7 @@ const NoteModal = ({ note, onDownload, onSave, saving, onClose }: NoteModalProps
             <FormErrorMessage>{errors.body.message}</FormErrorMessage>
           : null}
         </FormControl>
-        <MeasureFilesField
-          kept={kept}
-          added={added}
-          rejected={rejected}
-          saving={saving}
-          onDownload={onDownload}
-          onFiles={addFiles}
-          onRemoveKept={(id) => {
-            setRemovedIds((current) => [...current, id]);
-          }}
-          onRemoveAdded={(key) => {
-            setAdded((current) => current.filter((pending) => pending.key !== key));
-          }}
-        />
+        <MeasureFilesField {...fieldProps} saving={saving} onDownload={onDownload} />
       </Modal.Content>
       <Modal.Footer>
         <Button variant="secondary" onClick={onClose} disabled={saving}>

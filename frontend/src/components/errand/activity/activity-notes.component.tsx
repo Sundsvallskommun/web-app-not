@@ -67,6 +67,28 @@ const ActivityNotes = () => {
       }
     : undefined;
 
+  const listContent = () => {
+    if (notesState.status === 'loading')
+      return <Spinner className="my-16" aria-label={t('supporterrand:notes.loading')} />;
+    if (notesState.status === 'failed')
+      return <p className="my-16 text-error-text-primary">{t('supporterrand:notes.load_failed')}</p>;
+    if (shown.length === 0) return <p className="my-16 italic text-dark-secondary">{t('supporterrand:notes.empty')}</p>;
+    return (
+      <ul aria-label={t('supporterrand:activity.tabs.notes')} className="list-none m-0 p-0">
+        {shown.map((note) => (
+          <NoteItem
+            key={note.id}
+            note={note}
+            authorName={nameOf(note.createdBy)}
+            categoryLabel={noteCategoryLabel(categories, note.category)}
+            onDownload={download}
+            actions={itemActions}
+          />
+        ))}
+      </ul>
+    );
+  };
+
   return (
     <div className="flex flex-col pt-16">
       <div className="flex items-center gap-16 pb-12 border-b-1 border-divider">
@@ -93,24 +115,7 @@ const ActivityNotes = () => {
           </Button>
         : null}
       </div>
-      {notesState.status === 'loading' ?
-        <Spinner className="my-16" aria-label={t('supporterrand:notes.loading')} />
-      : notesState.status === 'failed' ?
-        <p className="my-16 text-error-text-primary">{t('supporterrand:notes.load_failed')}</p>
-      : shown.length > 0 ?
-        <ul aria-label={t('supporterrand:activity.tabs.notes')} className="list-none m-0 p-0">
-          {shown.map((note) => (
-            <NoteItem
-              key={note.id}
-              note={note}
-              authorName={nameOf(note.createdBy)}
-              categoryLabel={noteCategoryLabel(categories, note.category)}
-              onDownload={download}
-              actions={itemActions}
-            />
-          ))}
-        </ul>
-      : <p className="my-16 italic text-dark-secondary">{t('supporterrand:notes.empty')}</p>}
+      {listContent()}
       {dialog?.action === 'add' || dialog?.action === 'edit' ?
         <NoteModal
           note={dialog.action === 'edit' ? dialog.note : undefined}
