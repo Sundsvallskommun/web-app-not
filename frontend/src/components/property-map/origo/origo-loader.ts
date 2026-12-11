@@ -29,7 +29,7 @@ const ORIGO_REM_PX = 16;
  * would render all of Origo's controls, icons and text at 62.5%.
  */
 export const remToPx = (css: string) =>
-  css.replace(/(-?\d*\.?\d+)rem\b/g, (_match, value: string) => `${Number(value) * ORIGO_REM_PX}px`);
+  css.replace(/(-?(?:\d+(?:\.\d+)?|\.\d+))rem\b/g, (_match, value: string) => `${Number(value) * ORIGO_REM_PX}px`);
 
 /** Inlines a stylesheet with its rem converted to px (see `remToPx`) instead of linking it. */
 const loadStylesheet = async (href: string) => {

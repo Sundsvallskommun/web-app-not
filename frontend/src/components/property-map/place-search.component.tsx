@@ -95,21 +95,23 @@ const PlaceSearch = ({ onPick }: PlaceSearchProps) => {
           key={hits.map(({ key }) => key).join()}
           className="!max-h-[28rem] overflow-y-auto shadow-lg"
         >
-          {hits.map((hit) => (
-            // An option takes plain text only, so the kind goes in it after the name.
-            <SearchField.SuggestionsOption key={hit.key} value={hit.key}>
-              {`${hit.label} (${t(`supporterrand:place.search_kind_${hit.kind}`)})`}
-            </SearchField.SuggestionsOption>
-          ))}
+          {hits.map((hit) => {
+            const kindLabel = t(`supporterrand:place.search_kind_${hit.kind}`);
+            return (
+              // An option takes plain text only, so the kind goes in it after the name.
+              <SearchField.SuggestionsOption key={hit.key} value={hit.key}>
+                {`${hit.label} (${kindLabel})`}
+              </SearchField.SuggestionsOption>
+            );
+          })}
         </SearchField.SuggestionsList>
       </SearchField.Suggestions>
       {/* Always there, so a screen reader hears the text when it comes; only drawn when it has some. */}
-      <p
-        role="status"
-        className={`m-0 self-start rounded-lg bg-background-content px-12 py-4 text-small shadow-lg ${statusText ? '' : 'sr-only'}`}
+      <output
+        className={`block self-start rounded-lg bg-background-content px-12 py-4 text-small shadow-lg ${statusText ? '' : 'sr-only'}`}
       >
         {statusText}
-      </p>
+      </output>
     </div>
   );
 };

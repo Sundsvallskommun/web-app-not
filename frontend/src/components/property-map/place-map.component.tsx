@@ -26,24 +26,18 @@ const PlaceMap = ({ place, className }: PlaceMapProps) => {
         overlay={
           map.propertyLookup === 'loading' ?
             // Set off from the map like the map's own buttons.
-            <div
-              role="status"
-              className="inline-flex items-center gap-8 rounded-lg bg-background-content px-12 py-6 text-small shadow-lg"
-            >
+            <output className="inline-flex items-center gap-8 rounded-lg bg-background-content px-12 py-6 text-small shadow-lg">
               <Spinner size={2} aria-hidden />
               {t('supporterrand:place.property_loading')}
-            </div>
+            </output>
           : null
         }
       />
-      <p
-        role="status"
-        className={`m-0 text-small text-dark-secondary ${map.propertyLookup === 'missing' ? '' : 'sr-only'}`}
-      >
+      <output className={`block text-small text-dark-secondary ${map.propertyLookup === 'missing' ? '' : 'sr-only'}`}>
         {map.propertyLookup === 'missing' ?
           t('supporterrand:place.property_not_found', { designation: place.propertyDesignation })
         : null}
-      </p>
+      </output>
     </div>
   );
 };
