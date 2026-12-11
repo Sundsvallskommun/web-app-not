@@ -1,5 +1,5 @@
 import { EnrichedSupportErrand, SupportMetadataLabel } from '@data-contracts/backend/data-contracts';
-import { useErrandStore, useMetadataStore } from '@stores/index';
+import { useErrandStore, useFeatureFlagStore, useMetadataStore } from '@stores/index';
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { mockOrganizationName, mockSecondaryFirstName, mockSecondaryLastName, mockStreet } from '@utils/test/mock-data';
 import { useWatch } from 'react-hook-form';
@@ -88,6 +88,7 @@ const description = () =>
 
 describe('ErrandDetails', () => {
   beforeEach(() => {
+    useFeatureFlagStore.getState().setFlags({ ...useFeatureFlagStore.getState().flags, useMap: true });
     useMetadataStore.getState().setSupportMetadata({
       roles: [{ name: 'CONTACT', displayName: 'Kontaktperson' }],
       labels: { labelStructure: [label('flat', 'CATEGORY'), label('deep', 'CATEGORY', [label('type', 'TYPE')])] },
@@ -170,7 +171,8 @@ describe('ErrandDetails', () => {
     });
 
     const places = within(screen.getByRole('list', { name: 'supporterrand:details.place' }));
-    expect(places.getAllByRole('listitem').map(({ textContent }) => textContent)).toEqual([
+    // The text of each place, without its menu.
+    expect(places.getAllByRole('listitem').map((item) => item.firstElementChild?.textContent)).toEqual([
       `${mockStreet}supporterrand:details.propertysupporterrand:details.district`,
       'supporterrand:details.property',
       'WGS 84 1,000000° N, 2,000000° E',
@@ -190,7 +192,9 @@ describe('ErrandDetails', () => {
   });
 
   it('offers a menu for every stakeholder and place', async () => {
-    renderDetails({ errand: { ...errand, id: 'errand-id', places: [{ street: mockStreet }] } });
+    renderDetails({
+      errand: { ...errand, id: 'errand-id', places: [{ street: mockStreet, propertyDesignation: 'FASTIGHET 1' }] },
+    });
 
     await waitFor(() => {
       const choices = screen.getAllByRole('menu', { hidden: true }).map((menu) =>
@@ -201,7 +205,7 @@ describe('ErrandDetails', () => {
       expect(choices).toEqual([
         ['supporterrand:details.edit', 'supporterrand:details.remove'],
         ['supporterrand:details.edit', 'supporterrand:details.remove'],
-        ['supporterrand:details.show_map', 'supporterrand:details.change_place', 'supporterrand:details.remove_place'],
+        ['supporterrand:details.show_map', 'supporterrand:details.remove_place'],
       ]);
     });
   });

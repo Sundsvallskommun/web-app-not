@@ -9,6 +9,7 @@
  */
 const featureFlagEnv = {
   useActivityLog: process.env.NEXT_PUBLIC_USE_ACTIVITY_LOG,
+  useMap: process.env.NEXT_PUBLIC_USE_MAP,
 };
 
 export type FeatureFlag = keyof typeof featureFlagEnv;
