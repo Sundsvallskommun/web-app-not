@@ -1,39 +1,19 @@
 import type MultiPolygon from 'ol/geom/MultiPolygon';
 import type OlMap from 'ol/Map';
 
-import type { MapCoordinate, MapExtent, OrigoOlNamespace, PolygonCoordinates } from './origo.types';
+import { extractPolygons } from './geojson';
+import type { MapCoordinate, MapExtent, OrigoOlNamespace } from './origo.types';
 import { MUNICIPALITY_WFS_URL, PROJECTION } from './origo-config';
 import { createOverlayLayer, OVERLAY_Z_INDEX } from './overlay-layers';
 
 const MASK_COLOR = 'rgba(150, 150, 150, 0.55)';
 const BORDER_COLOR = '#005595';
 
-const isRecord = (value: unknown): value is Record<string, unknown> => typeof value === 'object' && value !== null;
-
 /** Bounding-box check, used until the municipality polygon has loaded. */
 export const isWithinExtent = (coordinate: MapCoordinate, extent: MapExtent): boolean => {
   const [minX, minY, maxX, maxY] = extent;
   const [x, y] = coordinate;
   return x >= minX && x <= maxX && y >= minY && y <= maxY;
-};
-
-/** Collects every polygon from a GeoJSON FeatureCollection, flattening MultiPolygons. */
-export const extractPolygons = (geojson: unknown): PolygonCoordinates[] => {
-  if (!isRecord(geojson) || !Array.isArray(geojson.features)) return [];
-
-  const polygons: PolygonCoordinates[] = [];
-  for (const feature of geojson.features as unknown[]) {
-    if (!isRecord(feature) || !isRecord(feature.geometry)) continue;
-    const { type, coordinates } = feature.geometry;
-    if (!Array.isArray(coordinates)) continue;
-
-    if (type === 'Polygon') {
-      polygons.push(coordinates as PolygonCoordinates);
-    } else if (type === 'MultiPolygon') {
-      polygons.push(...(coordinates as PolygonCoordinates[]));
-    }
-  }
-  return polygons;
 };
 
 const projectionRing = () => {

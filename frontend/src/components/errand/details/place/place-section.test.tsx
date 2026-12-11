@@ -40,8 +40,9 @@ const row = (designation: string): PropertyRow => ({
 const ROWS = [row(mockPropertyDesignation), row(mockSecondaryPropertyDesignation)];
 
 // Origo cannot run here: the map is a list of the properties "selected" in it, each with its add button, and buttons
-// adding the picked point, on its own or in the first property.
-vi.mock('@components/property-map', () => ({
+// adding the picked point, on its own or in the first property. The rest of the module is the real one.
+vi.mock('@components/property-map', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@components/property-map')>()),
   PropertyMap: ({
     onAdd,
     isAdded,

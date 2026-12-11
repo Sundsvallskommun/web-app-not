@@ -1,4 +1,4 @@
-import type { MapLocation, PropertyRow } from '@components/property-map';
+import { type MapLocation, type PropertyRow, roundDegrees } from '@components/property-map';
 import { PropertyHit, SupportPlace } from '@data-contracts/backend/data-contracts';
 
 /**
@@ -12,9 +12,6 @@ export const isPlaceOfProperty = (
   const saved = propertyDesignation?.trim().toUpperCase();
   return saved === fullDesignation || saved === designation;
 };
-
-/** Six decimals of a degree, about a decimetre: as "Vald plats" and the place show them. */
-const roundDegrees = (degrees: number) => Math.round(degrees * 1e6) / 1e6;
 
 /** Whether the place is at the point, to the precision it is saved with. */
 export const isPlaceAtLocation = ({ lat, lon }: SupportPlace, location: MapLocation) =>

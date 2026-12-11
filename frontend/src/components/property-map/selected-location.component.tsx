@@ -8,9 +8,9 @@ import { useTranslation } from 'react-i18next';
 import type { MapLocation } from './origo/origo.types';
 import { PROJECTION } from './origo/origo-config';
 import type { PropertyRow } from './property-row';
+import { formatLatLon } from './wgs84';
 
 const meters = new Intl.NumberFormat('sv-SE', { maximumFractionDigits: 0 });
-const degrees = new Intl.NumberFormat('sv-SE', { minimumFractionDigits: 6, maximumFractionDigits: 6 });
 
 interface SelectedLocationProps {
   location: MapLocation;
@@ -66,9 +66,7 @@ const SelectedLocation = ({
         </div>
         <div className="flex flex-wrap gap-x-8 [&>*]:whitespace-nowrap">
           <dt className="text-dark-secondary">{t('supporterrand:place.location_wgs84')}</dt>
-          <dd className="m-0 tabular-nums">
-            {degrees.format(lat)}° N, {degrees.format(lon)}° E
-          </dd>
+          <dd className="m-0 tabular-nums">{formatLatLon(lat, lon)}</dd>
         </div>
         {property ?
           <div className="flex flex-wrap gap-x-8 [&>*]:whitespace-nowrap">

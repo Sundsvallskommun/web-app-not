@@ -1,3 +1,4 @@
+import { extractPolygons, isRecord } from './geojson';
 import type { MapCoordinate, PolygonCoordinates } from './origo.types';
 import { MUNICIPALITY_NAME, PLACE_SEARCH, PROJECTION } from './origo-config';
 
@@ -13,8 +14,6 @@ export interface SearchHit {
   /** Lantmäteriet's id of the property: the property itself, or the one an address lies on. */
   propertyId?: string;
 }
-
-const isRecord = (value: unknown): value is Record<string, unknown> => typeof value === 'object' && value !== null;
 
 const isFiniteNumber = (value: unknown): value is number => typeof value === 'number' && Number.isFinite(value);
 
@@ -113,12 +112,5 @@ export const fetchPropertyAreas = async (propertyId: string, signal?: AbortSigna
     searchUrl(`registerenheter/${encodeURIComponent(propertyId)}/enhetsomraden`, {}),
     signal
   );
-  if (!isRecord(data) || !Array.isArray(data.features)) return [];
-  return data.features.flatMap((feature: unknown): PolygonCoordinates[] => {
-    if (!isRecord(feature) || !isRecord(feature.geometry)) return [];
-    const { type, coordinates } = feature.geometry;
-    if (type === 'Polygon') return [coordinates as PolygonCoordinates];
-    if (type === 'MultiPolygon') return coordinates as PolygonCoordinates[];
-    return [];
-  });
+  return extractPolygons(data);
 };
