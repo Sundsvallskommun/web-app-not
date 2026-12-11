@@ -1063,6 +1063,16 @@ export interface SupportMetadataStatementOutcome {
   modified?: string;
 }
 
+export interface SupportMetadataNoteCategory {
+  id?: string;
+  name?: string;
+  displayName?: string | null;
+  sortOrder?: number | null;
+  deprecated?: boolean;
+  created?: string;
+  modified?: string;
+}
+
 export interface SupportMetadataMeasureType {
   measureGroups?: string[];
   id?: string;
@@ -1104,6 +1114,7 @@ export interface SupportMetadata {
   roles?: SupportMetadataOption[];
   attachmentPurposes?: SupportMetadataOption[];
   measureTypes?: SupportMetadataMeasureType[];
+  noteCategories?: SupportMetadataNoteCategory[];
   decisionOutcomes?: SupportMetadataOption[];
   statementOutcomes?: SupportMetadataStatementOutcome[];
   contactReasons?: SupportMetadataContactReason[];
@@ -1115,61 +1126,86 @@ export interface SupportMetadataApiResponse {
   message: string;
 }
 
-export interface NewSupportNoteInput {
-  /** @pattern \S */
-  body: string;
+export interface SupportNoteParticipantInput {
   /**
-   * Defaults to "Anteckning"
    * @maxLength 255
    * @pattern \S
    */
-  subject?: string;
-  /** Defaults to INTERNAL */
-  noteType?: NewSupportNoteInputNoteTypeEnum;
-  /** @format uuid */
-  partyId?: string;
+  name: string;
+}
+
+export interface NewSupportNoteInput {
+  /**
+   * One of the namespace's note categories, by name
+   * @maxLength 255
+   * @pattern \S
+   */
+  category: string;
+  /**
+   * @maxLength 255
+   * @pattern \S
+   */
+  subject: string;
+  /** @pattern \S */
+  body: string;
+  /** @maxItems 100 */
+  participants?: SupportNoteParticipantInput[];
 }
 
 export interface UpdateSupportNoteInput {
-  /** @pattern \S */
-  body: string;
   /**
-   * Left out keeps the subject the note has
+   * @maxLength 255
+   * @pattern \S
+   */
+  category?: string;
+  /**
    * @maxLength 255
    * @pattern \S
    */
   subject?: string;
+  /** @pattern \S */
+  body?: string;
+  /** @maxItems 100 */
+  participants?: SupportNoteParticipantInput[];
 }
 
 export interface SupportNoteListQuery {
-  /** Defaults to INTERNAL */
-  noteType?: SupportNoteListQueryNoteTypeEnum;
+  /** Only notes of this category */
+  category?: string;
   /**
    * From 1; defaults to 1
    * @min 1
    */
   page?: number;
   /**
-   * Defaults to 12
+   * Defaults to 100
    * @min 1
    * @max 100
    */
   limit?: number;
 }
 
-export interface SupportErrandNote {
-  id?: string;
-  context?: string;
+export interface SupportNoteParticipant {
+  name: string;
+  organizationName?: string;
+  externalIdType?: string;
+  externalId?: string;
   role?: string;
-  clientId?: string;
-  partyId?: string;
+}
+
+export interface SupportNote {
+  id?: string;
+  role?: string;
   subject?: string;
   body?: string;
-  caseId?: string;
+  category?: string;
+  participants?: SupportNoteParticipant[];
+  attachments?: SupportErrandAttachment[];
   createdBy?: string;
   modifiedBy?: string;
   created?: string;
   modified?: string;
+  version?: number;
 }
 
 export interface SupportNotesMeta {
@@ -1181,7 +1217,7 @@ export interface SupportNotesMeta {
 }
 
 export interface SupportNotePage {
-  notes?: SupportErrandNote[];
+  notes?: SupportNote[];
   _meta?: SupportNotesMeta;
 }
 
@@ -1191,7 +1227,7 @@ export interface SupportNotePageApiResponse {
 }
 
 export interface SupportNoteApiResponse {
-  data: SupportErrandNote;
+  data: SupportNote;
   message: string;
 }
 
@@ -1356,18 +1392,6 @@ export enum UpdateSupportMeasureInputStatusEnum {
   CANCELLED = "CANCELLED",
 }
 
-/** Defaults to INTERNAL */
-export enum NewSupportNoteInputNoteTypeEnum {
-  INTERNAL = "INTERNAL",
-  PUBLIC = "PUBLIC",
-}
-
-/** Defaults to INTERNAL */
-export enum SupportNoteListQueryNoteTypeEnum {
-  INTERNAL = "INTERNAL",
-  PUBLIC = "PUBLIC",
-}
-
 /** By when the message was written; defaults to desc, newest first */
 export enum SupportConversationControllerMessagesParamsDirectionEnum {
   Asc = "asc",
@@ -1384,10 +1408,4 @@ export enum SupportErrandControllerCountErrandsParamsPriorityEnum {
   LOW = "LOW",
   MEDIUM = "MEDIUM",
   HIGH = "HIGH",
-}
-
-/** Defaults to INTERNAL */
-export enum SupportNoteControllerListParamsNoteTypeEnum {
-  INTERNAL = "INTERNAL",
-  PUBLIC = "PUBLIC",
 }

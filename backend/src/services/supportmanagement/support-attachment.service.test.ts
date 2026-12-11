@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { getApiBase } from '@/config/api-config';
 import { ErrandAttachmentChannelEnum } from '@/data-contracts/supportmanagement/data-contracts';
 import { HttpException } from '@/exceptions/HttpException';
 import ApiService from '@/services/api.service';
@@ -22,7 +23,7 @@ const postSpy = vi.spyOn(apiService, 'post');
 const patchSpy = vi.spyOn(apiService, 'patch');
 const deleteSpy = vi.spyOn(apiService, 'delete');
 
-const attachmentsUrl = `supportmanagement/18.5/${mockMunicipalityId}/${mockSupportNamespace}/errands/${mockSupportErrandId}/attachments`;
+const attachmentsUrl = `${getApiBase('supportmanagement')}/${mockMunicipalityId}/${mockSupportNamespace}/errands/${mockSupportErrandId}/attachments`;
 const attachmentUrl = `${attachmentsUrl}/${mockSupportAttachmentId}`;
 const created = { data: '', message: 'success', location: `/api/${attachmentsUrl}/${mockSupportAttachmentId}` };
 

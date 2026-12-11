@@ -27,16 +27,16 @@ interface ErrandAttachmentsProps {
   errandId?: string;
   /** A closed errand's attachments can be downloaded, not uploaded, changed or removed. */
   locked: boolean;
-  /** Ids of the files of the errand's to-dos and other measures; the list is read again when they change. */
-  measureFiles?: string;
+  /** Ids of the files of the errand's measures and notes; the list is read again when they change. */
+  linkedFiles?: string;
   /** Told when an attachment has been removed, which also takes it off any to-do or other measure that had it. */
   onRemoved?: () => void;
 }
 
 /** "Bilagor" in the errand sidebar: the newest attachments, uploading more, and every attachment on request. */
-const ErrandAttachments = ({ errandId = '', locked, measureFiles, onRemoved }: ErrandAttachmentsProps) => {
+const ErrandAttachments = ({ errandId = '', locked, linkedFiles, onRemoved }: ErrandAttachmentsProps) => {
   const { t } = useTranslation();
-  const { state, reload } = useAttachments(errandId || undefined, measureFiles);
+  const { state, reload } = useAttachments(errandId || undefined, linkedFiles);
   const actions = useAttachmentActions(errandId, reload);
   const metadataPurposes = useMetadataStore((store) => store.supportMetadata?.attachmentPurposes);
   const [dialog, setDialog] = useState<Dialog>();
