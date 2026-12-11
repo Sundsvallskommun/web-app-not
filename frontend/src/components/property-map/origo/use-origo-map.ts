@@ -88,19 +88,9 @@ const clickAt = (map: OlMap, coordinate: MapCoordinate) => {
   map.dispatchEvent(event as unknown as BaseEvent);
 };
 
-/** Waits until `element` is in the document (Origo finds its target by selector), or until cancelled. */
-const whenConnected = (element: HTMLElement, cancelled: () => boolean) =>
-  new Promise<void>((resolve) => {
-    const check = () => {
-      if (element.isConnected || cancelled()) resolve();
-      else requestAnimationFrame(check);
-    };
-    check();
-  });
-
 /**
- * One Origo map for the lifetime of the calling component. The map lives in `element`, which this hook owns and
- * creates once, so a re-render never rebuilds it; `OrigoMap` puts the element where it is rendered.
+ * One Origo map for the lifetime of the calling component. `OrigoMap` renders the element the map is built in, with
+ * `targetId` and `targetRef`; it must be rendered alongside this hook.
  */
 export const useOrigoMap = ({
   onLocationChange,
@@ -110,14 +100,7 @@ export const useOrigoMap = ({
 }: UseOrigoMapOptions) => {
   // Origo takes its target as a selector; one id per map, so two maps (or an old and a new one) never share it.
   const targetId = `${ORIGO_TARGET_ID}-${useId().replace(/[^\w-]/g, '')}`;
-  // Created on the client only (no document while server rendering); never re-created.
-  const [element] = useState<HTMLDivElement | null>(() => {
-    if (typeof document === 'undefined') return null;
-    const div = document.createElement('div');
-    div.id = targetId;
-    div.className = 'origo-map h-full w-full';
-    return div;
-  });
+  const targetRef = useRef<HTMLDivElement>(null);
   const runtimeRef = useRef<MapRuntime | null>(null);
   // The latest callbacks, so map listeners registered once always call the current ones.
   const callbacksRef = useRef({ onLocationChange, onSelectionChange, onHoverChange });
@@ -184,6 +167,8 @@ export const useOrigoMap = ({
   // Builds the map on mount and takes it down on unmount, so the owner can be remounted
   // (re-keyed, Fast Refresh) without old maps lingering on removed elements.
   useEffect(() => {
+    // Rendered by `OrigoMap`, a child, so it is in the document by the time this runs.
+    const element = targetRef.current;
     if (!element) return undefined;
     let disposed = false;
     let builtMap: OlMap | null = null;
@@ -196,7 +181,6 @@ export const useOrigoMap = ({
 
     const init = async () => {
       const Origo = await loadOrigo();
-      await whenConnected(element, () => disposed);
       if (disposed) return;
 
       // A copy for every map: Origo changes the options it is given (it turns the layer list around, among other
@@ -301,11 +285,10 @@ export const useOrigoMap = ({
       element.removeEventListener('mouseleave', onLeave);
       builtMap?.setTarget(undefined);
       element.replaceChildren();
-      element.remove();
       runtimeRef.current = null;
       setMapReady(false);
     };
-  }, [element, targetId, selectLocation]);
+  }, [targetId, selectLocation]);
 
   useEffect(() => {
     const runtime = runtimeRef.current;
@@ -317,7 +300,16 @@ export const useOrigoMap = ({
   /** The selected feature at a map coordinate, by id (as in `onSelectionChange`), or null. */
   const selectedIdAt = useCallback((coordinate: MapCoordinate) => runtimeRef.current?.idAt(coordinate) ?? null, []);
 
-  return { element, loading, hasUserPosition, outsideMunicipality, goToUserPosition, goToSearchHit, selectedIdAt };
+  return {
+    targetId,
+    targetRef,
+    loading,
+    hasUserPosition,
+    outsideMunicipality,
+    goToUserPosition,
+    goToSearchHit,
+    selectedIdAt,
+  };
 };
 
 export type OrigoMapHandle = ReturnType<typeof useOrigoMap>;

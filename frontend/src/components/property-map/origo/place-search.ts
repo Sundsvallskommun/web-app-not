@@ -1,7 +1,7 @@
 import type { MapCoordinate, PolygonCoordinates } from './origo.types';
 import { MUNICIPALITY_NAME, PLACE_SEARCH, PROJECTION } from './origo-config';
 
-export type SearchHitKind = 'property' | 'address' | 'place';
+type SearchHitKind = 'property' | 'address' | 'place';
 
 /** A search hit, in the map projection. */
 export interface SearchHit {

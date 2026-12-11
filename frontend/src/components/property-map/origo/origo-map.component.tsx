@@ -1,7 +1,7 @@
 'use client';
 
 import { Button } from '@sk-web-gui/react';
-import { type ReactNode, useLayoutEffect, useRef } from 'react';
+import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import type { OrigoMapHandle } from './use-origo-map';
@@ -18,20 +18,10 @@ interface OrigoMapProps {
   overlay?: ReactNode;
 }
 
-/** Shows a map built by `useOrigoMap`: its element is put in here while this is mounted. */
+/** Shows a map built by `useOrigoMap`: renders the element the map is built in. */
 const OrigoMap = ({ map, className, overlay }: OrigoMapProps) => {
   const { t } = useTranslation();
-  const { element, loading, hasUserPosition, outsideMunicipality, goToUserPosition } = map;
-  const slotRef = useRef<HTMLDivElement>(null);
-
-  useLayoutEffect(() => {
-    const slot = slotRef.current;
-    if (!slot || !element) return undefined;
-    slot.appendChild(element);
-    return () => {
-      if (element.parentNode === slot) slot.removeChild(element);
-    };
-  }, [element]);
+  const { targetId, targetRef, loading, hasUserPosition, outsideMunicipality, goToUserPosition } = map;
 
   return (
     <div>
@@ -41,7 +31,8 @@ const OrigoMap = ({ map, className, overlay }: OrigoMapProps) => {
             <p className="text-dark-secondary">{t('supporterrand:place.loading')}</p>
           </div>
         )}
-        <div ref={slotRef} className="h-full w-full" />
+        {/* Origo fills this element itself; React never renders anything into it. */}
+        <div ref={targetRef} id={targetId} className="origo-map h-full w-full" />
         {/* Clear of Origo's buttons on the left (64px) and of the legend, which opens from the bottom right. */}
         {overlay && !loading ?
           <div className="absolute left-64 right-16 top-16 z-10 max-w-[36rem]">{overlay}</div>
