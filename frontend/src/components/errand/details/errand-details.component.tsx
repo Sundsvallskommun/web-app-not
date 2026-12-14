@@ -4,6 +4,7 @@ import { useErrandStore } from '@stores/index';
 import { useTranslation } from 'react-i18next';
 
 import CollapsibleErrandCard from '../collapsible-errand-card.component';
+import ChannelField from './channel-field.component';
 import DescriptionField from './description-field.component';
 import ErrandDetailsSummary from './errand-details-summary.component';
 import ErrandTypeField from './errand-type/errand-type-field.component';
@@ -50,6 +51,7 @@ const ErrandDetails = ({ errandId, locked }: ErrandDetailsProps) => {
         </div>
         <div className="min-w-0 xl:pl-32 flex flex-col gap-24">
           <ErrandTypeField disabled={locked} />
+          <ChannelField disabled={locked} />
           <DescriptionField disabled={locked} />
           <PlaceSection places={places} locked={lockedUntilStored} />
         </div>

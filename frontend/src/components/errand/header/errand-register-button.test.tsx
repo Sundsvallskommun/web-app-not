@@ -54,7 +54,7 @@ describe('ErrandRegisterButton', () => {
     await waitFor(() => {
       expect(replace).toHaveBeenCalledWith('/arende/NOT-26120002');
     });
-    expect(mockedCreate).toHaveBeenCalledWith({ description: 'Ringde om bygglov', labels: [] });
+    expect(mockedCreate).toHaveBeenCalledWith({ description: 'Ringde om bygglov', labels: [], channel: 'PHONE' });
     expect(toast).toHaveBeenCalledWith({ status: 'success', message: 'supporterrand:register_errand.registered' });
     // Leaving for the stored errand does not ask about changes not saved.
     expect(screen.getByText('unchanged')).toBeInTheDocument();
@@ -69,7 +69,7 @@ describe('ErrandRegisterButton', () => {
     await waitFor(() => {
       expect(replace).toHaveBeenCalledWith('/arende/NOT-26120003');
     });
-    expect(mockedCreate).toHaveBeenCalledWith({ description: '', labels: [] });
+    expect(mockedCreate).toHaveBeenCalledWith({ description: '', labels: [], channel: 'PHONE' });
   });
 
   it('stays on the new errand, with its changes, when it cannot be registered', async () => {

@@ -14,6 +14,7 @@ type FieldChanges = {
 const ERRAND_FIELD_CHANGES: FieldChanges = {
   description: (description) => ({ description }),
   labels: relabeling,
+  channel: (channel) => ({ channel }),
 };
 
 export const ERRAND_FIELDS = Object.keys(ERRAND_FIELD_CHANGES) as (keyof ErrandFormValues)[];

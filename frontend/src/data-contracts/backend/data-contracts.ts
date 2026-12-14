@@ -575,6 +575,8 @@ export interface SupportStakeholderInput {
 
 export interface NewSupportErrandDto {
   description?: string;
+  /** @maxLength 255 */
+  channel?: string;
   labels?: SupportLabelInput[];
   stakeholders?: SupportStakeholderInput[];
   jsonParameters?: SupportJsonParameterInput[];

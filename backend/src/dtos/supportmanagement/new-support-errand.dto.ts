@@ -1,5 +1,5 @@
 import { Type } from 'class-transformer';
-import { IsArray, IsOptional, IsString, ValidateNested } from 'class-validator';
+import { IsArray, IsOptional, IsString, MaxLength, ValidateNested } from 'class-validator';
 
 import { SupportJsonParameterInput } from './support-json-parameter.input';
 import { SupportLabelInput } from './support-label.input';
@@ -10,6 +10,10 @@ export class NewSupportErrandDto {
   @IsString()
   @IsOptional()
   description?: string;
+  @IsString()
+  @MaxLength(255)
+  @IsOptional()
+  channel?: string;
   @IsArray()
   @ValidateNested({ each: true })
   @Type(() => SupportLabelInput)

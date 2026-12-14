@@ -30,18 +30,24 @@ export const isClosedErrand = (status?: string): boolean => !!status && CLOSED_S
 
 export const isSuspendedErrand = (status?: string): boolean => !!status && SUSPENDED_STATUSES.includes(status);
 
-/** The channels an errand can come through, named in `supporterrand:channel`. */
+/** The channels an errand can come through, in the order Draken offers them, named in `supporterrand:channel`. */
 export const CHANNELS = [
+  'PHONE',
   'CHAT',
   'EMAIL',
   'IN_PERSON',
   'SOCIAL_MEDIA',
-  'PHONE',
-  'WEB_UI',
   'ESERVICE',
   'ESERVICE_INTERNAL',
+  'WEB_UI',
   'MIGRATION',
 ];
+
+/**
+ * The channel a new errand is registered with, unless the handler chooses another.
+ * Keep in step with `NEW_SUPPORT_ERRAND_DEFAULTS` in backend/src/config/supportmanagement.ts.
+ */
+export const NEW_ERRAND_CHANNEL = 'PHONE';
 
 /** An errand's priorities, highest first, named in `supporterrand:priority`. */
 export const PRIORITIES = [
