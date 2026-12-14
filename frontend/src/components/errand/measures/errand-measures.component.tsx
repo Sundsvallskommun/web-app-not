@@ -7,10 +7,10 @@ import { useTranslation } from 'react-i18next';
 
 import { isClosedErrand } from '../../../config/supportmanagement';
 import ErrandCard from '../errand-card.component';
+import RemoveModal from '../shared/remove-modal.component';
 import CustomerActionItem from './customer-action-item.component';
 import { customerActionsOf, StoredMeasure } from './measure-helpers';
 import MeasureModal from './measure-modal.component';
-import RemoveMeasureModal from './remove-measure-modal.component';
 import { useMeasureActions } from './use-measure-actions';
 
 type Dialog = { action: 'add' } | { action: 'edit' | 'remove'; measure: StoredMeasure };
@@ -68,9 +68,10 @@ const ErrandMeasures = ({ errand }: { errand?: EnrichedSupportErrand }) => {
             />
           : null}
           {dialog?.action === 'remove' ?
-            <RemoveMeasureModal
-              kind="customer_actions"
-              title={dialog.measure.title ?? ''}
+            <RemoveModal
+              title={t('supporterrand:customer_actions.remove_title')}
+              question={t('supporterrand:customer_actions.remove_question', { title: dialog.measure.title ?? '' })}
+              removeLabel={t('supporterrand:todos.remove')}
               saving={actions.saving}
               onRemove={() => void closeIfDone(actions.remove(dialog.measure))}
               onClose={close}

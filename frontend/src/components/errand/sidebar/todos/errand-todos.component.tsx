@@ -11,8 +11,8 @@ import { downloadAttachment } from '../../attachments/download-attachment';
 import AddButton from '../../details/shared/add-button.component';
 import { isDone, StoredMeasure, todosOf } from '../../measures/measure-helpers';
 import MeasureModal from '../../measures/measure-modal.component';
-import RemoveMeasureModal from '../../measures/remove-measure-modal.component';
 import { useMeasureActions } from '../../measures/use-measure-actions';
+import RemoveModal from '../../shared/remove-modal.component';
 import SidebarSection from '../sidebar-section.component';
 import TodoItem from './todo-item.component';
 
@@ -91,8 +91,10 @@ const ErrandTodos = ({ errand }: { errand?: EnrichedSupportErrand }) => {
             />
           : null}
           {dialog?.action === 'remove' ?
-            <RemoveMeasureModal
-              title={dialog.todo.title ?? ''}
+            <RemoveModal
+              title={t('supporterrand:todos.remove_title')}
+              question={t('supporterrand:todos.remove_question', { title: dialog.todo.title ?? '' })}
+              removeLabel={t('supporterrand:todos.remove')}
               saving={actions.saving}
               onRemove={() => void closeIfDone(actions.remove(dialog.todo))}
               onClose={close}

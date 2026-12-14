@@ -6,8 +6,8 @@ import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { SaveOutcome } from '../../save/use-save-errand';
+import RemoveModal from '../../shared/remove-modal.component';
 import AddButton from '../shared/add-button.component';
-import RemoveModal from '../shared/remove-modal.component';
 import { fromDraft } from './stakeholder-draft';
 import { stakeholderName } from './stakeholder-helpers';
 import StakeholderItem from './stakeholder-item.component';
