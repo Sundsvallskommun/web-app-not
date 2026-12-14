@@ -13,15 +13,17 @@ describe('useFeatureFlagStore', () => {
   });
 
   it('answers whether a flag is enabled', () => {
-    useFeatureFlagStore.getState().setFlags({ useActivityLog: true });
+    useFeatureFlagStore.getState().setFlags({ ...useFeatureFlagStore.getState().flags, useActivityLog: true });
     expect(useFeatureFlagStore.getState().isEnabled('useActivityLog')).toBe(true);
 
-    useFeatureFlagStore.getState().setFlags({ useActivityLog: false });
+    useFeatureFlagStore.getState().setFlags({ ...useFeatureFlagStore.getState().flags, useActivityLog: false });
     expect(useFeatureFlagStore.getState().isEnabled('useActivityLog')).toBe(false);
   });
 
   it('goes back to the env flags on reset', () => {
-    useFeatureFlagStore.getState().setFlags({ useActivityLog: !envFeatureFlags().useActivityLog });
+    useFeatureFlagStore
+      .getState()
+      .setFlags({ ...useFeatureFlagStore.getState().flags, useActivityLog: !envFeatureFlags().useActivityLog });
 
     useFeatureFlagStore.getState().reset();
 

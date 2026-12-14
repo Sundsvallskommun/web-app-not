@@ -61,6 +61,7 @@ services:
       NEXT_PUBLIC_PROTECTED_ROUTES: ${NEXT_PUBLIC_PROTECTED_ROUTES-}
       # Feature flags; see frontend/src/config/feature-flags.ts.
       NEXT_PUBLIC_USE_ACTIVITY_LOG: ${NEXT_PUBLIC_USE_ACTIVITY_LOG-false}
+      NEXT_PUBLIC_USE_MAP: ${NEXT_PUBLIC_USE_MAP-false}
       DOMAIN_NAME: ${DOMAIN_NAME-}
       ADMIN_URL: ${ADMIN_URL-}
       # Server-only backend address. The default Compose network resolves the

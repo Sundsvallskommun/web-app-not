@@ -46,3 +46,14 @@ export const mockColleagueAdUsername = 'kol01leg';
 export const mockColleagueAdDisplayName = 'Kollega Kollegsson';
 export const mockOtherAdUsername = 'and01ann';
 export const mockOtherAdDisplayName = 'Annan Andersson';
+
+// Properties, made up for tests: a designation as the map shows it, and with the municipality as estate-info and the
+// errand keep it.
+export const mockPropertyTract = 'TESTTRAKTEN';
+export const mockPropertyDesignation = 'TESTTRAKTEN 1:1';
+export const mockFullPropertyDesignation = 'SUNDSVALL TESTTRAKTEN 1:1';
+export const mockSecondaryPropertyDesignation = 'TESTTRAKTEN 2:2';
+export const mockDistrictName = 'Testdistriktet';
+// A point in central Sundsvall (WGS84), as a click on the map gives it; it is no one's address.
+export const mockLatitude = 62.390812;
+export const mockLongitude = 17.306943;
