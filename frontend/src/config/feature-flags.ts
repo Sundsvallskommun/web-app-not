@@ -10,6 +10,8 @@
 const featureFlagEnv = {
   useActivityLog: process.env.NEXT_PUBLIC_USE_ACTIVITY_LOG,
   useMap: process.env.NEXT_PUBLIC_USE_MAP,
+  /** Shows when and from what the running build was deployed; on in test. See config/deploy-info.ts. */
+  useDeployInfo: process.env.NEXT_PUBLIC_USE_DEPLOY_INFO,
 };
 
 export type FeatureFlag = keyof typeof featureFlagEnv;
