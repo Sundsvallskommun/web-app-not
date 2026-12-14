@@ -3,8 +3,11 @@ import { MUNICIPALITY_ID, SUPPORTMANAGEMENT_NAMESPACE } from '@config';
 import { getApiBase } from '@/config/api-config';
 import { Errand, Priority } from '@/data-contracts/supportmanagement/data-contracts';
 
-export const supportErrandsPath = (...subPaths: string[]): string =>
-  [getApiBase('supportmanagement'), MUNICIPALITY_ID, SUPPORTMANAGEMENT_NAMESPACE, 'errands', ...subPaths].join('/');
+/** Errands in any namespace, for the errands of other namespaces that NOT reads, such as related errands. */
+export const namespaceErrandsPath = (namespace: string, ...subPaths: string[]): string =>
+  [getApiBase('supportmanagement'), MUNICIPALITY_ID, namespace, 'errands', ...subPaths].join('/');
+
+export const supportErrandsPath = (...subPaths: string[]): string => namespaceErrandsPath(SUPPORTMANAGEMENT_NAMESPACE, ...subPaths);
 
 export const supportMetadataPath = (...subPaths: string[]): string =>
   [getApiBase('supportmanagement'), MUNICIPALITY_ID, SUPPORTMANAGEMENT_NAMESPACE, 'metadata', ...subPaths].join('/');

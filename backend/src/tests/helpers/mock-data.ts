@@ -80,6 +80,15 @@ export const mockSupportNoteId = 'cccccccc-dddd-4eee-8fff-000000000005';
 export const mockSecondarySupportErrandId = 'cccccccc-dddd-4eee-8fff-000000000006';
 export const mockSupportMeasureId = 'cccccccc-dddd-4eee-8fff-000000000007';
 
+// Relations and CaseStatus identifiers; not real errands. Relation ids are UUIDs, CaseData errand ids are numbers.
+export const mockRelationId = 'cccccccc-dddd-4eee-8fff-000000000008';
+export const mockSecondaryRelationId = 'cccccccc-dddd-4eee-8fff-000000000009';
+export const mockMexErrandId = 'cccccccc-dddd-4eee-8fff-00000000000a';
+export const mockMexErrandNumber = 'FOO-2020-000001';
+export const mockCaseDataErrandId = '1001';
+export const mockCaseDataErrandNumber = 'BAR-2020-000001';
+export const mockByggrCaseId = 'BYGG 2020-000001';
+
 /** A logged-in handler, built from the values above. */
 export const mockUser: User = {
   name: `${mockFirstName} ${mockLastName}`,

@@ -5,6 +5,10 @@ export const APIS = [
     version: '2.0',
   },
   {
+    name: 'casestatus',
+    version: '4.3',
+  },
+  {
     name: 'citizen',
     version: '3.0',
   },
@@ -15,6 +19,10 @@ export const APIS = [
   {
     name: 'legalentity',
     version: '2.0',
+  },
+  {
+    name: 'relations',
+    version: '1.1',
   },
   {
     name: 'simulatorserver',

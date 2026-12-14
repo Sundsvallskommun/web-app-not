@@ -1,9 +1,11 @@
 import { ActiveDirectoryController } from './controllers/activedirectory/active-directory.controller';
+import { CaseStatusController } from './controllers/casestatus/case-status.controller';
 import { CitizenController } from './controllers/citizen/citizen.controller';
 import { PropertyController } from './controllers/estateinfo/property.controller';
 import { HealthController } from './controllers/health.controller';
 import { IndexController } from './controllers/index.controller';
 import { LegalEntityController } from './controllers/legalentity/legal-entity.controller';
+import { ErrandRelationController } from './controllers/relations/errand-relation.controller';
 import { SupportAttachmentController } from './controllers/supportmanagement/support-attachment.controller';
 import { SupportConversationController } from './controllers/supportmanagement/support-conversation.controller';
 import { SupportErrandController } from './controllers/supportmanagement/support-errand.controller';
@@ -30,4 +32,6 @@ export const CONTROLLERS = [
   SupportPlaceController,
   PropertyController,
   ActiveDirectoryController,
+  ErrandRelationController,
+  CaseStatusController,
 ];
