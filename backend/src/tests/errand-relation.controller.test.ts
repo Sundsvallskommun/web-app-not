@@ -6,6 +6,7 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vites
 
 import App from '@/app';
 import { BASE_URL_PREFIX } from '@/config';
+import { getApiBase } from '@/config/api-config';
 import { CONTROLLERS } from '@/controllers';
 import { HttpException } from '@/exceptions/HttpException';
 
@@ -43,10 +44,10 @@ vi.mock('@/utils/redis', () => ({
   destroyRedisClient: () => undefined,
 }));
 
-const ERRAND_URL = `supportmanagement/18.5/${mockMunicipalityId}/${mockSupportNamespace}/errands/${mockSupportErrandId}`;
-const MEX_ERRAND_URL = `supportmanagement/18.5/${mockMunicipalityId}/SBK_MEX/errands/${mockMexErrandId}`;
-const RELATIONS_URL = `relations/1.1/${mockMunicipalityId}/relations`;
-const CASE_STATUS_URL = `casestatus/4.3/${mockMunicipalityId}/errands/statuses`;
+const ERRAND_URL = `${getApiBase('supportmanagement')}/${mockMunicipalityId}/${mockSupportNamespace}/errands/${mockSupportErrandId}`;
+const MEX_ERRAND_URL = `${getApiBase('supportmanagement')}/${mockMunicipalityId}/SBK_MEX/errands/${mockMexErrandId}`;
+const RELATIONS_URL = `${getApiBase('relations')}/${mockMunicipalityId}/relations`;
+const CASE_STATUS_URL = `${getApiBase('casestatus')}/${mockMunicipalityId}/errands/statuses`;
 
 const ownErrand = { id: mockSupportErrandId, errandNumber: mockSupportErrandNumber };
 const notErrandEnd = { resourceId: mockSupportErrandId, type: 'case', service: 'supportmanagement', namespace: mockSupportNamespace };

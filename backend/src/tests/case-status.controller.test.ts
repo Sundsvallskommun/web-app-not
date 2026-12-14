@@ -6,6 +6,7 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vites
 
 import App from '@/app';
 import { BASE_URL_PREFIX } from '@/config';
+import { getApiBase } from '@/config/api-config';
 import { CONTROLLERS } from '@/controllers';
 
 import {
@@ -38,7 +39,7 @@ vi.mock('@/utils/redis', () => ({
   destroyRedisClient: () => undefined,
 }));
 
-const CASE_STATUS_URL = `casestatus/4.3/${mockMunicipalityId}/errands/statuses`;
+const CASE_STATUS_URL = `${getApiBase('casestatus')}/${mockMunicipalityId}/errands/statuses`;
 
 const ownCase = {
   caseId: mockSupportErrandId,
