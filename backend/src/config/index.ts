@@ -109,6 +109,19 @@ export const DOMAIN = env.DOMAIN ?? '';
 export const MUNICIPALITY_ID = env.MUNICIPALITY_ID ?? '';
 /** SupportManagement namespace NOT reads and creates errands in. */
 export const SUPPORTMANAGEMENT_NAMESPACE = env.SUPPORTMANAGEMENT_NAMESPACE ?? '';
+/** The values of a comma-separated env var, trimmed, without empty ones. */
+export const parseCommaList = (value: string | undefined): string[] =>
+  (value ?? '')
+    .split(',')
+    .map(item => item.trim())
+    .filter(item => item !== '');
+/**
+ * Namespaces, in any system CaseStatus covers, whose errands NOT may search, link with and show, besides its own, e.g.
+ * SBK_MEX,CONTACTSUNDSVALL. Unset, only NOT's own namespace.
+ */
+export const RELATED_ERRAND_NAMESPACES = parseCommaList(env.RELATED_ERRAND_NAMESPACES);
+/** Systems without namespaces whose errands NOT may search, link with and show, e.g. BYGGR,OPEN_E_PLATFORM. Unset, none. */
+export const RELATED_ERRAND_SYSTEMS = parseCommaList(env.RELATED_ERRAND_SYSTEMS);
 /** Address errand emails are sent from. */
 export const SUPPORTMANAGEMENT_SENDER_EMAIL = env.SUPPORTMANAGEMENT_SENDER_EMAIL ?? '';
 /** Sender shown on errand SMS, at most 11 characters. */

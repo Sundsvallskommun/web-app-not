@@ -1,19 +1,11 @@
-import { MUNICIPALITY_ID, SUPPORTMANAGEMENT_NAMESPACE } from '@config';
+import { MUNICIPALITY_ID, RELATED_ERRAND_NAMESPACES, RELATED_ERRAND_SYSTEMS, SUPPORTMANAGEMENT_NAMESPACE } from '@config';
 
 import { getApiBase } from '@/config/api-config';
 
 export const caseStatusPath = (...subPaths: string[]): string => [getApiBase('casestatus'), MUNICIPALITY_ID, ...subPaths].join('/');
 
-/**
- * CaseStatus answers for errands in every system. NOT shows its own and those of the namespaces below, the ones Draken
- * shows its users who may see other namespaces.
- */
-export const VISIBLE_CASE_NAMESPACES: ReadonlySet<string> = new Set([
-  SUPPORTMANAGEMENT_NAMESPACE,
-  'SBK_MEX',
-  'SBK_PARKING_PERMIT',
-  'CONTACTSUNDSVALL',
-]);
+/** CaseStatus answers for errands in every system. NOT shows those in its own namespace and in RELATED_ERRAND_NAMESPACES. */
+export const VISIBLE_CASE_NAMESPACES: ReadonlySet<string> = new Set([SUPPORTMANAGEMENT_NAMESPACE, ...RELATED_ERRAND_NAMESPACES]);
 
-/** Systems without namespaces whose errands NOT shows. */
-export const VISIBLE_CASE_SYSTEMS: ReadonlySet<string> = new Set(['OPEN_E_PLATFORM', 'BYGGR']);
+/** Systems without namespaces whose errands NOT shows, from RELATED_ERRAND_SYSTEMS. */
+export const VISIBLE_CASE_SYSTEMS: ReadonlySet<string> = new Set(RELATED_ERRAND_SYSTEMS);
