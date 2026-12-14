@@ -293,7 +293,9 @@
     "removed": "Anteckningen togs bort",
     "failed": "Kunde inte spara anteckningen.",
     "remove_failed": "Kunde inte ta bort anteckningen.",
-    "conflict": "Anteckningen har ändrats av någon annan. Den har hämtats på nytt, gör om ändringen."
+    "conflict": "Anteckningen har ändrats av någon annan. Den har hämtats på nytt, gör om ändringen.",
+    "conflict_changed": "Någon annan har ändrat anteckningen medan du skrev. Det du skrivit finns kvar. Spara igen för att skriva över deras ändringar, eller avbryt.",
+    "conflict_removed": "Någon annan har tagit bort anteckningen, så den kan inte sparas. Det du skrivit finns kvar så att du kan kopiera det."
   },
   "attachments": {
     "upload": "Ladda upp",

@@ -31,11 +31,16 @@ interface NoteModalProps {
   /** Saves what the handler entered; the dialog stays open meanwhile, and closes when it is done. */
   onSave: (draft: NoteDraft, files: MeasureFiles) => void;
   saving: boolean;
+  /**
+   * Someone else got there first: `changed` the note since it was opened, so saving again writes over them, or
+   * `removed` it, so it can't be saved. What the handler wrote stays, either way.
+   */
+  conflict?: 'changed' | 'removed';
   onClose: () => void;
 }
 
 /** Adds a note or edits one: its type, subject, participants, text and files. */
-const NoteModal = ({ note, onDownload, onSave, saving, onClose }: NoteModalProps) => {
+const NoteModal = ({ note, onDownload, onSave, saving, conflict, onClose }: NoteModalProps) => {
   const { t } = useTranslation();
   const categories = useMetadataStore((store) => store.supportMetadata?.noteCategories);
   const {
@@ -60,6 +65,11 @@ const NoteModal = ({ note, onDownload, onSave, saving, onClose }: NoteModalProps
       className="w-[64rem] max-w-full"
     >
       <Modal.Content className="flex flex-col gap-24">
+        {conflict ?
+          <p role="alert" className="m-0 text-error-text-primary">
+            {t(`supporterrand:notes.conflict_${conflict}`)}
+          </p>
+        : null}
         <FormControl id="note-category" className="w-full" required invalid={!!errors.category}>
           <FormLabel>{t('supporterrand:notes.category')}</FormLabel>
           <Select
@@ -115,6 +125,7 @@ const NoteModal = ({ note, onDownload, onSave, saving, onClose }: NoteModalProps
           color="vattjom"
           loading={saving}
           loadingText={t('common:saving')}
+          disabled={conflict === 'removed'}
           onClick={() => void submit()}
         >
           {note ? t('common:save') : t('supporterrand:notes.add')}

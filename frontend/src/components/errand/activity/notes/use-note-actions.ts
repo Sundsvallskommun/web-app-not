@@ -22,7 +22,7 @@ const NO_FILES: MeasureFiles = { added: [], removedIds: [] };
 
 /**
  * Adds, changes and removes the errand's notes, says how it went, and reads the notes again after each write. A note
- * changed by someone else since it was read is refused (412): the handler is told, and gets the note as it is now.
+ * changed by someone else since it was read is refused (412), and the notes read again hold it as it is now.
  */
 export const useNoteActions = (errandId: string) => {
   const { t } = useTranslation();
@@ -59,7 +59,8 @@ export const useNoteActions = (errandId: string) => {
 
   const run = async (
     write: () => Promise<void>,
-    messages: { success: string; failure: string }
+    messages: { success: string; failure: string },
+    { tellConflict = true } = {}
   ): Promise<NoteOutcome> => {
     setSaving(true);
     try {
@@ -68,7 +69,7 @@ export const useNoteActions = (errandId: string) => {
       return 'saved';
     } catch (error) {
       if (isConflict(error)) {
-        toast({ status: 'error', message: t('supporterrand:notes.conflict') });
+        if (tellConflict) toast({ status: 'error', message: t('supporterrand:notes.conflict') });
         return 'conflict';
       }
       console.error('Failed to save the note.', error);
@@ -89,17 +90,27 @@ export const useNoteActions = (errandId: string) => {
       { success: t('supporterrand:notes.added'), failure: t('supporterrand:notes.failed') }
     );
 
-  /** Saves what the handler changed; nothing changed saves nothing. */
-  const change = (note: StoredNote, draft: NoteDraft, files: MeasureFiles = NO_FILES): Promise<NoteOutcome> => {
+  /**
+   * Saves what the handler changed since the note was opened; nothing changed saves nothing. `version` is the one to
+   * save against: the note's own, or after a conflict the one read since, to write over what someone else changed. A
+   * conflict is left to the dialog to tell, as it keeps what the handler wrote.
+   */
+  const change = (
+    note: StoredNote,
+    draft: NoteDraft,
+    files: MeasureFiles = NO_FILES,
+    version: number = note.version
+  ): Promise<NoteOutcome> => {
     const changes = noteChanges(note, draft);
     const changesFields = Object.keys(changes).length > 0;
     if (!changesFields && files.added.length === 0 && files.removedIds.length === 0) return Promise.resolve('saved');
     return run(
       async () => {
-        if (changesFields) await updateSupportNote(errandId, note.id, note.version, changes);
+        if (changesFields) await updateSupportNote(errandId, note.id, version, changes);
         await changeFiles(note.id, files);
       },
-      { success: t('supporterrand:notes.saved'), failure: t('supporterrand:notes.failed') }
+      { success: t('supporterrand:notes.saved'), failure: t('supporterrand:notes.failed') },
+      { tellConflict: false }
     );
   };
 

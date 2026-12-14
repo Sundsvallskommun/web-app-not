@@ -58,6 +58,9 @@ const call = {
 };
 const errand: EnrichedSupportErrand = { id: ERRAND_ID, version: 7, status: 'ONGOING' };
 
+const httpError = (status: number) =>
+  new AxiosError('failed', String(status), undefined, undefined, { status } as AxiosResponse);
+
 const showErrand = (shown: EnrichedSupportErrand = errand) => {
   useErrandStore.getState().setErrand(shown);
   render(<ErrandActivity />);
@@ -214,22 +217,65 @@ describe('Anteckningar', () => {
     });
   });
 
-  it('tells the handler when someone else changed the note, and reads the notes again', async () => {
-    mockedUpdate.mockRejectedValue(
-      new AxiosError('Precondition failed', '412', undefined, undefined, { status: 412 } as AxiosResponse)
-    );
+  it('keeps what the handler wrote when someone else changed the note, and saves it over theirs on request', async () => {
+    mockedUpdate.mockRejectedValueOnce(httpError(412)).mockResolvedValue({ ...meeting, version: 5 });
     showErrand();
     await notesList();
 
     openMenu('edit');
+    // Someone else saves a version of their own meanwhile.
+    mockedGet.mockResolvedValue({ notes: [{ ...meeting, body: 'Deras text', version: 4 }] });
     const modal = dialog('supporterrand:notes.edit_title');
     fireEvent.change(field(modal, /supporterrand:notes.subject/), { target: { value: 'Uppföljning' } });
     fireEvent.click(modal.getByRole('button', { name: 'common:save' }));
 
+    expect(await modal.findByRole('alert')).toHaveTextContent('supporterrand:notes.conflict_changed');
+    expect(field(modal, /supporterrand:notes.subject/)).toHaveValue('Uppföljning');
+    expect(toast).not.toHaveBeenCalledWith({ status: 'error', message: 'supporterrand:notes.conflict' });
+
+    fireEvent.click(modal.getByRole('button', { name: 'common:save' }));
     await waitFor(() => {
-      expect(toast).toHaveBeenCalledWith({ status: 'error', message: 'supporterrand:notes.conflict' });
+      expect(screen.queryByRole('dialog', { name: 'supporterrand:notes.edit_title' })).not.toBeInTheDocument();
     });
-    expect(mockedGet).toHaveBeenCalledTimes(2);
+    // Only what the handler changed, against the version read since: their text stays.
+    expect(mockedUpdate).toHaveBeenLastCalledWith(ERRAND_ID, 'meeting', 4, { subject: 'Uppföljning' });
+  });
+
+  it('keeps what the handler wrote, but cannot save it, when someone else removed the note', async () => {
+    mockedUpdate.mockRejectedValue(httpError(404));
+    showErrand();
+    await notesList();
+
+    openMenu('edit');
+    mockedGet.mockResolvedValue({ notes: [] });
+    const modal = dialog('supporterrand:notes.edit_title');
+    fireEvent.change(field(modal, /supporterrand:notes.subject/), { target: { value: 'Uppföljning' } });
+    fireEvent.click(modal.getByRole('button', { name: 'common:save' }));
+
+    expect(await modal.findByRole('alert')).toHaveTextContent('supporterrand:notes.conflict_removed');
+    expect(field(modal, /supporterrand:notes.subject/)).toHaveValue('Uppföljning');
+    expect(modal.getByRole('button', { name: 'common:save' })).toBeDisabled();
+  });
+
+  it('shows ten notes a page, and goes back to the first when the filter changes', async () => {
+    const notes = Array.from({ length: 12 }, (_, index) => ({
+      ...call,
+      id: `call-${String(index)}`,
+      subject: `Samtal ${String(index + 1)}`,
+    }));
+    mockedGet.mockResolvedValue({ notes });
+    showErrand();
+
+    const list = await notesList();
+    expect(list.getAllByRole('listitem')).toHaveLength(10);
+    expect(list.queryByText('Samtal 11')).not.toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Sida 2 av 2.' }));
+    expect(await (await notesList()).findByText('Samtal 11')).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: 'supporterrand:notes.category' }));
+    fireEvent.click(screen.getByRole('menuitemcheckbox', { name: 'Telefonsamtal' }));
+    expect(await (await notesList()).findByText('Samtal 1')).toBeInTheDocument();
   });
 
   it('removes a note once the handler confirms', async () => {

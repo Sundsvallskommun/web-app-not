@@ -2,7 +2,7 @@
 
 import FilterMenu from '@components/errand-list/filter-menu.component';
 import { SupportErrandAttachment } from '@data-contracts/backend/data-contracts';
-import { Button, Spinner, useSnackbar } from '@sk-web-gui/react';
+import { Button, Pagination, Spinner, useSnackbar } from '@sk-web-gui/react';
 import { useErrandStore, useMetadataStore, useNotesStore } from '@stores/index';
 import { Plus } from 'lucide-react';
 import { useState } from 'react';
@@ -12,12 +12,17 @@ import { isClosedErrand } from '../../../config/supportmanagement';
 import { useAdmins } from '../../admins/use-admins';
 import { downloadAttachment } from '../attachments/download-attachment';
 import RemoveMeasureModal from '../measures/remove-measure-modal.component';
-import { isStoredNote, noteCategoryChoices, noteCategoryLabel, StoredNote } from './notes/note-helpers';
+import { MeasureFiles } from '../measures/use-measure-actions';
+import { isStoredNote, noteCategoryChoices, noteCategoryLabel, NoteDraft, StoredNote } from './notes/note-helpers';
 import NoteItem from './notes/note-item.component';
 import NoteModal from './notes/note-modal.component';
 import { useNoteActions } from './notes/use-note-actions';
 
-type Dialog = { action: 'add' } | { action: 'edit' | 'remove'; note: StoredNote };
+/** `conflict`: the last save of the note was refused, as someone else had changed it. */
+type Dialog =
+  { action: 'add' } | { action: 'edit'; note: StoredNote; conflict?: boolean } | { action: 'remove'; note: StoredNote };
+
+const PAGE_SIZE = 10;
 
 /** "Anteckningar": the handlers' notes on the errand, newest first. Anyone may change them on an open errand. */
 const ActivityNotes = () => {
@@ -31,19 +36,43 @@ const ActivityNotes = () => {
   const actions = useNoteActions(errandId);
   const [shownCategories, setShownCategories] = useState<string[]>([]);
   const [dialog, setDialog] = useState<Dialog>();
+  const [page, setPage] = useState(1);
 
   const editable = !!errandId && !isClosedErrand(errandStatus);
   const notes = notesState.status === 'loaded' ? notesState.notes.filter(isStoredNote) : [];
   const shown =
     shownCategories.length > 0 ? notes.filter(({ category }) => category && shownCategories.includes(category)) : notes;
+  const pages = Math.max(1, Math.ceil(shown.length / PAGE_SIZE));
+  // A smaller list, after a removal or a filter, must not leave the list on a page that is gone.
+  const activePage = Math.min(page, pages);
+  const pageNotes = shown.slice((activePage - 1) * PAGE_SIZE, activePage * PAGE_SIZE);
   const nameOf = (username?: string) =>
     admins?.find((admin) => admin.username === username)?.displayName ?? username ?? '';
+
+  // The note being edited as read last, gone when someone else has removed it.
+  const editedNow = dialog?.action === 'edit' ? notes.find(({ id }) => id === dialog.note.id) : undefined;
+  const editConflict = (() => {
+    if (dialog?.action !== 'edit') return undefined;
+    if (notesState.status === 'loaded' && !editedNow) return 'removed';
+    return dialog.conflict ? 'changed' : undefined;
+  })();
 
   const close = () => {
     setDialog(undefined);
   };
   const closeIfDone = async (outcome: Promise<string>) => {
     if ((await outcome) !== 'failed') close();
+  };
+  const addNote = async (draft: NoteDraft, files: MeasureFiles) => {
+    if ((await actions.add(draft, files)) === 'failed') return;
+    close();
+    setPage(1); // the newest first, so the note added is on the first page
+  };
+  /** Stays open on a conflict, keeping what the handler wrote; saving again writes over the version read since. */
+  const changeNote = async (note: StoredNote, draft: NoteDraft, files: MeasureFiles, conflict?: boolean) => {
+    const outcome = await actions.change(note, draft, files, conflict ? editedNow?.version : undefined);
+    if (outcome === 'saved') close();
+    else if (outcome === 'conflict') setDialog({ action: 'edit', note, conflict: true });
   };
 
   const download = (attachment: SupportErrandAttachment) => {
@@ -74,18 +103,34 @@ const ActivityNotes = () => {
       return <p className="my-16 text-error-text-primary">{t('supporterrand:notes.load_failed')}</p>;
     if (shown.length === 0) return <p className="my-16 italic text-dark-secondary">{t('supporterrand:notes.empty')}</p>;
     return (
-      <ul aria-label={t('supporterrand:activity.tabs.notes')} className="list-none m-0 p-0">
-        {shown.map((note) => (
-          <NoteItem
-            key={note.id}
-            note={note}
-            authorName={nameOf(note.createdBy)}
-            categoryLabel={noteCategoryLabel(categories, note.category)}
-            onDownload={download}
-            actions={itemActions}
+      <>
+        <ul aria-label={t('supporterrand:activity.tabs.notes')} className="list-none m-0 p-0">
+          {pageNotes.map((note) => (
+            <NoteItem
+              key={note.id}
+              note={note}
+              authorName={nameOf(note.createdBy)}
+              categoryLabel={noteCategoryLabel(categories, note.category)}
+              onDownload={download}
+              actions={itemActions}
+            />
+          ))}
+        </ul>
+        {pages > 1 ?
+          <Pagination
+            className="mt-16"
+            showFirst
+            showLast
+            pagesBefore={1}
+            pagesAfter={1}
+            showConstantPages
+            fitContainer
+            pages={pages}
+            activePage={activePage}
+            changePage={setPage}
           />
-        ))}
-      </ul>
+        : null}
+      </>
     );
   };
 
@@ -99,7 +144,10 @@ const ActivityNotes = () => {
             label: displayName ?? name ?? '',
           }))}
           selected={shownCategories}
-          onChange={setShownCategories}
+          onChange={(categoryNames) => {
+            setShownCategories(categoryNames);
+            setPage(1);
+          }}
         />
         {editable ?
           <Button
@@ -121,10 +169,11 @@ const ActivityNotes = () => {
           note={dialog.action === 'edit' ? dialog.note : undefined}
           onDownload={download}
           saving={actions.saving}
+          conflict={editConflict}
           onSave={(draft, files) =>
-            void closeIfDone(
-              dialog.action === 'edit' ? actions.change(dialog.note, draft, files) : actions.add(draft, files)
-            )
+            void (dialog.action === 'edit' ?
+              changeNote(dialog.note, draft, files, dialog.conflict)
+            : addNote(draft, files))
           }
           onClose={close}
         />
