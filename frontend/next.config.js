@@ -1,5 +1,14 @@
 /* eslint-disable @typescript-eslint/no-require-imports */
+const { execFileSync } = require('node:child_process');
 const envalid = require('envalid');
+
+const gitValue = (args) => {
+  try {
+    return execFileSync('git', args, { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }).trim();
+  } catch {
+    return '';
+  }
+};
 
 envalid.cleanEnv(process.env, {
   NEXT_PUBLIC_APP_NAME: envalid.str(),
@@ -7,6 +16,11 @@ envalid.cleanEnv(process.env, {
 });
 
 module.exports = {
+  env: {
+    NEXT_PUBLIC_DEPLOY_COMMIT: process.env.NEXT_PUBLIC_DEPLOY_COMMIT || gitValue(['rev-parse', 'HEAD']),
+    NEXT_PUBLIC_DEPLOY_BRANCH: process.env.NEXT_PUBLIC_DEPLOY_BRANCH || gitValue(['rev-parse', '--abbrev-ref', 'HEAD']),
+    NEXT_PUBLIC_DEPLOY_BUILT_AT: new Date().toISOString(),
+  },
   allowedDevOrigins: ['dev.test'],
   output: 'standalone',
   images: {

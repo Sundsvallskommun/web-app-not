@@ -1,5 +1,6 @@
 'use client';
 
+import DeployInfo from '@components/deploy-info/deploy-info.component';
 import { errandListHref, parseErrandListParams } from '@components/errand-list/errand-list-params';
 import { Button, cx } from '@sk-web-gui/react';
 import { useUiStore } from '@stores/index';
@@ -95,10 +96,11 @@ export default function SideNav() {
       {/* Sticks to the bottom of the screen on long pages, so the toggle is always in reach. */}
       <div
         className={cx(
-          'sticky bottom-0 mt-auto self-stretch flex bg-background-200 pt-40 pb-32',
+          'sticky bottom-0 mt-auto self-stretch flex items-end gap-16 bg-background-200 pt-40 pb-32',
           open ? cx('justify-end', CONTENT_INSET) : 'justify-center'
         )}
       >
+        {open && <DeployInfo />}
         <Button
           variant="tertiary"
           iconButton
