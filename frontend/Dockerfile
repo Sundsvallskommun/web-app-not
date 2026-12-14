@@ -20,7 +20,13 @@ COPY .env-cicd .env
 
 ENV NEXT_TELEMETRY_DISABLED=1
 
-RUN yarn build
+# The commit and branch the image is built from, passed by the deploy pipeline; the build context has no .git
+# to read them from. See src/config/deploy-info.ts. Real values inlined by this build rather than placeholders,
+# since an image is built for one commit. Without them (e.g. the CI container check) there is no deploy info.
+ARG DEPLOY_COMMIT=""
+ARG DEPLOY_BRANCH=""
+
+RUN NEXT_PUBLIC_DEPLOY_COMMIT="$DEPLOY_COMMIT" NEXT_PUBLIC_DEPLOY_BRANCH="$DEPLOY_BRANCH" yarn build
 
 FROM node:24-slim AS runner
 

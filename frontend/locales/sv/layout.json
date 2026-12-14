@@ -22,6 +22,12 @@
     "ongoing_errands": "Öppna ärenden",
     "suspended_errands": "Parkerade ärenden"
   },
+  "deploy_info": {
+    "label": "Driftsättning",
+    "deployed": "Driftsatt",
+    "branch": "Branch",
+    "commit": "Commit"
+  },
   "cookies": {
     "title": "Kakor på {{app}}",
     "description": "Vi använder kakor, cookies, för att ge dig en förbättrad upplevelse, sammanställa statistik och för att viss nödvändig funktionalitet ska fungera på webbplatsen.",
