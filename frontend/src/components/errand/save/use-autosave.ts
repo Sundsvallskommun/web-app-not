@@ -12,7 +12,7 @@ import { sameValue } from './same-value';
 import { isStoredErrand } from './stored-errand';
 import { useSaveErrand } from './use-save-errand';
 
-type AutosavedField = 'labels' | 'description';
+type AutosavedField = 'labels' | 'description' | 'channel';
 
 interface AutosaveOptions<Name extends AutosavedField> {
   /** How long the field must rest before it is saved, in ms: 0 for a pick, longer for typing. */

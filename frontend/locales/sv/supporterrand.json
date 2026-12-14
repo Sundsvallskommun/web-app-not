@@ -16,6 +16,8 @@
     "sub_type": "Undertyp",
     "choose": "Välj {{label}}",
     "description": "Beskrivning",
+    "channel": "Inkom via",
+    "choose_channel": "Välj kanal",
     "place": "Plats",
     "no_place": "Ingen plats är angiven.",
     "property": "Fastighet: {{designation}}",
@@ -58,10 +60,10 @@
   "channel": {
     "CHAT": "Chatt",
     "EMAIL": "E-post",
-    "IN_PERSON": "Besök",
+    "IN_PERSON": "Fysiskt möte",
     "SOCIAL_MEDIA": "Sociala medier",
     "PHONE": "Telefon",
-    "WEB_UI": "Draken",
+    "WEB_UI": "Draken webbgränssnitt",
     "ESERVICE": "E-tjänst",
     "ESERVICE_INTERNAL": "E-tjänst (intern)",
     "MIGRATION": "Migrerat ärende"

@@ -49,6 +49,11 @@ describe('createSupportErrand', () => {
     );
   });
 
+  it('creates the errand with the channel it is registered with', async () => {
+    await createSupportErrand(apiService, { channel: 'EMAIL' }, mockUser);
+    expect(postSpy).toHaveBeenCalledWith(expect.objectContaining({ data: expect.objectContaining({ channel: 'EMAIL' }) as unknown }));
+  });
+
   it('refuses an answer that does not say where the new errand is', async () => {
     postSpy.mockResolvedValue({ data: '', message: 'success' });
     await expect(createSupportErrand(apiService, {}, mockUser)).rejects.toMatchObject({ status: 502 });
