@@ -22,7 +22,7 @@ export const APIS = [
   },
   {
     name: 'supportmanagement',
-    version: '18.5',
+    version: '19.1',
   },
 ] as const;
 

@@ -13,15 +13,14 @@ import {
   Select,
   Textarea,
 } from '@sk-web-gui/react';
-import { useRef, useState } from 'react';
 import { Controller, useForm } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 
 import { Admin } from '../../admins/use-admins';
-import { fileProblem, MAX_ATTACHMENT_MEGABYTES } from '../attachments/attachment-helpers';
-import MeasureFilesField, { PendingMeasureFile } from './measure-files-field.component';
+import MeasureFilesField from './measure-files-field.component';
 import { emptyMeasureDraft, MeasureDraft, MeasureKind, StoredMeasure, toMeasureDraft } from './measure-helpers';
 import { MeasureFiles } from './use-measure-actions';
+import { usePendingFiles } from './use-pending-files';
 
 // Kept in step with the backend's NewSupportMeasureInput (backend/src/dtos/supportmanagement/support-measure.input.ts).
 const TITLE_MAX_LENGTH = 255;
@@ -59,32 +58,13 @@ const MeasureModal = ({ kind = 'todos', measure, planning, onSave, saving, onClo
   } = useForm<MeasureDraft>({
     defaultValues: measure ? toMeasureDraft(measure) : emptyMeasureDraft(planning?.defaultResponsible),
   });
-  const [added, setAdded] = useState<PendingMeasureFile[]>([]);
-  const [removedIds, setRemovedIds] = useState<string[]>([]);
-  const [rejected, setRejected] = useState<string[]>([]);
-  const nextKey = useRef(0);
+  const { fieldProps, files } = usePendingFiles(measure?.attachments);
 
   // SupportManagement cannot take a due date away, so one that is set can be changed but not emptied.
   const keepsDueDate = !!measure?.dueAt;
-  const kept = (measure?.attachments ?? []).filter(({ id }) => id && !removedIds.includes(id));
-
-  const addFiles = (picked: File[]) => {
-    const accepted: PendingMeasureFile[] = [];
-    const problems: string[] = [];
-    for (const file of picked) {
-      const problem = fileProblem(file);
-      if (problem)
-        problems.push(
-          t(`supporterrand:attachments.rejected.${problem}`, { name: file.name, max: MAX_ATTACHMENT_MEGABYTES })
-        );
-      else accepted.push({ key: String(nextKey.current++), file });
-    }
-    setRejected(problems);
-    setAdded((current) => [...current, ...accepted]);
-  };
 
   const submit = handleSubmit((draft) => {
-    onSave(draft, { added: added.map(({ file }) => file), removedIds });
+    onSave(draft, files);
   });
 
   return (
@@ -146,20 +126,7 @@ const MeasureModal = ({ kind = 'todos', measure, planning, onSave, saving, onClo
                 : null}
               </FormControl>
             </div>
-            <MeasureFilesField
-              kept={kept}
-              added={added}
-              rejected={rejected}
-              saving={saving}
-              onDownload={planning.onDownload}
-              onFiles={addFiles}
-              onRemoveKept={(id) => {
-                setRemovedIds((current) => [...current, id]);
-              }}
-              onRemoveAdded={(key) => {
-                setAdded((current) => current.filter((pending) => pending.key !== key));
-              }}
-            />
+            <MeasureFilesField {...fieldProps} saving={saving} onDownload={planning.onDownload} />
           </>
         : null}
       </Modal.Content>

@@ -37,11 +37,12 @@ export enum WarningType {
   ROLE_NOT_IN_TARGET = "ROLE_NOT_IN_TARGET",
 }
 
-/** Reason a target was auto-suggested for a namespace-bound field: NAME_EXACT (exact match on technical name), DISPLAY_NAME_EXACT (case-insensitive exact match on display name), RESOURCE_PATH_MATCH (match on hierarchical resource path, labels only) */
+/** Reason a target was auto-suggested for a namespace-bound field: NAME_EXACT (exact match on technical name), DISPLAY_NAME_EXACT (case-insensitive exact match on display name), RESOURCE_PATH_MATCH (labels only: exact match on the resource path below the label roots), BEST_EFFORT (labels only: no exact match, nothing is suggested; the nearest candidates by edit distance on the resource path below the label roots, see matchCandidates) */
 export enum MatchReason {
   NAME_EXACT = "NAME_EXACT",
   DISPLAY_NAME_EXACT = "DISPLAY_NAME_EXACT",
   RESOURCE_PATH_MATCH = "RESOURCE_PATH_MATCH",
+  BEST_EFFORT = "BEST_EFFORT",
 }
 
 /** Priority model */
@@ -350,12 +351,14 @@ export interface JsonNode {
   object?: boolean;
   float?: boolean;
   number?: boolean;
+  boolean?: boolean;
+  binary?: boolean;
+  string?: boolean;
+  integralNumber?: boolean;
+  valueNode?: boolean;
   container?: boolean;
   missingNode?: boolean;
   nodeType?: JsonNodeNodeTypeEnum;
-  integralNumber?: boolean;
-  valueNode?: boolean;
-  string?: boolean;
   pojo?: boolean;
   floatingPointNumber?: boolean;
   short?: boolean;
@@ -366,8 +369,6 @@ export interface JsonNode {
   bigInteger?: boolean;
   /** @deprecated */
   textual?: boolean;
-  boolean?: boolean;
-  binary?: boolean;
   embeddedValue?: boolean;
 }
 
@@ -910,6 +911,38 @@ export interface Role {
   modified?: string;
 }
 
+/** ResolutionCode model */
+export interface ResolutionCode {
+  /** ResolutionCode ID */
+  id?: string;
+  /** Name for the resolution code. Used as key, unique within the namespace, and cannot be changed once created */
+  name?: string;
+  /** Display name for the resolution code */
+  displayName?: string | null;
+  /** Description of the resolution code */
+  description?: string | null;
+  /**
+   * Sort order for the resolution code
+   * @format int32
+   */
+  sortOrder?: number | null;
+  /**
+   * Indicates if the resolution code is deprecated. A deprecated code is still accepted on errands, but should no longer be offered for selection
+   * @default false
+   */
+  deprecated?: boolean;
+  /**
+   * Timestamp when the resolution code was created
+   * @format date-time
+   */
+  created?: string;
+  /**
+   * Timestamp when the resolution code was last modified
+   * @format date-time
+   */
+  modified?: string;
+}
+
 /** Phase model */
 export interface Phase {
   /** Phase ID */
@@ -969,6 +1002,42 @@ export interface PhaseTransition {
    * @default false
    */
   deprecated?: boolean;
+}
+
+/** NoteCategory model */
+export interface NoteCategory {
+  /** NoteCategory ID */
+  id?: string;
+  /**
+   * Name for the note category. Used as key, unique within the namespace. Required when the category is created
+   * @maxLength 255
+   */
+  name?: string;
+  /**
+   * Display name for the note category
+   * @maxLength 255
+   */
+  displayName?: string | null;
+  /**
+   * Sort order for the note category
+   * @format int32
+   */
+  sortOrder?: number | null;
+  /**
+   * Indicates if the note category is deprecated
+   * @default false
+   */
+  deprecated?: boolean;
+  /**
+   * Timestamp when the note category was created
+   * @format date-time
+   */
+  created?: string;
+  /**
+   * Timestamp when the note category was last modified
+   * @format date-time
+   */
+  modified?: string;
 }
 
 /** MeasureType model */
@@ -1392,7 +1461,7 @@ export interface Errand {
   status?: string;
   /** Life cycle of the errand, the same in every namespace and independent of its status. DRAFT - the errand is being prepared: no process is started or woken for it, no action is created, nothing is communicated about it, no one is notified about it, it is not handed over, and a search leaves it out unless its filter names lifecycle. ACTIVE - the errand is handled as any errand is. Left out on create, the errand is ACTIVE. A draft is made active by a patch setting ACTIVE, which starts a process the labels start on their own, unless the patch asks not to wake the process. Made active, everything on the errand is told of as new: every label on it, the ancestors of its labels included, its assignee, its status and its phase are logged as events, and its actions are created as for a new errand. An active errand never becomes a draft again. */
   lifecycle?: ErrandLifecycleEnum;
-  /** Resolution status for closed errands. Value can be set to anything */
+  /** Resolution status for closed errands. When the namespace config validates RESOLUTION_CODE, it must be one of the resolution codes registered for the namespace, case ignored and deprecated codes included, otherwise the value can be set to anything. An empty value clears it */
   resolution?: string;
   /** Errand description text */
   description?: string;
@@ -2061,6 +2130,10 @@ export interface HandoverPreviewRequest {
   targetNamespace: string;
   /** Municipality id the errand should be handed over to */
   targetMunicipalityId: string;
+  /** Resource path of the label in the source namespace below which the labels of the errand are mapped. Labels of the errand outside it get no mapping. Left out, every label of the errand is mapped, and its resource path is compared both whole and without its top element */
+  sourceLabelRoot?: string;
+  /** Resource path of the label in the target namespace below which the source labels are matched. The paths below the two roots are compared, without the roots themselves. Left out, every label of the target namespace is matched, and its resource path is compared both whole and without its top element */
+  targetLabelRoot?: string;
 }
 
 /** Mapping suggestion for the namespace-bound classification (category/type) field */
@@ -2138,6 +2211,8 @@ export interface LabelCandidate {
   displayName?: string;
   /** Hierarchical resource path of the label */
   resourcePath?: string;
+  /** Display names of the label and its ancestors, from the root to the label itself */
+  displayNameChain?: string[];
 }
 
 /** Mapping suggestion for a single namespace-bound label */
@@ -2150,15 +2225,17 @@ export interface LabelMapping {
   sourceResourcePath?: string;
   /** Auto-suggested target label id, or null if no match was found */
   suggestedTargetId?: string;
-  /** Reason the target was suggested, or null if there is no suggestion */
+  /** Reason the target was suggested, or null if there was no candidate below the target label root. BEST_EFFORT comes without a suggestedTargetId */
   matchReason?: MatchReason;
+  /** The nearest candidates by edit distance on the resource path below the label roots, at most five, the nearest first. Empty unless matchReason is BEST_EFFORT */
+  matchCandidates?: LabelCandidate[];
 }
 
-/** Label mapping section: the selectable target labels shared by every mapping, plus one mapping suggestion per source label */
+/** Label mapping section: the selectable target labels shared by every mapping, plus one mapping suggestion per leaf among the labels of the source errand below the source label root */
 export interface LabelMappingGroup {
   /** All selectable labels in the target namespace, shared by every mapping. Always present, may be empty */
   candidates: LabelCandidate[];
-  /** Mapping suggestions, one entry per source label. Always present, may be empty */
+  /** Mapping suggestions, one entry per leaf among the labels of the source errand below the source label root. Its ancestors need no mapping of their own, since the target errand is given the ancestors of every label it is set with. Always present, may be empty */
   mappings: LabelMapping[];
 }
 
@@ -2325,7 +2402,7 @@ export interface HandoverSourceHandling {
    */
   status?: string;
   /**
-   * Resolution to set on the source errand
+   * Resolution to set on the source errand. When the namespace config of the source validates RESOLUTION_CODE, it must be one of the resolution codes registered for the source, case ignored and deprecated codes included
    * @example "HANDED_OVER"
    */
   resolution?: string;
@@ -2371,6 +2448,90 @@ export interface HandoverErrand {
   appliedMappings?: Record<string, string>;
   /** Non-fatal warnings that occurred during handover */
   warnings?: string[];
+}
+
+/** Note model */
+export interface Note {
+  /** Note ID */
+  id?: string;
+  /**
+   * Role of the author. Required when the note is created
+   * @minLength 1
+   * @maxLength 255
+   */
+  role?: string;
+  /**
+   * Subject of the note. Required when the note is created
+   * @minLength 1
+   * @maxLength 255
+   */
+  subject?: string;
+  /**
+   * Text of the note. Required when the note is created
+   * @minLength 1
+   */
+  body?: string;
+  /**
+   * Category of the note, one of the note categories registered for the namespace. An empty value in an update removes it
+   * @maxLength 255
+   */
+  category?: string;
+  /**
+   * Participants in what the note records, in the order given. Replaced as a whole when sent in an update, where an empty list removes them all
+   * @maxItems 100
+   */
+  participants?: NoteParticipant[];
+  /** Attachments of the errand linked to this note, without their content, sorted by file name */
+  attachments?: ErrandAttachment[];
+  /** Identity of the caller who created the note */
+  createdBy?: string;
+  /** Identity of the caller who last modified the note */
+  modifiedBy?: string;
+  /**
+   * Timestamp when the note was created
+   * @format date-time
+   */
+  created?: string;
+  /**
+   * Timestamp when the note was last modified
+   * @format date-time
+   */
+  modified?: string;
+  /**
+   * Version of the note, carried as the ETag of the resource
+   * @format int64
+   */
+  version?: number;
+}
+
+/** NoteParticipant model */
+export interface NoteParticipant {
+  /**
+   * Name of the participant
+   * @minLength 1
+   * @maxLength 255
+   */
+  name: string;
+  /**
+   * Organization the participant represents
+   * @maxLength 255
+   */
+  organizationName?: string;
+  /**
+   * Type of the external id of the participant
+   * @maxLength 128
+   */
+  externalIdType?: string;
+  /**
+   * External id of the participant
+   * @maxLength 255
+   */
+  externalId?: string;
+  /**
+   * Role of the participant
+   * @maxLength 255
+   */
+  role?: string;
 }
 
 /** Decision model */
@@ -2994,6 +3155,8 @@ export interface MetadataResponse {
   measureTypes?: MeasureType[];
   decisionOutcomes?: DecisionOutcome[];
   statementOutcomes?: StatementOutcome[];
+  resolutionCodes?: ResolutionCode[];
+  noteCategories?: NoteCategory[];
   contactReasons?: ContactReason[];
   phases?: Phase[];
 }
@@ -3203,6 +3366,13 @@ export interface PageEvent {
   first?: boolean;
   last?: boolean;
   empty?: boolean;
+}
+
+/** FindNotesResponse model */
+export interface FindNotesResponse {
+  notes?: Note[];
+  /** Metadata model */
+  _meta?: MetaData;
 }
 
 export interface Communication {
@@ -3584,6 +3754,7 @@ export enum JobResponseTypeEnum {
   MERGE_LABELS = "MERGE_LABELS",
   ERRAND_PURGE = "ERRAND_PURGE",
   RESTRUCTURE_LABEL_TREE = "RESTRUCTURE_LABEL_TREE",
+  SEARCH_REINDEX = "SEARCH_REINDEX",
 }
 
 /** Job status */
@@ -3626,6 +3797,7 @@ export enum ValidationTypeEnum {
   TYPE = "TYPE",
   ROLE = "ROLE",
   CONTACT_REASON = "CONTACT_REASON",
+  RESOLUTION_CODE = "RESOLUTION_CODE",
 }
 
 /** If the communication is inbound or outbound from the perspective of case-data/e-service. */
@@ -3686,6 +3858,7 @@ export enum UpdateValidationParamsTypeEnum {
   TYPE = "TYPE",
   ROLE = "ROLE",
   CONTACT_REASON = "CONTACT_REASON",
+  RESOLUTION_CODE = "RESOLUTION_CODE",
 }
 
 export enum UpdateValidationParamsEnum {
@@ -3695,4 +3868,23 @@ export enum UpdateValidationParamsEnum {
   TYPE = "TYPE",
   ROLE = "ROLE",
   CONTACT_REASON = "CONTACT_REASON",
+  RESOLUTION_CODE = "RESOLUTION_CODE",
+}
+
+/** Status of the jobs to get, every status when left out */
+export enum GetJobsParamsStatusEnum {
+  PENDING = "PENDING",
+  RUNNING = "RUNNING",
+  COMPLETED = "COMPLETED",
+  STOPPED = "STOPPED",
+  FAILED = "FAILED",
+}
+
+/** Type of the jobs to get, every type when left out */
+export enum GetJobsParamsTypeEnum {
+  MOVE_LABEL = "MOVE_LABEL",
+  MERGE_LABELS = "MERGE_LABELS",
+  ERRAND_PURGE = "ERRAND_PURGE",
+  RESTRUCTURE_LABEL_TREE = "RESTRUCTURE_LABEL_TREE",
+  SEARCH_REINDEX = "SEARCH_REINDEX",
 }

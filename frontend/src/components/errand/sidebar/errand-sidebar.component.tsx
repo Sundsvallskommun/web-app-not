@@ -2,10 +2,11 @@
 
 import { EnrichedSupportErrand } from '@data-contracts/backend/data-contracts';
 import { getSupportMeasures } from '@services/supportmanagement/support-measure-service';
-import { useErrandStore } from '@stores/index';
+import { useErrandStore, useNotesStore } from '@stores/index';
 import { useTranslation } from 'react-i18next';
 
 import { isClosedErrand } from '../../../config/supportmanagement';
+import { noteFilesOf } from '../activity/notes/note-helpers';
 import ErrandAttachments from '../attachments/errand-attachments.component';
 import Placeholder from '../placeholder.component';
 import ErrandAbout from './errand-about.component';
@@ -33,6 +34,8 @@ const readMeasuresAgain = (errandId: string) => {
 /** The errand's right-hand column: about the errand, related errands, to-dos and attachments. */
 const ErrandSidebar = ({ errand }: { errand?: EnrichedSupportErrand }) => {
   const { t } = useTranslation();
+  const notes = useNotesStore((store) => store.notes);
+  const noteFiles = notes.status === 'loaded' ? noteFilesOf(notes.notes) : '';
   return (
     <aside
       aria-label={t('supporterrand:sidebar.label')}
@@ -48,7 +51,7 @@ const ErrandSidebar = ({ errand }: { errand?: EnrichedSupportErrand }) => {
       <ErrandAttachments
         errandId={errand?.id}
         locked={isClosedErrand(errand?.status)}
-        measureFiles={measureFilesOf(errand)}
+        linkedFiles={`${measureFilesOf(errand)};${noteFiles}`}
         onRemoved={() => {
           if (errand?.id) readMeasuresAgain(errand.id);
         }}

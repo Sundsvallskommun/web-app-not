@@ -1,6 +1,7 @@
 import axios from 'axios';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { getApiBase } from '@/config/api-config';
 import { mockAdUsername, mockPersonNumber } from '@/tests/helpers/mock-data';
 import { logger } from '@/utils/logger';
 
@@ -33,7 +34,11 @@ describe('ApiService', () => {
   it('sends the token, the acting user and returns the Location header', async () => {
     mockedAxios.mockResolvedValue({ data: '', headers: { location: '/errands/1' } });
 
-    const response = await new ApiService().post({ url: 'supportmanagement/18.5/errands', data: {}, sentBy: { username: mockAdUsername } });
+    const response = await new ApiService().post({
+      url: `${getApiBase('supportmanagement')}/errands`,
+      data: {},
+      sentBy: { username: mockAdUsername },
+    });
 
     expect(response).toEqual({ data: '', message: 'success', location: '/errands/1', headers: { location: '/errands/1' } });
     expect(mockedAxios).toHaveBeenCalledWith(
@@ -53,7 +58,7 @@ describe('ApiService', () => {
   ] as const)('%s sends a %s request with the body and returns the data', async (methodName, httpMethod) => {
     mockedAxios.mockResolvedValue({ data: { id: '1' }, headers: {} });
 
-    const response = await new ApiService()[methodName]({ url: 'supportmanagement/18.5/errands/1', data: { title: 'Ny titel' } });
+    const response = await new ApiService()[methodName]({ url: `${getApiBase('supportmanagement')}/errands/1`, data: { title: 'Ny titel' } });
 
     expect(response).toEqual({ data: { id: '1' }, message: 'success', headers: {} });
     expect(mockedAxios).toHaveBeenCalledWith(expect.objectContaining({ method: httpMethod, data: { title: 'Ny titel' } }));

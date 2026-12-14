@@ -19,7 +19,7 @@ const RemoveModal = ({ title, question, removeLabel, onRemove, saving, onClose }
   return (
     <Modal show onClose={onClose} label={title} className="w-[48rem] max-w-full">
       <Modal.Content>
-        <p className="m-0">{question}</p>
+        <p className="m-0 break-words">{question}</p>
       </Modal.Content>
       <Modal.Footer>
         <Button variant="secondary" onClick={onClose} disabled={saving}>

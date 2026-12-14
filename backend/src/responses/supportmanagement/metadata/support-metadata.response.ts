@@ -9,6 +9,7 @@ import { SupportMetadataContactReason } from './support-metadata-contact-reason.
 import { SupportMetadataLabels } from './support-metadata-label.response';
 import {
   SupportMetadataMeasureType,
+  SupportMetadataNoteCategory,
   SupportMetadataOption,
   SupportMetadataStatementOutcome,
   SupportMetadataStatus,
@@ -51,6 +52,11 @@ export class SupportMetadata implements MetadataResponse {
   @Type(() => SupportMetadataMeasureType)
   @IsOptional()
   measureTypes?: SupportMetadataMeasureType[];
+  @IsArray()
+  @ValidateNested({ each: true })
+  @Type(() => SupportMetadataNoteCategory)
+  @IsOptional()
+  noteCategories?: SupportMetadataNoteCategory[];
   @IsArray()
   @ValidateNested({ each: true })
   @Type(() => SupportMetadataOption)

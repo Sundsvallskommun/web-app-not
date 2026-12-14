@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { getApiBase } from '@/config/api-config';
 import ApiService from '@/services/api.service';
 import {
   mockLatitude,
@@ -20,7 +21,7 @@ const apiService = new ApiService();
 const getSpy = vi.spyOn(apiService, 'get');
 const patchSpy = vi.spyOn(apiService, 'patch');
 
-const errandUrl = `supportmanagement/18.5/${mockMunicipalityId}/${mockSupportNamespace}/errands/${mockSupportErrandId}`;
+const errandUrl = `${getApiBase('supportmanagement')}/${mockMunicipalityId}/${mockSupportNamespace}/errands/${mockSupportErrandId}`;
 const other = { key: 'contactReason', displayName: 'Kontaktorsak', values: ['Fråga'], version: 4 };
 const places = [{ propertyDesignation: mockPropertyDesignation }, { lat: mockLatitude, lon: mockLongitude }];
 const savedPlaceParameters = placeParameters([{ propertyDesignation: 'GAMMAL 1:1' }]).map(parameter => ({ ...parameter, version: 1 }));

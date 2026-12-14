@@ -1,55 +1,77 @@
 import { Type } from 'class-transformer';
-import { IsEnum, IsInt, IsOptional, IsString, IsUUID, Matches, Max, MaxLength, Min } from 'class-validator';
+import { ArrayMaxSize, IsArray, IsInt, IsOptional, IsString, Matches, Max, MaxLength, Min, ValidateNested } from 'class-validator';
 import { JSONSchema } from 'class-validator-jsonschema';
 
-import { DEFAULT_NOTE_SUBJECT, DEFAULT_NOTES_PAGE_SIZE, SupportNoteType } from '@/config/support-notes';
+import { DEFAULT_NOTES_PAGE_SIZE } from '@/config/support-notes';
 
 const NOT_BLANK = /\S/;
-const SUBJECT_MAX_LENGTH = 255;
+const SHORT_TEXT_MAX_LENGTH = 255;
+const PARTICIPANTS_MAX = 100;
+
+export class SupportNoteParticipantInput {
+  @IsString()
+  @Matches(NOT_BLANK, { message: 'name must not be blank' })
+  @MaxLength(SHORT_TEXT_MAX_LENGTH)
+  name!: string;
+}
 
 export class NewSupportNoteInput {
   @IsString()
-  @Matches(NOT_BLANK, { message: 'body must not be blank' })
-  body!: string;
+  @Matches(NOT_BLANK, { message: 'category must not be blank' })
+  @MaxLength(SHORT_TEXT_MAX_LENGTH)
+  @JSONSchema({ description: "One of the namespace's note categories, by name" })
+  category!: string;
 
   @IsString()
   @Matches(NOT_BLANK, { message: 'subject must not be blank' })
-  @MaxLength(SUBJECT_MAX_LENGTH)
-  @IsOptional()
-  @JSONSchema({ description: `Defaults to "${DEFAULT_NOTE_SUBJECT}"` })
-  subject?: string;
+  @MaxLength(SHORT_TEXT_MAX_LENGTH)
+  subject!: string;
 
-  @IsEnum(SupportNoteType)
-  @IsOptional()
-  @JSONSchema({ description: `Defaults to ${SupportNoteType.INTERNAL}` })
-  noteType?: SupportNoteType;
+  @IsString()
+  @Matches(NOT_BLANK, { message: 'body must not be blank' })
+  body!: string;
 
-  /** The party the note is about, typically the errand's primary stakeholder. */
-  @IsUUID()
+  @IsArray()
+  @ArrayMaxSize(PARTICIPANTS_MAX)
+  @ValidateNested({ each: true })
+  @Type(() => SupportNoteParticipantInput)
   @IsOptional()
-  partyId?: string;
+  participants?: SupportNoteParticipantInput[];
 }
 
+/** Send only what changes. Participants sent replace those the note has; an empty list removes them all. */
 export class UpdateSupportNoteInput {
   @IsString()
-  @Matches(NOT_BLANK, { message: 'body must not be blank' })
-  body!: string;
+  @Matches(NOT_BLANK, { message: 'category must not be blank' })
+  @MaxLength(SHORT_TEXT_MAX_LENGTH)
+  @IsOptional()
+  category?: string;
 
   @IsString()
   @Matches(NOT_BLANK, { message: 'subject must not be blank' })
-  @MaxLength(SUBJECT_MAX_LENGTH)
+  @MaxLength(SHORT_TEXT_MAX_LENGTH)
   @IsOptional()
-  @JSONSchema({ description: 'Left out keeps the subject the note has' })
   subject?: string;
+
+  @IsString()
+  @Matches(NOT_BLANK, { message: 'body must not be blank' })
+  @IsOptional()
+  body?: string;
+
+  @IsArray()
+  @ArrayMaxSize(PARTICIPANTS_MAX)
+  @ValidateNested({ each: true })
+  @Type(() => SupportNoteParticipantInput)
+  @IsOptional()
+  participants?: SupportNoteParticipantInput[];
 }
 
 /** Paged as SupportManagement pages notes, from 1, so the query and the `_meta` that comes back agree. */
 export class SupportNoteListQuery {
-  // Written out as a template literal, not SupportNoteType nor an alias of it: see SupportNoteTypeValue for why.
-  @IsEnum(SupportNoteType)
+  @IsString()
   @IsOptional()
-  @JSONSchema({ description: `Defaults to ${SupportNoteType.INTERNAL}` })
-  noteType?: `${SupportNoteType}`;
+  @JSONSchema({ description: 'Only notes of this category' })
+  category?: string;
 
   @Type(() => Number)
   @IsInt()
@@ -61,7 +83,7 @@ export class SupportNoteListQuery {
   @Type(() => Number)
   @IsInt()
   @Min(1)
-  @Max(100)
+  @Max(DEFAULT_NOTES_PAGE_SIZE)
   @IsOptional()
   @JSONSchema({ description: `Defaults to ${String(DEFAULT_NOTES_PAGE_SIZE)}` })
   limit?: number;

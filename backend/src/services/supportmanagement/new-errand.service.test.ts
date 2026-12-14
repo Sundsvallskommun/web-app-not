@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { getApiBase } from '@/config/api-config';
 import ApiService from '@/services/api.service';
 import { mockMunicipalityId, mockSupportErrandId, mockSupportNamespace, mockUser } from '@/tests/helpers/mock-data';
 
@@ -11,7 +12,7 @@ const apiService = new ApiService();
 const getSpy = vi.spyOn(apiService, 'get');
 const postSpy = vi.spyOn(apiService, 'post');
 
-const errandsUrl = `supportmanagement/18.5/${mockMunicipalityId}/${mockSupportNamespace}/errands`;
+const errandsUrl = `${getApiBase('supportmanagement')}/${mockMunicipalityId}/${mockSupportNamespace}/errands`;
 const labelId = 'aaaaaaaa-bbbb-4ccc-8ddd-000000000001';
 
 describe('createSupportErrand', () => {

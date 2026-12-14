@@ -9,7 +9,7 @@ Systemet utgår ifrån [api-config.ts](./backend/src/config/api-config.ts)/backe
 | ----------------- | ------: |
 | Citizen           |     3.0 |
 | SimulatorServer   |     2.0 |
-| SupportManagement |    18.5 |
+| SupportManagement |    19.1 |
 
 ## Utveckling
 
