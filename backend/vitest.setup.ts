@@ -5,6 +5,8 @@ import {
   MOCK_ADMIN_GROUP,
   MOCK_AUTHORIZED_GROUPS,
   mockMunicipalityId,
+  mockRelatedErrandNamespaces,
+  mockRelatedErrandSystems,
   mockSenderEmail,
   mockSenderSms,
   mockSupportNamespace,
@@ -39,3 +41,5 @@ process.env.MUNICIPALITY_ID = mockMunicipalityId;
 process.env.SUPPORTMANAGEMENT_NAMESPACE = mockSupportNamespace;
 process.env.SUPPORTMANAGEMENT_SENDER_EMAIL = mockSenderEmail;
 process.env.SUPPORTMANAGEMENT_SENDER_SMS = mockSenderSms;
+process.env.RELATED_ERRAND_NAMESPACES = mockRelatedErrandNamespaces;
+process.env.RELATED_ERRAND_SYSTEMS = mockRelatedErrandSystems;

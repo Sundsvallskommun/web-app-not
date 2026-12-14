@@ -34,6 +34,9 @@ services:
       # Sender of errand messages; the SMS sender is at most 11 characters
       SUPPORTMANAGEMENT_SENDER_EMAIL: ${SUPPORTMANAGEMENT_SENDER_EMAIL:?err}
       SUPPORTMANAGEMENT_SENDER_SMS: ${SUPPORTMANAGEMENT_SENDER_SMS:?err}
+      # Optional, comma-separated: other namespaces and systems (without namespaces) whose errands can be linked
+      RELATED_ERRAND_NAMESPACES: ${RELATED_ERRAND_NAMESPACES-}
+      RELATED_ERRAND_SYSTEMS: ${RELATED_ERRAND_SYSTEMS-}
       # Optionals
       NODE_ENV: ${NODE_ENV-production}
       # Set to LOCAL only when serving over plain http; it turns off the Secure session cookie.

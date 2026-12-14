@@ -1,6 +1,16 @@
 import { describe, expect, it } from 'vitest';
 
-import { createRedisConfig } from './index';
+import { createRedisConfig, parseCommaList } from './index';
+
+describe('parseCommaList', () => {
+  it('trims the values and drops empty ones', () => {
+    expect(parseCommaList(' SBK_MEX, ,CONTACTSUNDSVALL,')).toEqual(['SBK_MEX', 'CONTACTSUNDSVALL']);
+  });
+
+  it.each(['', '  ', undefined])('is empty for %j', value => {
+    expect(parseCommaList(value)).toEqual([]);
+  });
+});
 
 describe('Redis configuration', () => {
   it('disables Redis when no Redis settings are present', () => {

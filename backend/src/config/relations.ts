@@ -1,0 +1,35 @@
+import { MUNICIPALITY_ID } from '@config';
+
+import { getApiBase } from '@/config/api-config';
+
+export const relationsPath = (...subPaths: string[]): string => [getApiBase('relations'), MUNICIPALITY_ID, 'relations', ...subPaths].join('/');
+
+/** The relation a handler makes between two errands; the only kind NOT creates and removes. */
+export const LINK_RELATION_TYPE = 'LINK';
+
+/** What every errand is, as a resource in Relations. */
+export const ERRAND_RESOURCE_TYPE = 'case';
+
+/** The service name NOT's own errands are saved under, spelled as Draken spells it. */
+export const SUPPORTMANAGEMENT_RELATION_SERVICE = 'supportmanagement';
+
+/** Relation service names for CaseStatus systems that Draken spells otherwise; any other system is its name in lower case. */
+const RELATION_SERVICE_BY_SYSTEM: Readonly<Record<string, string>> = {
+  SUPPORT_MANAGEMENT: SUPPORTMANAGEMENT_RELATION_SERVICE,
+  CASE_DATA: 'case-data',
+};
+
+/** The service a relation names for an errand found in CaseStatus, so that Draken reads the relations NOT makes. */
+export const relationServiceOf = (system: string): string => RELATION_SERVICE_BY_SYSTEM[system] ?? system.toLowerCase();
+
+/** Relations holds the service names spelled in several ways ('supportmanagement', 'support-management', 'SUPPORT_MANAGEMENT'). */
+export const isSupportManagementService = (service: string): boolean =>
+  service.toLowerCase().replace(/[-_]/g, '') === SUPPORTMANAGEMENT_RELATION_SERVICE;
+
+/** Which way a relation points, seen from the errand it is read for. */
+export enum RelationDirection {
+  /** This errand is the relation's source. */
+  OUTGOING = 'OUTGOING',
+  /** This errand is the relation's target. */
+  INCOMING = 'INCOMING',
+}
