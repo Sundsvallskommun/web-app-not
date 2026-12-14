@@ -119,6 +119,15 @@ const clickAt = (map: OlMap, coordinate: MapCoordinate) => {
 };
 
 /**
+ * Takes a map out of the page. Origo adds window resize listeners that read the map's size and never removes them;
+ * without a target OpenLayers makes that size undefined and they throw. [0, 0] leaves them nothing to do instead.
+ */
+const detachMap = (map: OlMap) => {
+  map.setTarget(undefined);
+  map.setSize([0, 0]);
+};
+
+/**
  * One Origo map for the lifetime of the calling component. `OrigoMap` renders the element the map is built in, with
  * `targetId` and `targetRef`; it must be rendered alongside this hook.
  */
@@ -227,7 +236,7 @@ export const useOrigoMap = ({
       origo.on('load', (viewer) => {
         const map = viewer.getMap();
         if (disposed) {
-          map.setTarget(undefined);
+          detachMap(map);
           return;
         }
         const { ol } = Origo;
@@ -323,7 +332,7 @@ export const useOrigoMap = ({
       disposed = true;
       stopLocating?.();
       element.removeEventListener('mouseleave', onLeave);
-      builtMap?.setTarget(undefined);
+      if (builtMap) detachMap(builtMap);
       element.replaceChildren();
       runtimeRef.current = null;
       setMapReady(false);
