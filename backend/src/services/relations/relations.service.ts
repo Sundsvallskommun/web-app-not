@@ -22,7 +22,7 @@ import { ErrandRelation } from '@/responses/relations/errand-relation.response';
 import ApiService from '@/services/api.service';
 import { findLinkableErrand } from '@/services/casestatus/case-status.service';
 import { idFromLocation } from '@/utils/location-id';
-import { isUpstreamStatus } from '@/utils/upstream-status';
+import { logger } from '@/utils/logger';
 
 /** Reads the errand in NOT's namespace, so that one in another namespace answers 404. */
 const assertOwnErrand = async (apiService: ApiService, errandId: string, user: User): Promise<void> => {
@@ -47,7 +47,8 @@ const findRelations = async (apiService: ApiService, errandId: string, user: Use
 
 /**
  * The other errand as CaseStatus shows it. Only SupportManagement errands can be resolved, by their errand number;
- * errands in other services, removed ones and those NOT does not show are left unresolved.
+ * errands in other services and those NOT does not show are left unresolved. So is one whose lookup fails for any reason
+ * (removed, refused, an upstream error), so that one errand cannot take the whole list down.
  */
 const resolveRelatedErrand = async (apiService: ApiService, related: ResourceIdentifier, user: User): Promise<CaseStatusResponse | undefined> => {
   const namespace = related.namespace ?? SUPPORTMANAGEMENT_NAMESPACE;
@@ -58,11 +59,8 @@ const resolveRelatedErrand = async (apiService: ApiService, related: ResourceIde
     const { data: errand } = await apiService.get<Errand>({ url: namespaceErrandsPath(namespace, related.resourceId), sentBy: user });
     return errand.errandNumber ? await findLinkableErrand(apiService, errand.errandNumber, related.resourceId, user) : undefined;
   } catch (error) {
-    // A removed errand leaves its relations behind.
-    if (isUpstreamStatus(error, 404)) {
-      return undefined;
-    }
-    throw error;
+    logger.warn(`Related errand ${namespace}/${related.resourceId} left unresolved`, error);
+    return undefined;
   }
 };
 

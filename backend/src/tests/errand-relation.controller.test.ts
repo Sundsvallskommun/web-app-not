@@ -73,13 +73,14 @@ const caseDataCase = {
 const byggrCase = { caseId: mockByggrCaseId, errandNumber: mockByggrCaseId, system: 'BYGGR', status: 'Inkommet' };
 
 const notFound = () => Promise.reject(new HttpException(404, 'Not found'));
+const gatewayError = () => Promise.reject(new HttpException(500, 'Internal server error from gateway'));
 
 interface UpstreamWorld {
   ownErrandExists?: boolean;
   relations?: object[];
   relation?: object;
-  mexErrand?: object | 'removed';
-  cases?: object[];
+  mexErrand?: object | 'removed' | 'failing';
+  cases?: object[] | 'failing';
 }
 
 /** Answers each upstream GET by url, as the services would. */
@@ -92,10 +93,13 @@ const upstreamHas = ({
 }: UpstreamWorld) =>
   upstream.get.mockImplementation(({ url }: { url: string }) => {
     if (url === ERRAND_URL) return ownErrandExists ? Promise.resolve({ data: ownErrand, message: 'success' }) : notFound();
-    if (url === MEX_ERRAND_URL) return mexErrand === 'removed' ? notFound() : Promise.resolve({ data: mexErrand, message: 'success' });
+    if (url === MEX_ERRAND_URL) {
+      if (mexErrand === 'removed') return notFound();
+      return mexErrand === 'failing' ? gatewayError() : Promise.resolve({ data: mexErrand, message: 'success' });
+    }
     if (url === RELATIONS_URL) return Promise.resolve({ data: { relations }, message: 'success' });
     if (url.startsWith(`${RELATIONS_URL}/`)) return relation ? Promise.resolve({ data: relation, message: 'success' }) : notFound();
-    if (url === CASE_STATUS_URL) return Promise.resolve({ data: cases, message: 'success' });
+    if (url === CASE_STATUS_URL) return cases === 'failing' ? gatewayError() : Promise.resolve({ data: cases, message: 'success' });
     return Promise.reject(new Error(`unexpected GET ${url}`));
   });
 
@@ -162,6 +166,20 @@ describe('ErrandRelationController', () => {
 
       expect(response.status).toBe(200);
       expect(((await response.json()) as { data: object[] }).data[0]).not.toHaveProperty('relatedErrand');
+    });
+
+    it.each([
+      ['its errand cannot be read', { mexErrand: 'failing' as const }],
+      ['CaseStatus fails', { cases: 'failing' as const }],
+    ])('still lists every relation when %s, leaving that one unresolved', async (_reason, failure) => {
+      upstreamHas({ relations: [linkToMex, handoverFromCaseData], ...failure });
+
+      const response = await call('');
+
+      expect(response.status).toBe(200);
+      const { data } = (await response.json()) as { data: { id: string }[] };
+      expect(data.map(relation => relation.id)).toEqual([mockRelationId, mockSecondaryRelationId]);
+      expect(data[0]).not.toHaveProperty('relatedErrand');
     });
 
     it('does not read errands in namespaces NOT does not show', async () => {
