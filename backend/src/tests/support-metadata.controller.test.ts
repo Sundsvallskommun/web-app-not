@@ -5,6 +5,7 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vites
 
 import App from '@/app';
 import { BASE_URL_PREFIX } from '@/config';
+import { getApiBase } from '@/config/api-config';
 import { CATEGORIZATION_ROOT } from '@/config/supportmanagement';
 import { CONTROLLERS } from '@/controllers';
 import { HttpException } from '@/exceptions/HttpException';
@@ -27,7 +28,7 @@ vi.mock('@/utils/redis', () => ({
   destroyRedisClient: () => undefined,
 }));
 
-const METADATA_URL = `supportmanagement/18.5/${mockMunicipalityId}/${mockSupportNamespace}/metadata`;
+const METADATA_URL = `${getApiBase('supportmanagement')}/${mockMunicipalityId}/${mockSupportNamespace}/metadata`;
 const metadata = {
   categories: [{ name: 'CATEGORY', displayName: 'Kategori', types: [{ name: 'TYPE', displayName: 'Typ' }] }],
   statuses: [{ name: 'NEW', displayName: 'Ny', sortOrder: null }],

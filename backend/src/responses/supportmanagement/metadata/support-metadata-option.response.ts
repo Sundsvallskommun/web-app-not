@@ -5,6 +5,7 @@ import {
   DecisionOutcome,
   ExternalIdType,
   MeasureType,
+  NoteCategory,
   Role,
   StatementOutcome,
   Status,
@@ -52,6 +53,33 @@ export class SupportMetadataStatementOutcome extends SupportMetadataOption imple
   @IsBoolean()
   @IsOptional()
   responded?: boolean;
+}
+
+/** A type of note, e.g. Möte. Its name is the key a note holds as its category. */
+export class SupportMetadataNoteCategory implements NoteCategory {
+  @IsString()
+  @IsOptional()
+  id?: string;
+  @IsString()
+  @IsOptional()
+  name?: string;
+  @IsString()
+  @IsNullable()
+  @IsOptional()
+  displayName?: string | null;
+  @IsNumber()
+  @IsNullable()
+  @IsOptional()
+  sortOrder?: number | null;
+  @IsBoolean()
+  @IsOptional()
+  deprecated?: boolean;
+  @IsString()
+  @IsOptional()
+  created?: string;
+  @IsString()
+  @IsOptional()
+  modified?: string;
 }
 
 export class SupportMetadataMeasureType extends SupportMetadataOption implements MeasureType {
