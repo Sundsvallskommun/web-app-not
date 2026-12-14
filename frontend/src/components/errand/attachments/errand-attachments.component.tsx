@@ -7,12 +7,12 @@ import { ArrowRight, Upload } from 'lucide-react';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
+import RemoveModal from '../shared/remove-modal.component';
 import SidebarSection from '../sidebar/sidebar-section.component';
 import AllAttachmentsModal from './all-attachments-modal.component';
 import { purposeOptions } from './attachment-helpers';
 import AttachmentItem, { AttachmentRowActions } from './attachment-item.component';
 import EditAttachmentModal from './edit-attachment-modal.component';
-import RemoveAttachmentModal from './remove-attachment-modal.component';
 import UploadAttachmentsModal from './upload-attachments-modal.component';
 import { useAttachmentActions } from './use-attachment-actions';
 import { useAttachments } from './use-attachments';
@@ -91,8 +91,12 @@ const ErrandAttachments = ({ errandId = '', locked, linkedFiles, onRemoved }: Er
         />
       : null}
       {dialog?.action === 'remove' ?
-        <RemoveAttachmentModal
-          name={dialog.attachment.fileName ?? t('supporterrand:attachments.unnamed')}
+        <RemoveModal
+          title={t('supporterrand:attachments.remove_title')}
+          question={t('supporterrand:attachments.remove_question', {
+            name: dialog.attachment.fileName ?? t('supporterrand:attachments.unnamed'),
+          })}
+          removeLabel={t('supporterrand:attachments.remove')}
           saving={actions.saving}
           onRemove={() =>
             void closeIfDone(

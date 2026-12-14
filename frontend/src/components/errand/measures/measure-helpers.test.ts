@@ -1,7 +1,15 @@
 import dayjs from 'dayjs';
 import { describe, expect, it } from 'vitest';
 
-import { emptyMeasureDraft, measureChanges, newMeasureInput, todoDate, todosOf, withMeasure } from './measure-helpers';
+import {
+  emptyMeasureDraft,
+  measureChanges,
+  measureFilesOf,
+  newMeasureInput,
+  todoDate,
+  todosOf,
+  withMeasure,
+} from './measure-helpers';
 
 const todo = (id: string, extra: object = {}) => ({ id, type: 'INTERNAL', title: id, status: 'ACTIVE', ...extra });
 
@@ -22,6 +30,23 @@ describe('todosOf', () => {
 
   it('has none for a new errand', () => {
     expect(todosOf(undefined)).toEqual([]);
+  });
+});
+
+describe('measureFilesOf', () => {
+  it("lists the ids of every measure's files in order, leaving out files without an id", () => {
+    const errand = {
+      measures: [
+        todo('one', { attachments: [{ id: 'file-b' }, {}] }),
+        todo('two', { type: 'EXTERNAL', attachments: [{ id: 'file-a' }] }),
+        todo('three'),
+      ],
+    };
+    expect(measureFilesOf(errand)).toBe('file-a,file-b');
+  });
+
+  it('is empty without an errand', () => {
+    expect(measureFilesOf(undefined)).toBe('');
   });
 });
 

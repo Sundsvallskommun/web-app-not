@@ -57,6 +57,13 @@ export const todosOf = (errand: EnrichedSupportErrand | undefined): StoredMeasur
 export const customerActionsOf = (errand: EnrichedSupportErrand | undefined): StoredMeasure[] =>
   measuresOf(errand, 'customer_actions').sort(createdOrder);
 
+/** The files of the errand's measures, which are errand attachments too, so the attachments follow when they change. */
+export const measureFilesOf = (errand?: EnrichedSupportErrand): string =>
+  (errand?.measures ?? [])
+    .flatMap(({ attachments }) => (attachments ?? []).flatMap(({ id }) => (id ? [id] : [])))
+    .sort((first, second) => first.localeCompare(second))
+    .join();
+
 /** "15 jan", with the year when it is not this year. */
 export const formatMeasureDate = (dateTime: string): string => {
   const date = dayjs(dateTime);
