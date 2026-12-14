@@ -6,8 +6,7 @@ import { useTranslation } from 'react-i18next';
 import { MeasureKind } from './measure-helpers';
 
 interface RemoveMeasureModalProps {
-  /** Also asks before a note is removed, which is the same question. */
-  kind?: MeasureKind | 'notes';
+  kind?: MeasureKind;
   title: string;
   onRemove: () => void;
   saving: boolean;

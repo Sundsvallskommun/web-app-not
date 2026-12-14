@@ -286,7 +286,7 @@ describe('Anteckningar', () => {
     openMenu('remove');
     mockedGet.mockResolvedValue({ notes: [] });
     fireEvent.click(
-      dialog('supporterrand:notes.remove_title').getByRole('button', { name: 'supporterrand:todos.remove' })
+      dialog('supporterrand:notes.remove_title').getByRole('button', { name: 'supporterrand:notes.remove' })
     );
 
     expect(await screen.findByText('supporterrand:notes.empty')).toBeInTheDocument();

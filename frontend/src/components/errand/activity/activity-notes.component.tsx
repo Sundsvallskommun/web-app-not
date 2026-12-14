@@ -11,7 +11,7 @@ import { useTranslation } from 'react-i18next';
 import { isClosedErrand } from '../../../config/supportmanagement';
 import { useAdmins } from '../../admins/use-admins';
 import { downloadAttachment } from '../attachments/download-attachment';
-import RemoveMeasureModal from '../measures/remove-measure-modal.component';
+import RemoveModal from '../details/shared/remove-modal.component';
 import { MeasureFiles } from '../measures/use-measure-actions';
 import { isStoredNote, noteCategoryChoices, noteCategoryLabel, NoteDraft, StoredNote } from './notes/note-helpers';
 import NoteItem from './notes/note-item.component';
@@ -179,9 +179,10 @@ const ActivityNotes = () => {
         />
       : null}
       {dialog?.action === 'remove' ?
-        <RemoveMeasureModal
-          kind="notes"
-          title={dialog.note.subject ?? ''}
+        <RemoveModal
+          title={t('supporterrand:notes.remove_title')}
+          question={t('supporterrand:notes.remove_question', { title: dialog.note.subject ?? '' })}
+          removeLabel={t('supporterrand:notes.remove')}
           saving={actions.saving}
           onRemove={() => void closeIfDone(actions.remove(dialog.note))}
           onClose={close}
