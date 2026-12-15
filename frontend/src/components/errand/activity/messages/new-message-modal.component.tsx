@@ -1,27 +1,15 @@
 'use client';
 
-import {
-  Button,
-  Checkbox,
-  Chip,
-  FormControl,
-  FormErrorMessage,
-  FormLabel,
-  Input,
-  Modal,
-  Select,
-  Textarea,
-} from '@sk-web-gui/react';
+import { Button, FormControl, FormErrorMessage, FormLabel, Input, Modal, Select, Textarea } from '@sk-web-gui/react';
 import { useErrandStore } from '@stores/index';
 import { Send } from 'lucide-react';
 import { useId, useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 
-import { purposeLabel } from '../../attachments/attachment-helpers';
 import { useAttachments } from '../../attachments/use-attachments';
-import MeasureFilesField from '../../measures/measure-files-field.component';
 import { usePendingFiles } from '../../measures/use-pending-files';
+import MessageFilesFields, { MAX_MESSAGE_FILES } from './message-files-fields.component';
 import {
   defaultRecipient,
   MessageDraft,
@@ -32,10 +20,9 @@ import {
   subjectMaxLength,
   toRecipient,
 } from './message-helpers';
+import RecipientList from './recipient-list.component';
 
 const TYPES: NewMessageType[] = ['EMAIL', 'SMS'];
-// Kept in step with the backend's MAX_MESSAGE_FILES (backend/src/utils/file-upload.ts).
-const MAX_MESSAGE_FILES = 10;
 
 interface NewMessageForm {
   subject: string;
@@ -215,36 +202,13 @@ const NewMessageModal = ({ onSend, sending, onClose }: NewMessageModalProps) => 
             </Button>
           </div>
         </FormControl>
-        <div className="flex flex-col gap-8">
-          {/* No recipients is said as the filters say they have nothing, not as a heading. */}
-          <p className={recipients.length > 0 ? 'm-0 text-label-medium' : 'm-0 italic text-dark-secondary'}>
-            {t('supporterrand:messages.recipients', { count: recipients.length })}
-          </p>
-          {recipients.length > 0 ?
-            <ul
-              aria-label={t('supporterrand:messages.recipient_list')}
-              className="list-none m-0 p-0 flex flex-wrap gap-8"
-            >
-              {recipients.map((recipient) => (
-                <li key={recipient}>
-                  <Chip
-                    aria-label={t('supporterrand:messages.remove_recipient', { recipient })}
-                    onClick={() => {
-                      setRecipients((current) => current.filter((other) => other !== recipient));
-                    }}
-                  >
-                    {recipient}
-                  </Chip>
-                </li>
-              ))}
-            </ul>
-          : null}
-          {recipientError ?
-            <p role="alert" className="m-0 text-small text-error-text-primary">
-              {recipientError}
-            </p>
-          : null}
-        </div>
+        <RecipientList
+          recipients={recipients}
+          error={recipientError}
+          onRemove={(recipient) => {
+            setRecipients((current) => current.filter((other) => other !== recipient));
+          }}
+        />
         {email ?
           <FormControl id={`${id}-subject`} className="w-full" required invalid={!!errors.subject}>
             <FormLabel>{t('supporterrand:messages.subject')}</FormLabel>
@@ -272,30 +236,14 @@ const NewMessageModal = ({ onSend, sending, onClose }: NewMessageModalProps) => 
             <FormErrorMessage>{errors.body.message}</FormErrorMessage>
           : null}
         </FormControl>
-        {email && errandFiles.length > 0 ?
-          <fieldset className="m-0 p-0 border-0 flex flex-col gap-8">
-            <legend className="text-label-medium mb-8 p-0">{t('supporterrand:messages.errand_attachments')}</legend>
-            {errandFiles.map((attachment) =>
-              attachment.id ?
-                <Checkbox key={attachment.id} value={attachment.id} {...register('attachmentIds')}>
-                  {attachment.fileName}
-                  {attachment.purpose ?
-                    <span className="text-dark-secondary"> ({purposeLabel(attachment.purpose)})</span>
-                  : null}
-                </Checkbox>
-              : null
-            )}
-          </fieldset>
-        : null}
         {email ?
-          <>
-            <MeasureFilesField {...fieldProps} saving={sending} onDownload={() => undefined} />
-            {tooManyFiles ?
-              <p role="alert" className="m-0 text-small text-error-text-primary">
-                {t('supporterrand:messages.too_many_files', { max: MAX_MESSAGE_FILES })}
-              </p>
-            : null}
-          </>
+          <MessageFilesFields
+            errandFiles={errandFiles}
+            attachmentIds={register('attachmentIds')}
+            fieldProps={fieldProps}
+            tooManyFiles={tooManyFiles}
+            sending={sending}
+          />
         : null}
       </Modal.Content>
       <Modal.Footer>

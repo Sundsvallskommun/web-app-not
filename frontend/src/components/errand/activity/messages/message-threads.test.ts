@@ -6,7 +6,7 @@ import {
 } from '@data-contracts/backend/data-contracts';
 import { describe, expect, it } from 'vitest';
 
-import { messageText, replySubject, subjectMaxLength } from './message-helpers';
+import { messageText, recipientProblem, replySubject, subjectMaxLength } from './message-helpers';
 import { partyName, toThreads } from './message-threads';
 
 const email = (
@@ -142,5 +142,24 @@ describe('messageText', () => {
 describe('subjectMaxLength', () => {
   it('leaves room for the errand number the backend puts first', () => {
     expect(subjectMaxLength('KC-2020-000001')).toBe(255 - 'Ärende #KC-2020-000001 – '.length);
+  });
+});
+
+describe('recipientProblem for an email address', () => {
+  it.each(['kim@example.com', 'kim.testsson@mail.example.se'])('takes %s', (address) => {
+    expect(recipientProblem('EMAIL', address, [])).toBeUndefined();
+  });
+
+  it.each([
+    'kim',
+    'kim@',
+    '@example.com',
+    'kim@example',
+    'kim@.com',
+    'kim@example.',
+    'kim@a@example.com',
+    'kim @example.com',
+  ])('refuses %s', (address) => {
+    expect(recipientProblem('EMAIL', address, [])).toBe('email_invalid');
   });
 });

@@ -7,7 +7,7 @@ import {
 } from '@data-contracts/backend/data-contracts';
 import { Button, cx, FormControl, FormLabel, Textarea } from '@sk-web-gui/react';
 import { Paperclip, Send, X } from 'lucide-react';
-import { KeyboardEvent, useEffect, useId, useRef, useState } from 'react';
+import { useEffect, useId, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { CHANNEL_ICON, formatMessageDateTime, messageText } from './message-helpers';
@@ -91,7 +91,7 @@ const FOCUSABLE =
  * and focus goes back to where it was when it closes.
  */
 const useModalPanel = (onClose: () => void) => {
-  const panelRef = useRef<HTMLElement>(null);
+  const panelRef = useRef<HTMLDialogElement>(null);
   // Taken while rendering: by the time an effect runs, the close button has taken focus.
   const [opener] = useState(() => (document.activeElement instanceof HTMLElement ? document.activeElement : undefined));
 
@@ -104,25 +104,31 @@ const useModalPanel = (onClose: () => void) => {
     };
   }, [opener]);
 
-  const onKeyDown = (event: KeyboardEvent) => {
-    if (event.key === 'Escape') {
-      onClose();
-      return;
-    }
-    if (event.key !== 'Tab' || !panelRef.current) return;
-    const focusable = [...panelRef.current.querySelectorAll<HTMLElement>(FOCUSABLE)];
-    const first = focusable.at(0);
-    const last = focusable.at(-1);
-    if (event.shiftKey && document.activeElement === first) {
-      event.preventDefault();
-      last?.focus();
-    } else if (!event.shiftKey && document.activeElement === last) {
-      event.preventDefault();
-      first?.focus();
-    }
-  };
+  useEffect(() => {
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        onClose();
+        return;
+      }
+      if (event.key !== 'Tab' || !panelRef.current) return;
+      const focusable = [...panelRef.current.querySelectorAll<HTMLElement>(FOCUSABLE)];
+      const first = focusable.at(0);
+      const last = focusable.at(-1);
+      if (event.shiftKey && document.activeElement === first) {
+        event.preventDefault();
+        last?.focus();
+      } else if (!event.shiftKey && document.activeElement === last) {
+        event.preventDefault();
+        first?.focus();
+      }
+    };
+    document.addEventListener('keydown', onKeyDown);
+    return () => {
+      document.removeEventListener('keydown', onKeyDown);
+    };
+  }, [onClose]);
 
-  return { panelRef, onKeyDown };
+  return panelRef;
 };
 
 /** A thread in a panel at the side: its messages oldest first, their files, and a reply to an email. */
@@ -132,7 +138,7 @@ const MessagePanel = ({ thread, parties, nameOf, onDownload, reply, onClose }: M
   const [body, setBody] = useState('');
   const channel = t(`supporterrand:messages.type.${thread.type}`);
   const Icon = CHANNEL_ICON[thread.type];
-  const { panelRef, onKeyDown } = useModalPanel(onClose);
+  const panelRef = useModalPanel(onClose);
 
   const sendReply = async () => {
     if (!reply || !body.trim()) return;
@@ -142,13 +148,13 @@ const MessagePanel = ({ thread, parties, nameOf, onDownload, reply, onClose }: M
   return (
     <>
       <div className="sk-modal-wrapper" aria-hidden onClick={onClose} />
-      <section
-        role="dialog"
+      {/* Open rather than shown as a modal, as jsdom has no showModal; the browser's dialog styles are reset. */}
+      <dialog
+        open
         aria-modal="true"
         aria-labelledby={titleId}
-        className="fixed right-0 top-0 bottom-0 z-[20] flex flex-col gap-24 w-full md:min-w-[50rem] md:w-[50vw] lg:w-[38vw] py-24 px-40 overflow-auto bg-background-content shadow-100"
+        className="fixed left-auto right-0 top-0 bottom-0 z-[20] m-0 h-auto max-h-none max-w-none border-0 text-inherit flex flex-col gap-24 w-full md:min-w-[50rem] md:w-[50vw] lg:w-[38vw] py-24 px-40 overflow-auto bg-background-content shadow-100"
         ref={panelRef}
-        onKeyDown={onKeyDown}
       >
         <header className="flex flex-col gap-16">
           <div className="flex items-center justify-between gap-12">
@@ -204,7 +210,7 @@ const MessagePanel = ({ thread, parties, nameOf, onDownload, reply, onClose }: M
             </Button>
           </div>
         : null}
-      </section>
+      </dialog>
     </>
   );
 };

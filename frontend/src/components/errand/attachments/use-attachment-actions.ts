@@ -63,6 +63,15 @@ export const useAttachmentActions = (
     }
   };
 
+  /** Why the attachment couldn't be removed, as the key of the text that says so. */
+  const removalFailure = (error: unknown, attachment: SupportErrandAttachment) => {
+    if (axios.isAxiosError(error) && error.response?.status === IN_USE_STATUS) return 'remove_in_use';
+    // SupportManagement's copy of a message's own file shares its data, and removing it fails; known only by name.
+    if (attachment.fileName && messageFiles.some(({ fileName }) => fileName === attachment.fileName))
+      return 'remove_message';
+    return 'remove_failed';
+  };
+
   /** Resolves to whether the attachment is gone. */
   const remove = (attachment: SupportErrandAttachment): Promise<boolean> =>
     change(async () => {
@@ -77,15 +86,7 @@ export const useAttachmentActions = (
         toast({ status: 'success', message: t('supporterrand:attachments.removed') });
         return true;
       } catch (error) {
-        const inUse = axios.isAxiosError(error) && error.response?.status === IN_USE_STATUS;
-        // SupportManagement's copy of a message's own file shares its data, and removing it fails; known only by name.
-        const ofMessage =
-          !!attachment.fileName && messageFiles.some(({ fileName }) => fileName === attachment.fileName);
-        const reason =
-          inUse ? 'remove_in_use'
-          : ofMessage ? 'remove_message'
-          : 'remove_failed';
-        toast({ status: 'error', message: t(`supporterrand:attachments.${reason}`) });
+        toast({ status: 'error', message: t(`supporterrand:attachments.${removalFailure(error, attachment)}`) });
         return false;
       }
     });
