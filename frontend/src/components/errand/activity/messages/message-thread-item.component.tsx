@@ -2,7 +2,8 @@
 
 import { useTranslation } from 'react-i18next';
 
-import { CHANNEL_ICON, formatMessageDateTime, messageText } from './message-helpers';
+import { formatDateTime } from '../../shared/format-date-time';
+import { CHANNEL_ICON, messageText } from './message-helpers';
 import { MessageThread } from './message-threads';
 
 interface MessageThreadItemProps {
@@ -47,7 +48,7 @@ const MessageThreadItem = ({ thread, parties, latestSender, onOpen }: MessageThr
             <span className="text-small text-dark-secondary">{channel}</span>
             {thread.latest.sent ?
               <span className="ml-auto shrink-0 text-small text-dark-secondary">
-                {formatMessageDateTime(thread.latest.sent)}
+                {formatDateTime(thread.latest.sent)}
               </span>
             : null}
           </span>

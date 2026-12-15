@@ -2,11 +2,10 @@ import { Transform } from 'class-transformer';
 import { ArrayMinSize, IsArray, IsBoolean, IsEmail, IsOptional, IsString, IsUUID, Matches, MaxLength, MinLength } from 'class-validator';
 import { JSONSchema } from 'class-validator-jsonschema';
 
+import { SHORT_TEXT_MAX_LENGTH } from '@/dtos/supportmanagement/text-lengths';
+
 /** A Swedish mobile number in the form SupportManagement requires. */
 const SWEDISH_MOBILE_NUMBER = /^\+467[02369]\d{7}$/;
-
-/** SupportManagement keeps subjects and addresses in columns of this size. */
-export const SHORT_TEXT_MAX_LENGTH = 255;
 
 /** A multipart field sent once arrives as a string, and as an array only when sent several times. */
 export const RepeatedFormField = () => Transform(({ value }: { value: unknown }) => (typeof value === 'string' ? [value] : value));

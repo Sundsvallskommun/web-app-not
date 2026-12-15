@@ -5,13 +5,11 @@ import {
   SupportCommunicationCommunicationTypeEnum as MessageType,
   SupportCommunicationDirectionEnum,
 } from '@data-contracts/backend/data-contracts';
-import dayjs from 'dayjs';
 import { Globe, LucideIcon, Mail, MessageSquare } from 'lucide-react';
 
 import { isContactType, isPrimary, stakeholderName } from '../../details/stakeholders/stakeholder-helpers';
-
-// Kept in step with the backend's SupportEmailInput (backend/src/dtos/supportmanagement/support-message.input.ts).
-export const SHORT_TEXT_MAX_LENGTH = 255;
+import { EMAIL_ADDRESS } from '../../shared/email-address';
+import { SHORT_TEXT_MAX_LENGTH } from '../../shared/text-lengths';
 
 export const CHANNEL_ICON: Record<MessageType, LucideIcon> = {
   [MessageType.EMAIL]: Mail,
@@ -92,7 +90,6 @@ export const toInternationalPhone = (value: string): string => {
 
 // Kept in step with the backend's SupportSmsInput (backend/src/dtos/supportmanagement/support-message.input.ts).
 const SMS_NUMBER = /^\+467[02369]\d{7}$/;
-const EMAIL_ADDRESS = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 const escapeHtml = (text: string): string =>
   text.replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;').replaceAll('"', '&quot;');
@@ -116,8 +113,6 @@ export const replyRecipient = (message: SupportCommunication): string | undefine
   message.direction === SupportCommunicationDirectionEnum.INBOUND ?
     message.sender
   : (message.target ?? message.recipients?.[0]);
-
-export const formatMessageDateTime = (dateTime: string): string => dayjs(dateTime).format('D MMM YYYY, HH.mm');
 
 /** The messages' files: those sent from the errand under their errand attachment id, the others under their own. */
 export const messageFilesOf = (messages: SupportCommunication[]): SupportCommunicationAttachment[] =>

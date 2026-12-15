@@ -30,11 +30,19 @@ export interface PendingFile {
 /** SupportManagement refuses to delete an attachment that something else on the errand keeps. */
 const IN_USE_STATUS = 409;
 
+/** What else on the errand holds files, which SupportManagement then won't remove. */
+export interface FileHolders {
+  /** The files of the errand's messages. */
+  messageFiles?: SupportCommunicationAttachment[];
+  /** Ids of the files linked to the errand's notes. */
+  noteFileIds?: string[];
+}
+
 /** Uploads, changes and removes the errand's attachments, says how it went, and has the list read again. */
 export const useAttachmentActions = (
   errandId: string,
   reload: () => void,
-  messageFiles: SupportCommunicationAttachment[] = []
+  { messageFiles = [], noteFileIds = [] }: FileHolders = {}
 ) => {
   const { t } = useTranslation();
   const toast = useSnackbar();
@@ -65,7 +73,8 @@ export const useAttachmentActions = (
 
   /** Why the attachment couldn't be removed, as the key of the text that says so. */
   const removalFailure = (error: unknown, attachment: SupportErrandAttachment) => {
-    if (axios.isAxiosError(error) && error.response?.status === IN_USE_STATUS) return 'remove_in_use';
+    if (axios.isAxiosError(error) && error.response?.status === IN_USE_STATUS)
+      return attachment.id && noteFileIds.includes(attachment.id) ? 'remove_note' : 'remove_in_use';
     // SupportManagement's copy of a message's own file shares its data, and removing it fails; known only by name.
     if (attachment.fileName && messageFiles.some(({ fileName }) => fileName === attachment.fileName))
       return 'remove_message';

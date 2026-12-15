@@ -5,7 +5,6 @@ import {
   SupportNoteParticipant,
   UpdateSupportNoteInput,
 } from '@data-contracts/backend/data-contracts';
-import dayjs from 'dayjs';
 
 /** A note SupportManagement has stored, so it can be changed: it has an id and a version to change it against. */
 export type StoredNote = SupportNote & { id: string; version: number };
@@ -86,9 +85,6 @@ export const notePreview = (text: string): string | undefined => {
   return `${(lastSpace > 0 ? cut.slice(0, lastSpace) : cut).trimEnd()}…`;
 };
 
-/** "9 dec 2026, 08.47". */
-export const formatNoteDateTime = (dateTime: string): string => dayjs(dateTime).format('D MMM YYYY, HH.mm');
-
 /** "Anna Andersson" → "AA". */
 export const initialsOf = (name: string): string =>
   name
@@ -99,8 +95,7 @@ export const initialsOf = (name: string): string =>
     .join('');
 
 /** The ids of the files linked to the notes, so the errand's attachments can follow when they change. */
-export const noteFilesOf = (notes: SupportNote[]): string =>
+export const noteFilesOf = (notes: SupportNote[]): string[] =>
   notes
     .flatMap(({ attachments }) => (attachments ?? []).flatMap(({ id }) => (id ? [id] : [])))
-    .sort((first, second) => first.localeCompare(second))
-    .join();
+    .sort((first, second) => first.localeCompare(second));

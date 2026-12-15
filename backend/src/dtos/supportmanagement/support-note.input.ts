@@ -3,9 +3,9 @@ import { ArrayMaxSize, IsArray, IsInt, IsOptional, IsString, Matches, Max, MaxLe
 import { JSONSchema } from 'class-validator-jsonschema';
 
 import { DEFAULT_NOTES_PAGE_SIZE } from '@/config/support-notes';
+import { SHORT_TEXT_MAX_LENGTH } from '@/dtos/supportmanagement/text-lengths';
 
 const NOT_BLANK = /\S/;
-const SHORT_TEXT_MAX_LENGTH = 255;
 const PARTICIPANTS_MAX = 100;
 
 export class SupportNoteParticipantInput {

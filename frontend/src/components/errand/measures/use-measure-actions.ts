@@ -17,6 +17,7 @@ import { useSnackbar } from '@sk-web-gui/react';
 import { useErrandStore } from '@stores/index';
 import { useTranslation } from 'react-i18next';
 
+import { FileChanges } from '../attachments/use-pending-files';
 import { isStoredErrand, StoredErrand } from '../save/stored-errand';
 import { ErrandWrite, isConflict, SaveOutcome, useSaveErrand } from '../save/use-save-errand';
 import {
@@ -29,13 +30,7 @@ import {
   withMeasure,
 } from './measure-helpers';
 
-/** Files to add to a measure, and ids of files to take off it. */
-export interface MeasureFiles {
-  added: File[];
-  removedIds: string[];
-}
-
-const NO_FILES: MeasureFiles = { added: [], removedIds: [] };
+const NO_FILES: FileChanges = { added: [], removedIds: [] };
 
 /** The measure as the errand holds it now, after any write queued before this one, not as a dialog or click saw it. */
 const measureNow = (current: StoredErrand, measure: StoredMeasure): StoredMeasure =>
@@ -69,7 +64,7 @@ export const useMeasureActions = (kind: MeasureKind = 'todos') => {
     errandId: string,
     version: number,
     measureId: string,
-    files: MeasureFiles
+    files: FileChanges
   ): Promise<number> => {
     let latest = version;
     const failedUploads: string[] = [];
@@ -105,7 +100,7 @@ export const useMeasureActions = (kind: MeasureKind = 'todos') => {
   const afterWrite = async (
     current: StoredErrand,
     written: { measure: SupportMeasure; errandVersion: number },
-    files: MeasureFiles
+    files: FileChanges
   ): Promise<EnrichedSupportErrand> => {
     if (!written.measure.id || (files.added.length === 0 && files.removedIds.length === 0))
       return withMeasure(current, written.errandVersion, written.measure);
@@ -117,7 +112,7 @@ export const useMeasureActions = (kind: MeasureKind = 'todos') => {
     return measures ? { ...current, version, measures } : withMeasure(current, version, written.measure);
   };
 
-  const add = (draft: MeasureDraft, files: MeasureFiles = NO_FILES) =>
+  const add = (draft: MeasureDraft, files: FileChanges = NO_FILES) =>
     run(
       async (current) =>
         afterWrite(
@@ -129,11 +124,7 @@ export const useMeasureActions = (kind: MeasureKind = 'todos') => {
     );
 
   /** Saves what the handler changed in the dialog; nothing changed saves nothing. */
-  const change = (
-    measure: StoredMeasure,
-    draft: MeasureDraft,
-    files: MeasureFiles = NO_FILES
-  ): Promise<SaveOutcome> => {
+  const change = (measure: StoredMeasure, draft: MeasureDraft, files: FileChanges = NO_FILES): Promise<SaveOutcome> => {
     const changes = measureChanges(measure, draft);
     const changesFields = Object.keys(changes).length > 0;
     if (!changesFields && files.added.length === 0 && files.removedIds.length === 0) return Promise.resolve('saved');

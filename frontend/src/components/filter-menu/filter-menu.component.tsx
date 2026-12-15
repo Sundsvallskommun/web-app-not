@@ -5,7 +5,10 @@ import { ChevronDown } from 'lucide-react';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import { FilterOption } from './use-filter-options';
+export interface FilterOption {
+  value: string;
+  label: string;
+}
 
 interface FilterMenuProps {
   label: string;

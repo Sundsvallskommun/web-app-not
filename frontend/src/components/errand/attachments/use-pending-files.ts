@@ -4,20 +4,25 @@ import { SupportErrandAttachment } from '@data-contracts/backend/data-contracts'
 import { useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import { fileProblem, MAX_ATTACHMENT_MEGABYTES } from '../attachments/attachment-helpers';
-import { PendingMeasureFile } from './measure-files-field.component';
-import { MeasureFiles } from './use-measure-actions';
+import { fileProblem, MAX_ATTACHMENT_MEGABYTES } from './attachment-helpers';
+import { PickedFile } from './files-field.component';
+
+/** Files to add, and ids of files to take off. */
+export interface FileChanges {
+  added: File[];
+  removedIds: string[];
+}
 
 /** The files picked and taken off in a dialog, until it is saved: what the files field shows and what is sent. */
 export const usePendingFiles = (attachments: SupportErrandAttachment[] = []) => {
   const { t } = useTranslation();
-  const [added, setAdded] = useState<PendingMeasureFile[]>([]);
+  const [added, setAdded] = useState<PickedFile[]>([]);
   const [removedIds, setRemovedIds] = useState<string[]>([]);
   const [rejected, setRejected] = useState<string[]>([]);
   const nextKey = useRef(0);
 
   const onFiles = (picked: File[]) => {
-    const accepted: PendingMeasureFile[] = [];
+    const accepted: PickedFile[] = [];
     const problems: string[] = [];
     for (const file of picked) {
       const problem = fileProblem(file);
@@ -31,7 +36,7 @@ export const usePendingFiles = (attachments: SupportErrandAttachment[] = []) => 
     setAdded((current) => [...current, ...accepted]);
   };
 
-  const files: MeasureFiles = { added: added.map(({ file }) => file), removedIds };
+  const files: FileChanges = { added: added.map(({ file }) => file), removedIds };
 
   return {
     fieldProps: {

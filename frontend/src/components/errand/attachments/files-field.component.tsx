@@ -3,21 +3,21 @@
 import { SupportErrandAttachment } from '@data-contracts/backend/data-contracts';
 import { useTranslation } from 'react-i18next';
 
-import AttachmentDropZone from '../attachments/attachment-drop-zone.component';
-import AttachmentItem from '../attachments/attachment-item.component';
-import PendingFileItem from '../attachments/pending-file-item.component';
+import AttachmentDropZone from './attachment-drop-zone.component';
+import AttachmentItem from './attachment-item.component';
+import PendingFileItem from './pending-file-item.component';
 
-/** A file picked to add to a measure. */
-export interface PendingMeasureFile {
+/** A file picked to add, not yet saved. */
+export interface PickedFile {
   key: string;
   file: File;
 }
 
-interface MeasureFilesFieldProps {
-  /** Files already on the measure and not taken off it. */
+interface FilesFieldProps {
+  /** Files it already has and that aren't taken off. */
   kept: SupportErrandAttachment[];
-  /** Files picked, saved with the measure. */
-  added: PendingMeasureFile[];
+  /** Files picked, saved with it. */
+  added: PickedFile[];
   /** Why picked files were turned away. */
   rejected: string[];
   saving: boolean;
@@ -27,8 +27,8 @@ interface MeasureFilesFieldProps {
   onRemoveAdded: (key: string) => void;
 }
 
-/** The measure's files: those it has, those picked to add, and where to drop more. */
-const MeasureFilesField = ({
+/** The files of a measure, note or message: those it has, those picked to add, and where to drop more. */
+const FilesField = ({
   kept,
   added,
   rejected,
@@ -37,7 +37,7 @@ const MeasureFilesField = ({
   onFiles,
   onRemoveKept,
   onRemoveAdded,
-}: MeasureFilesFieldProps) => {
+}: FilesFieldProps) => {
   const { t } = useTranslation();
   return (
     <fieldset className="m-0 p-0 border-0 min-w-0 flex flex-col gap-12">
@@ -84,4 +84,4 @@ const MeasureFilesField = ({
   );
 };
 
-export default MeasureFilesField;
+export default FilesField;

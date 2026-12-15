@@ -5,10 +5,11 @@ import { Plus, Trash2 } from 'lucide-react';
 import { useFieldArray, useFormContext } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 
+import { EMAIL_ADDRESS } from '../../shared/email-address';
 import { StakeholderDraft } from './stakeholder-draft';
 
 const PATTERNS = {
-  emails: /^[^\s@]+@[^\s@]+\.[^\s@]+$/,
+  emails: EMAIL_ADDRESS,
   phoneNumbers: /^\+?[\d\s-]{5,20}$/,
 };
 

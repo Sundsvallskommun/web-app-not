@@ -1,10 +1,10 @@
 'use client';
 
+import { FilterOption } from '@components/filter-menu/filter-menu.component';
 import { Button, Chip } from '@sk-web-gui/react';
 import { useTranslation } from 'react-i18next';
 
 import { ErrandFilters, LIST_FILTER_KEYS, ListFilterKey, NO_FILTERS } from './errand-filters';
-import { FilterOption } from './use-filter-options';
 
 interface ErrandFilterChipsProps {
   filters: ErrandFilters;

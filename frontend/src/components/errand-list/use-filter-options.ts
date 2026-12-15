@@ -1,16 +1,12 @@
 'use client';
 
+import { FilterOption } from '@components/filter-menu/filter-menu.component';
 import { SupportMetadataLabel } from '@data-contracts/backend/data-contracts';
 import { useMetadataStore } from '@stores/index';
 import { useTranslation } from 'react-i18next';
 
 import { CHANNELS, PRIORITIES } from '../../config/supportmanagement';
 import { ListFilterKey } from './errand-filters';
-
-export interface FilterOption {
-  value: string;
-  label: string;
-}
 
 const byLabel = (first: FilterOption, second: FilterOption) => first.label.localeCompare(second.label, 'sv');
 
