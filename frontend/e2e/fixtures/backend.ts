@@ -30,54 +30,70 @@ const corsHeaders = (request: Request): Record<string, string> => ({
   'access-control-allow-headers': 'content-type, if-match',
 });
 
-const errandPath = /^supportmanagement\/errands\/([^/]+)$/;
-const errandListPath = /^supportmanagement\/errands\/([^/]+)\/(notes|attachments|measures)$/;
-
 /** `"3"` → 3; anything else, such as a missing header, matches no version. */
-const parseIfMatch = (header: string | undefined): number => Number(header?.replace(/"/g, '') ?? Number.NaN);
+const parseIfMatch = (header: string | undefined): number => Number(header?.replaceAll('"', '') ?? Number.NaN);
+
+/** One endpoint of the mock: `match` holds the groups `pattern` captured from the path. */
+interface MockRoute {
+  method: string;
+  pattern: RegExp;
+  handle: (mock: BackendMock, match: RegExpExecArray, request: Request) => MockResponse;
+}
+
+/** Answers only for the errand the mock holds, by its id: any other is not found. */
+const forHeldErrand =
+  (handle: MockRoute['handle']): MockRoute['handle'] =>
+  (mock, match, request) =>
+    match[1] === mock.errand.id ? handle(mock, match, request) : notFound;
+
+/** Saves the changes when they are based on the current version, as SupportManagement does. */
+const saveErrand: MockRoute['handle'] = (mock, _match, request) => {
+  if (parseIfMatch(request.headers()['if-match']) !== mock.errand.version) {
+    return { status: 412, body: { message: 'Precondition Failed' } };
+  }
+  const changes = request.postDataJSON() as Partial<StoredErrand>;
+  mock.errand = { ...mock.errand, ...changes, version: mock.errand.version + 1 };
+  return ok(mock.errand);
+};
+
+/** The first route that matches answers; `count` and `errandnumber` come before the errand id they would match. */
+const ROUTES: MockRoute[] = [
+  { method: 'GET', pattern: /^me$/, handle: () => ok(sampleUser) },
+  { method: 'GET', pattern: /^supportmanagement\/metadata$/, handle: () => ok(sampleMetadata) },
+  { method: 'GET', pattern: /^users\/admins$/, handle: () => ok([]) },
+  // The side nav's counts and the errand list: every filter finds the one errand.
+  { method: 'GET', pattern: /^supportmanagement\/errands\/count$/, handle: () => ok({ count: 1 }) },
+  {
+    method: 'GET',
+    pattern: /^supportmanagement\/errands$/,
+    handle: (mock) =>
+      ok({ content: [mock.errand], totalElements: 1, totalPages: 1, number: 0, size: 12, first: true, last: true }),
+  },
+  {
+    method: 'GET',
+    pattern: /^supportmanagement\/errands\/errandnumber\/([^/]+)$/,
+    handle: (mock, match) =>
+      decodeURIComponent(match[1] ?? '') === mock.errand.errandNumber ? ok(mock.errand) : notFound,
+  },
+  {
+    method: 'GET',
+    pattern: /^supportmanagement\/errands\/([^/]+)\/notes$/,
+    handle: forHeldErrand(() => ok({ notes: [] })),
+  },
+  {
+    method: 'GET',
+    pattern: /^supportmanagement\/errands\/([^/]+)\/(?:attachments|measures)$/,
+    handle: forHeldErrand(() => ok([])),
+  },
+  { method: 'GET', pattern: /^supportmanagement\/errands\/([^/]+)$/, handle: forHeldErrand((mock) => ok(mock.errand)) },
+  { method: 'PATCH', pattern: /^supportmanagement\/errands\/([^/]+)$/, handle: forHeldErrand(saveErrand) },
+];
 
 const answer = (mock: BackendMock, method: string, path: string, request: Request): MockResponse | undefined => {
-  if (method === 'GET' && path === 'me') return ok(sampleUser);
-  if (method === 'GET' && path === 'supportmanagement/metadata') return ok(sampleMetadata);
-  if (method === 'GET' && path === 'users/admins') return ok([]);
-
-  // The side nav's counts and the errand list: every filter finds the one errand.
-  if (method === 'GET' && path === 'supportmanagement/errands/count') return ok({ count: 1 });
-  if (method === 'GET' && path === 'supportmanagement/errands') {
-    return ok({
-      content: [mock.errand],
-      totalElements: 1,
-      totalPages: 1,
-      number: 0,
-      size: 12,
-      first: true,
-      last: true,
-    });
+  for (const route of ROUTES) {
+    const match = route.method === method ? route.pattern.exec(path) : null;
+    if (match) return route.handle(mock, match, request);
   }
-
-  if (method === 'GET' && path.startsWith('supportmanagement/errands/errandnumber/')) {
-    const errandNumber = decodeURIComponent(path.slice(path.lastIndexOf('/') + 1));
-    return errandNumber === mock.errand.errandNumber ? ok(mock.errand) : notFound;
-  }
-
-  const listMatch = errandListPath.exec(path);
-  if (method === 'GET' && listMatch) {
-    if (listMatch[1] !== mock.errand.id) return notFound;
-    return ok(listMatch[2] === 'notes' ? { notes: [] } : []);
-  }
-
-  const errandMatch = errandPath.exec(path);
-  if (errandMatch && errandMatch[1] !== mock.errand.id) return notFound;
-  if (errandMatch && method === 'GET') return ok(mock.errand);
-  if (errandMatch && method === 'PATCH') {
-    if (parseIfMatch(request.headers()['if-match']) !== mock.errand.version) {
-      return { status: 412, body: { message: 'Precondition Failed' } };
-    }
-    const changes = request.postDataJSON() as Partial<StoredErrand>;
-    mock.errand = { ...mock.errand, ...changes, version: mock.errand.version + 1 };
-    return ok(mock.errand);
-  }
-
   return undefined;
 };
 

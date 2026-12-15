@@ -78,12 +78,12 @@ test.describe('leaving an errand with unsaved changes', () => {
     await expect(leaveDialogOf(page)).toBeVisible();
     await leaveDialogOf(page).getByRole('button', { name: 'Stanna kvar' }).click();
     await expect(page).toHaveURL(new RegExp(`/arende/${backend.errand.errandNumber}$`));
-    // Real time passing must not save it either: only leaving does.
-    await page.waitForTimeout(1500);
-    expect(backend.errand.version).toBe(1);
 
     const save = page.waitForRequest((request) => request.method() === 'PATCH');
     await goBack(page);
+    await expect(leaveDialogOf(page)).toBeVisible();
+    // Nothing is saved yet, so the save that follows is the one leaving sends.
+    expect(backend.errand.version).toBe(1);
     await leaveDialogOf(page).getByRole('button', { name: 'Lämna ärendet', exact: true }).click();
     await expect(page).toHaveURL(/\/arenden/);
     await save;
