@@ -9,6 +9,9 @@ const joinPresent = (parts: (string | undefined)[], separator: string): string =
     .filter(Boolean)
     .join(separator);
 
+/** Draken saves contact channel types as `Email` and `Phone`, NOT as `EMAIL` and `PHONE`. */
+export const isContactType = (type: string | undefined, wanted: string): boolean => type?.toUpperCase() === wanted;
+
 export const isPrimary = ({ role }: EnrichedSupportStakeholder): boolean => role === PRIMARY_ROLE;
 
 export const hasParty = (stakeholders: EnrichedSupportStakeholder[], partyId: string): boolean =>

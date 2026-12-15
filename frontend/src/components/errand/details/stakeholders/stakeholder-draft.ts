@@ -4,6 +4,8 @@ import {
   PersonSearchResult,
 } from '@data-contracts/backend/data-contracts';
 
+import { isContactType } from './stakeholder-helpers';
+
 export const PRIVATE = 'PRIVATE';
 export const COMPANY = 'COMPANY';
 /** The organization types, as the BFF's ORGANIZATION_ID_TYPES (stakeholder-numbers.ts) has them. */
@@ -52,7 +54,7 @@ export const emptyDraft = (externalIdType: SearchType): StakeholderDraft => ({
 
 const valuesOf = (stakeholder: EnrichedSupportStakeholder, type: string) =>
   (stakeholder.contactChannels ?? [])
-    .filter((channel) => channel.type === type && channel.value)
+    .filter((channel) => isContactType(channel.type, type) && channel.value)
     .map(({ value }) => ({ value: value ?? '' }));
 
 export const toDraft = (stakeholder: EnrichedSupportStakeholder): StakeholderDraft => ({

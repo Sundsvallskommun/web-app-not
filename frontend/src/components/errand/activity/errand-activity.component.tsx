@@ -5,11 +5,12 @@ import { ComponentType } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { FeatureFlag } from '../../../config/feature-flags';
-import { useErrandStore, useFeatureFlagStore, useNotesStore } from '../../../stores';
+import { useErrandStore, useFeatureFlagStore, useMessagesStore, useNotesStore } from '../../../stores';
 import ErrandCard from '../errand-card.component';
 import ActivityLog from './activity-log.component';
 import ActivityMessages from './activity-messages.component';
 import ActivityNotes from './activity-notes.component';
+import { useReadMessages } from './messages/read-messages';
 import { useReadNotes } from './notes/read-notes';
 
 interface ActivityTab {
@@ -31,12 +32,15 @@ const ErrandActivity = () => {
   const flags = useFeatureFlagStore((state) => state.flags);
   const errandId = useErrandStore((store) => store.errand?.id);
   const notes = useNotesStore((store) => store.notes);
+  const messages = useMessagesStore((store) => store.messages);
   useReadNotes(errandId);
+  useReadMessages(errandId);
   // Filtered rather than rendered as `{flag && <Tabs.Item>}`: Tabs counts every child, `false` included,
   // which would throw off its arrow-key wrap-around.
   const tabs = activityTabs.filter((tab) => !tab.flag || flags[tab.flag]);
   const counts: Partial<Record<ActivityTab['key'], number>> = {
     notes: notes.status === 'loaded' ? notes.notes.length : undefined,
+    messages: messages.status === 'loaded' ? messages.messages.length : undefined,
   };
 
   return (

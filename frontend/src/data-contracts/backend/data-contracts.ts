@@ -21,6 +21,36 @@ export interface AdUsersApiResponse {
   message: string;
 }
 
+export interface CaseStatusSearchQuery {
+  /**
+   * A whole errand number or property designation, e.g. NOT-26120001 or SUNDSVALL GRANLO 1:53
+   * @minLength 2
+   * @maxLength 255
+   * @pattern ^(?=.*\S)[^*\p{Cc}]+$
+   */
+  query: string;
+}
+
+export interface CaseStatus {
+  caseId?: string;
+  externalCaseId?: string;
+  caseType?: string;
+  status?: string;
+  allowMessages?: boolean;
+  externalStatus?: string;
+  firstSubmitted?: string;
+  lastStatusChange?: string;
+  system?: string;
+  namespace?: string;
+  errandNumber?: string;
+  propertyDesignations?: string[];
+}
+
+export interface CaseStatusListApiResponse {
+  data: CaseStatus[];
+  message: string;
+}
+
 export interface PersonNumberDto {
   /**
    * Personal number, YYYYMMDDNNNN
@@ -174,6 +204,52 @@ export interface LegalEntityPersonEngagementsApiResponse {
   message: string;
 }
 
+export interface NewErrandRelationInput {
+  /**
+   * The errandNumber of the CaseStatus hit
+   * @maxLength 255
+   * @pattern \S
+   */
+  errandNumber: string;
+  /**
+   * The caseId of the CaseStatus hit
+   * @maxLength 255
+   * @pattern \S
+   */
+  caseId: string;
+}
+
+export interface RelationResource {
+  resourceId: string;
+  type: string;
+  service: string;
+  namespace?: string;
+}
+
+export interface ErrandRelation {
+  id: string;
+  /** LINK for one a handler made; others, such as REFERRED_FROM or HANDOVER, come from the systems */
+  type: string;
+  direction: ErrandRelationDirectionEnum;
+  /** Only a LINK this errand made can be removed here */
+  removable: boolean;
+  created?: string;
+  /** The errand at the other end */
+  related: RelationResource;
+  /** The other errand as CaseStatus shows it; left out when it cannot be read or is not one NOT shows */
+  relatedErrand?: CaseStatus;
+}
+
+export interface ErrandRelationListApiResponse {
+  data: ErrandRelation[];
+  message: string;
+}
+
+export interface ErrandRelationApiResponse {
+  data: ErrandRelation;
+  message: string;
+}
+
 export interface NewSupportAttachmentInput {
   channel: NewSupportAttachmentInputChannelEnum;
   /** @format uuid */
@@ -231,7 +307,10 @@ export interface SupportEmailInput {
    */
   recipients: string[];
   cc?: string[];
-  /** @minLength 1 */
+  /**
+   * @minLength 1
+   * @maxLength 255
+   */
   subject: string;
   /** @minLength 1 */
   htmlMessage: string;
@@ -242,6 +321,15 @@ export interface SupportEmailInput {
   message: string;
   /** Ids of attachments already on the errand to send along. Repeat the field for each */
   attachmentIds?: string[];
+  /**
+   * The id of the errand's email this one answers, so that it lands in the same thread
+   * @format uuid
+   */
+  replyTo?: string;
+}
+
+export interface SupportMessageViewedInput {
+  viewed: boolean;
 }
 
 export interface SupportSmsInput {
@@ -986,6 +1074,37 @@ export interface UpdateSupportMeasureInput {
   responsibleUser?: string;
 }
 
+export interface SupportCommunicationAttachment {
+  id?: string;
+  fileName?: string;
+  mimeType?: string;
+}
+
+export interface SupportCommunication {
+  communicationID?: string;
+  sender?: string;
+  errandNumber?: string;
+  direction?: SupportCommunicationDirectionEnum;
+  messageBody?: string;
+  htmlMessageBody?: string;
+  sent?: string;
+  subject?: string;
+  communicationType?: SupportCommunicationCommunicationTypeEnum;
+  target?: string;
+  recipients?: string[];
+  ccRecipients?: string[];
+  internal?: boolean;
+  viewed?: boolean;
+  /** Email headers by name (MESSAGE_ID, IN_REPLY_TO, REFERENCES), which tie an email thread together */
+  emailHeaders?: Record<string, string[]>;
+  communicationAttachments?: SupportCommunicationAttachment[];
+}
+
+export interface SupportCommunicationListApiResponse {
+  data: SupportCommunication[];
+  message: string;
+}
+
 export interface SupportMetadataCategoryType {
   name: string;
   displayName?: string;
@@ -1289,6 +1408,11 @@ export interface UserApiResponse {
   message: string;
 }
 
+export enum ErrandRelationDirectionEnum {
+  OUTGOING = "OUTGOING",
+  INCOMING = "INCOMING",
+}
+
 export enum NewSupportAttachmentInputChannelEnum {
   EMAIL = "EMAIL",
   ESERVICE = "ESERVICE",
@@ -1392,6 +1516,17 @@ export enum UpdateSupportMeasureInputStatusEnum {
   ACTIVE = "ACTIVE",
   COMPLETED = "COMPLETED",
   CANCELLED = "CANCELLED",
+}
+
+export enum SupportCommunicationDirectionEnum {
+  INBOUND = "INBOUND",
+  OUTBOUND = "OUTBOUND",
+}
+
+export enum SupportCommunicationCommunicationTypeEnum {
+  SMS = "SMS",
+  EMAIL = "EMAIL",
+  WEB_MESSAGE = "WEB_MESSAGE",
 }
 
 /** By when the message was written; defaults to desc, newest first */

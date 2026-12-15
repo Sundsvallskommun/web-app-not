@@ -4,11 +4,10 @@ import { getSupportAttachmentFile } from '@services/supportmanagement/support-at
 const REVOKE_DELAY_MS = 1000;
 
 /**
- * Fetches the attachment's file and hands it to the browser as a download under its own name. The backend serves it
- * as a download in a type that cannot run as a page, so the blob URL cannot either.
+ * Hands the file to the browser as a download under the name. The backend serves files as downloads in a type that
+ * cannot run as a page, so the blob URL cannot either.
  */
-export const downloadAttachment = async (errandId: string, attachmentId: string, fileName: string): Promise<void> => {
-  const file = await getSupportAttachmentFile(errandId, attachmentId);
+export const saveFile = (file: Blob, fileName: string): void => {
   const url = URL.createObjectURL(file);
   const link = document.createElement('a');
   link.href = url;
@@ -20,4 +19,9 @@ export const downloadAttachment = async (errandId: string, attachmentId: string,
   setTimeout(() => {
     URL.revokeObjectURL(url);
   }, REVOKE_DELAY_MS);
+};
+
+/** Fetches the attachment's file and saves it under its own name. */
+export const downloadAttachment = async (errandId: string, attachmentId: string, fileName: string): Promise<void> => {
+  saveFile(await getSupportAttachmentFile(errandId, attachmentId), fileName);
 };

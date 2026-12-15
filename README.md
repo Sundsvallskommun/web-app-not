@@ -7,7 +7,12 @@ Systemet utgår ifrån [api-config.ts](./backend/src/config/api-config.ts)/backe
 
 | API               | Version |
 | ----------------- | ------: |
+| ActiveDirectory   |     2.0 |
+| CaseStatus        |     4.3 |
 | Citizen           |     3.0 |
+| EstateInfo        |     2.2 |
+| LegalEntity       |     2.0 |
+| Relations         |     1.1 |
 | SimulatorServer   |     2.0 |
 | SupportManagement |    19.1 |
 

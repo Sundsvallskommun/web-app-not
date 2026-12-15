@@ -108,6 +108,18 @@ describe('stakeholder drafts', () => {
     });
   });
 
+  it("reads contact channels saved in Draken's spelling", () => {
+    const draft = toDraft({
+      contactChannels: [
+        { type: 'Email', value: 'info@example.com' },
+        { type: 'Phone', value: '0701740605' },
+      ],
+    });
+
+    expect(draft.emails).toEqual([{ value: 'info@example.com' }]);
+    expect(draft.phoneNumbers).toEqual([{ value: '0701740605' }]);
+  });
+
   it('treats an ENTERPRISE stakeholder as an organization, keeping its type', () => {
     const original = {
       role: 'PRIMARY',

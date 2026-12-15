@@ -312,6 +312,44 @@ describe('ErrandAttachments', () => {
     expect(screen.getByRole('dialog', { name: 'supporterrand:attachments.remove_title' })).toBeInTheDocument();
   });
 
+  it('explains that a file sent from the errand in a message cannot be removed, without asking SupportManagement', async () => {
+    mockedList.mockResolvedValue([attachment('ritning', 9)]);
+    render(<ErrandAttachments errandId={ERRAND_ID} locked={false} messageFiles={[{ id: 'ritning' }]} />);
+
+    fireEvent.click(await screen.findByRole('button', { name: 'supporterrand:attachments.remove_named' }));
+    fireEvent.click(
+      dialog('supporterrand:attachments.remove_title').getByRole('button', { name: 'supporterrand:attachments.remove' })
+    );
+
+    await waitFor(() => {
+      expect(toast).toHaveBeenCalledWith({ status: 'error', message: 'supporterrand:attachments.remove_message' });
+    });
+    expect(mockedDelete).not.toHaveBeenCalled();
+  });
+
+  it("explains a failed removal of a copy of a message's file, known by its name", async () => {
+    const copy = attachment('kopia', 9);
+    mockedList.mockResolvedValue([copy]);
+    mockedDelete.mockRejectedValue(httpError(500));
+    render(
+      <ErrandAttachments
+        errandId={ERRAND_ID}
+        locked={false}
+        messageFiles={[{ id: 'meddelandefil', fileName: copy.fileName }]}
+      />
+    );
+
+    fireEvent.click(await screen.findByRole('button', { name: 'supporterrand:attachments.remove_named' }));
+    fireEvent.click(
+      dialog('supporterrand:attachments.remove_title').getByRole('button', { name: 'supporterrand:attachments.remove' })
+    );
+
+    await waitFor(() => {
+      expect(toast).toHaveBeenCalledWith({ status: 'error', message: 'supporterrand:attachments.remove_message' });
+    });
+    expect(mockedDelete).toHaveBeenCalledWith(ERRAND_ID, 'kopia');
+  });
+
   it('lets a closed errand’s attachments be downloaded, not uploaded, changed or removed', async () => {
     mockedList.mockResolvedValue([attachment('ritning', 9)]);
     render(<ErrandAttachments errandId={ERRAND_ID} locked />);
