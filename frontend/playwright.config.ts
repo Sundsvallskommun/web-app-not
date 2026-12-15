@@ -1,8 +1,10 @@
 import { defineConfig, devices } from '@playwright/test';
 
-const port = process.env.PORT ?? '3000';
-const basePath = process.env.NEXT_PUBLIC_BASE_PATH ?? '';
-const baseURL = `http://localhost:${port}${basePath}`;
+import { NEXT_SERVER_ENV } from './e2e/test-env';
+
+// Not 3000, so the suite can run next to a `next dev` of your own.
+const port = process.env.E2E_PORT ?? '3100';
+const baseURL = `http://localhost:${port}${NEXT_SERVER_ENV.NEXT_PUBLIC_BASE_PATH}`;
 
 export default defineConfig({
   testDir: './e2e',
@@ -17,27 +19,18 @@ export default defineConfig({
     screenshot: 'only-on-failure',
   },
   projects: [{ name: 'chromium', use: { ...devices['Desktop Chrome'] } }],
-  // Boots the Next dev server (TEST=true) before the suite. Locally an already-running
-  // server is reused; CI always starts a fresh one. Env mirrors .env-example so envalid
-  // (next.config.js) is satisfied without a checked-in .env.
+  // Boots Next (TEST=true) before the suite, built into its own folder (NEXT_DIST_DIR) so it does not
+  // clash with a `next dev` of your own. CI tests a production build; locally `next dev` starts faster,
+  // and an e2e server already running on the port is reused. No backend runs: specs mock it in the
+  // browser (e2e/fixtures/backend.ts).
   webServer: {
-    command: 'yarn dev',
+    command: process.env.CI ? `yarn build:test && yarn start -p ${port}` : `yarn dev -p ${port}`,
     // Poll the public /login path for readiness: the proxy middleware lets it through without a
     // backend session, whereas protected paths would 500 while no backend is running.
     url: `${baseURL}/login`,
     reuseExistingServer: !process.env.CI,
-    timeout: 120_000,
-    env: {
-      NEXT_PUBLIC_APP_NAME: 'NOT',
-      NEXT_PUBLIC_API_URL: 'http://localhost:3001/api',
-      DOMAIN_NAME: 'localhost',
-      BASE_PATH: '',
-      NEXT_PUBLIC_BASE_PATH: '',
-      ADMIN_URL: 'http://localhost:3002/',
-      NEXT_PUBLIC_PROTECTED_ROUTES: '',
-      HEALTH_AUTH: 'false',
-      HEALTH_USERNAME: '',
-      HEALTH_PASSWORD: '',
-    },
+    // CI builds first.
+    timeout: process.env.CI ? 300_000 : 120_000,
+    env: NEXT_SERVER_ENV,
   },
 });

@@ -32,6 +32,8 @@ module.exports = {
     formats: ['image/avif', 'image/webp'],
   },
   basePath: process.env.NEXT_PUBLIC_BASE_PATH || '',
+  // The e2e suite builds into its own folder, so it can run next to a `next dev` on the default one.
+  distDir: process.env.NEXT_DIST_DIR || '.next',
   experimental: {
     optimizePackageImports: ['@sk-web-gui/core', '@sk-web-gui/react', 'lodash', 'dayjs'],
   },
