@@ -41,6 +41,20 @@ const answer = (mock: BackendMock, method: string, path: string, request: Reques
   if (method === 'GET' && path === 'supportmanagement/metadata') return ok(sampleMetadata);
   if (method === 'GET' && path === 'users/admins') return ok([]);
 
+  // The side nav's counts and the errand list: every filter finds the one errand.
+  if (method === 'GET' && path === 'supportmanagement/errands/count') return ok({ count: 1 });
+  if (method === 'GET' && path === 'supportmanagement/errands') {
+    return ok({
+      content: [mock.errand],
+      totalElements: 1,
+      totalPages: 1,
+      number: 0,
+      size: 12,
+      first: true,
+      last: true,
+    });
+  }
+
   if (method === 'GET' && path.startsWith('supportmanagement/errands/errandnumber/')) {
     const errandNumber = decodeURIComponent(path.slice(path.lastIndexOf('/') + 1));
     return errandNumber === mock.errand.errandNumber ? ok(mock.errand) : notFound;
