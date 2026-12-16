@@ -341,9 +341,16 @@
       "WEB_MESSAGE": "E-tjänst",
       "MINA_SIDOR": "Mina sidor"
     },
+    "via": {
+      "EMAIL": "Via e-post",
+      "SMS": "Via sms",
+      "WEB_MESSAGE": "Via e-tjänst",
+      "MINA_SIDOR": "Via Mina sidor"
+    },
     "channel": "Kanal",
     "party": "Part",
     "new_title": "Nytt meddelande",
+    "new_title_channel": "Nytt meddelande: {{channel}}",
     "count_one": "{{count}} meddelande",
     "count_other": "{{count}} meddelanden",
     "attachment_count_one": "{{count}} bilaga",

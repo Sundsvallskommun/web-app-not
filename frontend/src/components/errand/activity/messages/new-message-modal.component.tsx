@@ -1,22 +1,20 @@
 'use client';
 
-import { EnrichedSupportErrand } from '@data-contracts/backend/data-contracts';
 import { Button, FormControl, FormErrorMessage, FormLabel, Input, Modal, Select, Textarea } from '@sk-web-gui/react';
 import { useErrandStore } from '@stores/index';
 import { Send } from 'lucide-react';
-import { useId, useState } from 'react';
+import { useId } from 'react';
 import { useForm } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 
 import { useAttachments } from '../../attachments/use-attachments';
 import { usePendingFiles } from '../../attachments/use-pending-files';
 import { SHORT_TEXT_MAX_LENGTH } from '../../shared/text-lengths';
-import { newMessageTypes, reachesEService } from './message-channels';
 import MessageFilesFields, { MAX_MESSAGE_FILES } from './message-files-fields.component';
 import { hasRecipients, MessageDraft, NewMessageType, subjectMaxLength, takesFiles } from './message-helpers';
 import RecipientList from './recipient-list.component';
 import { SendOutcome } from './use-message-actions';
-import { startingRecipients, useRecipients } from './use-recipients';
+import { useRecipients } from './use-recipients';
 
 interface NewMessageForm {
   subject: string;
@@ -25,6 +23,8 @@ interface NewMessageForm {
 }
 
 interface NewMessageModalProps {
+  /** The channel chosen before the dialog opened. */
+  type: NewMessageType;
   /** Sends what the handler entered; the dialog stays open meanwhile, and is closed by the caller when all went. */
   onSend: (draft: MessageDraft, files: File[]) => Promise<SendOutcome>;
   sending: boolean;
@@ -32,29 +32,15 @@ interface NewMessageModalProps {
 }
 
 /**
- * As Draken: an errand from an e-service is answered there. Else an SMS only when the primary stakeholder has a phone
- * number and no email address.
+ * "Nytt meddelande: <channel>": an email or SMS to the errand's stakeholders and anyone typed in, one message each, or a
+ * message to the e-service the errand came from or to the case owners on Mina sidor.
  */
-const startingType = (errand: EnrichedSupportErrand | undefined): NewMessageType => {
-  if (errand && reachesEService(errand)) return 'WEB_MESSAGE';
-  const stakeholders = errand?.stakeholders ?? [];
-  const smsOnly =
-    startingRecipients(stakeholders, 'EMAIL').length === 0 && startingRecipients(stakeholders, 'SMS').length > 0;
-  return smsOnly ? 'SMS' : 'EMAIL';
-};
-
-/**
- * "Nytt meddelande": an email or SMS to the errand's stakeholders and anyone typed in, one message each, or a message
- * to the e-service the errand came from or to the case owners on Mina sidor, where the errand can reach them.
- */
-const NewMessageModal = ({ onSend, sending, onClose }: NewMessageModalProps) => {
+const NewMessageModal = ({ type, onSend, sending, onClose }: NewMessageModalProps) => {
   const { t } = useTranslation();
   const id = useId();
   const errand = useErrandStore((store) => store.errand);
   const stakeholders = errand?.stakeholders ?? [];
   const { state: attachmentsState } = useAttachments(errand?.id);
-  const types = errand ? newMessageTypes(errand) : (['EMAIL', 'SMS'] as NewMessageType[]);
-  const [type, setType] = useState<NewMessageType>(() => startingType(errand));
   const recipientState = useRecipients(stakeholders, type);
   const { recipients, setRecipients, chosen, setChosen, typed, setTyped, add } = recipientState;
   const {
@@ -70,11 +56,6 @@ const NewMessageModal = ({ onSend, sending, onClose }: NewMessageModalProps) => 
   const tooManyFiles = withFiles && files.added.length > MAX_MESSAGE_FILES;
 
   const required = (message: string) => (value: string) => !!value.trim() || message;
-
-  const changeType = (next: NewMessageType) => {
-    setType(next);
-    recipientState.restart(next);
-  };
 
   const submit = handleSubmit(async (form) => {
     if (toRecipients && recipients.length === 0) {
@@ -100,13 +81,14 @@ const NewMessageModal = ({ onSend, sending, onClose }: NewMessageModalProps) => 
     <Modal
       show
       onClose={sending ? undefined : onClose}
-      label={t('supporterrand:messages.new_title')}
+      label={t('supporterrand:messages.new_title_channel', {
+        channel: t(`supporterrand:messages.type.${type}`),
+      })}
       className="w-[64rem] max-w-full"
     >
       <Modal.Content className="flex flex-col gap-24">
-        {/* Side by side, as in Figma, to keep the dialog low. */}
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-16">
-          {toRecipients ?
+        {toRecipients ?
+          <>
             <FormControl id={`${id}-chosen`} className="w-full">
               <FormLabel>{t('supporterrand:messages.add_party')}</FormLabel>
               <div className="flex gap-8">
@@ -118,7 +100,7 @@ const NewMessageModal = ({ onSend, sending, onClose }: NewMessageModalProps) => 
                   }}
                 >
                   <Select.Option value="">{t('supporterrand:messages.choose_party')}</Select.Option>
-                  {recipientState.choicesFor(type).map(({ value, label }) => (
+                  {recipientState.choices.map(({ value, label }) => (
                     <Select.Option key={value} value={value}>
                       {label}
                     </Select.Option>
@@ -128,33 +110,13 @@ const NewMessageModal = ({ onSend, sending, onClose }: NewMessageModalProps) => 
                   variant="secondary"
                   disabled={!chosen}
                   onClick={() => {
-                    add(type, chosen, 'chosen');
+                    add(chosen, 'chosen');
                   }}
                 >
                   {t('supporterrand:messages.add')}
                 </Button>
               </div>
             </FormControl>
-          : null}
-          <FormControl id={`${id}-type`} className="w-full" required>
-            <FormLabel>{t('supporterrand:messages.channel')}</FormLabel>
-            <Select
-              className="w-full"
-              value={type}
-              onChange={(event) => {
-                changeType(event.target.value as NewMessageType);
-              }}
-            >
-              {types.map((option) => (
-                <Select.Option key={option} value={option}>
-                  {t(`supporterrand:messages.type.${option}`)}
-                </Select.Option>
-              ))}
-            </Select>
-          </FormControl>
-        </div>
-        {toRecipients ?
-          <>
             <FormControl id={`${id}-typed`} className="w-full">
               <FormLabel>
                 {t(email ? 'supporterrand:messages.add_email' : 'supporterrand:messages.add_phone')}
@@ -174,14 +136,14 @@ const NewMessageModal = ({ onSend, sending, onClose }: NewMessageModalProps) => 
                   onKeyDown={(event) => {
                     if (event.key !== 'Enter') return;
                     event.preventDefault();
-                    add(type, typed, 'typed');
+                    add(typed, 'typed');
                   }}
                 />
                 <Button
                   variant="secondary"
                   disabled={!typed.trim()}
                   onClick={() => {
-                    add(type, typed, 'typed');
+                    add(typed, 'typed');
                   }}
                 >
                   {t('supporterrand:messages.add')}
