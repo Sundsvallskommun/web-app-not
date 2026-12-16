@@ -113,7 +113,10 @@ export class SupportMessageController {
 
   @Post('/webmessage')
   @OnUndefined(204)
-  @OpenAPI({ summary: 'Send a web message to the e-service the errand came from', description: WHO_MAY_SEND })
+  @OpenAPI({
+    summary: 'Send a web message to the e-service the errand came from',
+    description: `${WHO_MAY_SEND} 409 on an errand without an e-service channel (ESERVICE, ESERVICE_INTERNAL) and the e-service's case id (external tag caseId).`,
+  })
   async webMessage(
     @Req() req: RequestWithUser,
     @Param('errandId') errandId: string,

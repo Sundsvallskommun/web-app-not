@@ -11,6 +11,7 @@ interface CommunicationWrite {
 
 export interface MessageSend extends CommunicationWrite {
   kind: MessageKind;
+  errand: Pick<Errand, 'status' | 'channel' | 'externalTags'>;
 }
 
 /** `type` is the conversation's type: the one asked for on a new conversation, the saved one for a message. */
@@ -22,6 +23,9 @@ export interface ConversationWrite extends CommunicationWrite {
 /** The channels of errands from an e-service, the only ones a web message can reach. */
 const E_SERVICE_CHANNELS: ReadonlySet<string> = new Set(['ESERVICE', 'ESERVICE_INTERNAL']);
 
+/** The external tag holding the e-service's case id. */
+const E_SERVICE_CASE_KEY = 'caseId';
+
 /**
  * Every message, conversation and conversation message is refused with 403 on a closed errand. Anyone may write on an
  * open one, whoever its handler is.
@@ -32,14 +36,25 @@ const assertCommunicationAllowed = ({ errand }: CommunicationWrite): void => {
   }
 };
 
+/** The e-service case the errand came from: SupportManagement sends a web message to it, and fails without it. */
+const hasEServiceCase = ({ externalTags }: Pick<Errand, 'externalTags'>): boolean =>
+  !!externalTags?.some(({ key, value }) => key === E_SERVICE_CASE_KEY && !!value);
+
 /**
- * As assertCommunicationAllowed. A web message to an errand that did not come from an e-service is also refused, with
- * 409: SupportManagement would save it as sent, but it would reach no one.
+ * As assertCommunicationAllowed. A web message is also refused with 409 on an errand that did not come from an
+ * e-service: one with neither an e-service channel, which picks the e-service, nor the e-service's case id. Without the
+ * channel SupportManagement saves it as sent though it reaches no one, without the case id it answers 500.
  */
 export const assertMessageAllowed = (send: MessageSend): void => {
   assertCommunicationAllowed(send);
-  if (send.kind === 'webmessage' && !(send.errand.channel && E_SERVICE_CHANNELS.has(send.errand.channel))) {
+  if (send.kind !== 'webmessage') {
+    return;
+  }
+  if (!(send.errand.channel && E_SERVICE_CHANNELS.has(send.errand.channel))) {
     throw new HttpException(409, 'Web messages can only be sent on errands from an e-service');
+  }
+  if (!hasEServiceCase(send.errand)) {
+    throw new HttpException(409, 'Web messages need the case id of the e-service the errand came from');
   }
 };
 

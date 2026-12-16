@@ -20,13 +20,25 @@ describe('assertMessageAllowed', () => {
     expect(allowed({ status: 'SOLVED' })).toThrow(expect.objectContaining({ status: 403, message: 'Messages cannot be sent on a closed errand' }));
   });
 
+  const eServiceCase = [{ key: 'caseId', value: '1234' }];
+
   it.each(['ESERVICE', 'ESERVICE_INTERNAL'])('lets a web message go to an errand from an e-service (%s)', channel => {
-    expect(allowed({ status: 'ONGOING', channel }, 'webmessage')).not.toThrow();
+    expect(allowed({ status: 'ONGOING', channel, externalTags: eServiceCase }, 'webmessage')).not.toThrow();
   });
 
   it.each(['PHONE', 'EMAIL', undefined])('refuses a web message to an errand from channel %s, which it would never reach', channel => {
-    expect(allowed({ status: 'ONGOING', channel }, 'webmessage')).toThrow(
+    expect(allowed({ status: 'ONGOING', channel, externalTags: eServiceCase }, 'webmessage')).toThrow(
       expect.objectContaining({ status: 409, message: 'Web messages can only be sent on errands from an e-service' }),
+    );
+  });
+
+  it.each([
+    ['no external tags', undefined],
+    ['no case id', [{ key: 'familyId', value: '1234' }]],
+    ['an empty case id', [{ key: 'caseId', value: '' }]],
+  ])('refuses a web message to an e-service errand with %s, such as one given the channel by hand', (_case, externalTags) => {
+    expect(allowed({ status: 'ONGOING', channel: 'ESERVICE', externalTags }, 'webmessage')).toThrow(
+      expect.objectContaining({ status: 409, message: 'Web messages need the case id of the e-service the errand came from' }),
     );
   });
 });

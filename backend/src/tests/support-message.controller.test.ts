@@ -200,8 +200,20 @@ describe('SupportMessageController', () => {
       expect(upstream.post).not.toHaveBeenCalled();
     });
 
+    it('answers 409 on an e-service errand without the case id, which SupportManagement needs to send it', async () => {
+      upstream.get.mockResolvedValue({ data: { ...myErrand, channel: 'ESERVICE', externalTags: [] }, message: 'success' });
+
+      const response = await send('webmessage', form([['message', 'Hej']]));
+
+      expect(response.status).toBe(409);
+      expect(upstream.post).not.toHaveBeenCalled();
+    });
+
     it('sends the web message with its files', async () => {
-      upstream.get.mockResolvedValue({ data: { ...myErrand, channel: 'ESERVICE' }, message: 'success' });
+      upstream.get.mockResolvedValue({
+        data: { ...myErrand, channel: 'ESERVICE', externalTags: [{ key: 'caseId', value: '1234' }] },
+        message: 'success',
+      });
 
       const response = await send('webmessage', form([['message', 'Hej']], [pdf()]));
 

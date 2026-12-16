@@ -5,28 +5,39 @@ import {
   SupportCommunicationCommunicationTypeEnum as MessageType,
   SupportCommunicationDirectionEnum,
 } from '@data-contracts/backend/data-contracts';
-import { Globe, LucideIcon, Mail, MessageSquare } from 'lucide-react';
+import { Globe, LucideIcon, Mail, MessageSquare, Monitor } from 'lucide-react';
 
 import { isContactType, isPrimary, stakeholderName } from '../../details/stakeholders/stakeholder-helpers';
 import { EMAIL_ADDRESS } from '../../shared/email-address';
 import { SHORT_TEXT_MAX_LENGTH } from '../../shared/text-lengths';
+import { MINA_SIDOR, ThreadType } from './message-threads';
 
-export const CHANNEL_ICON: Record<MessageType, LucideIcon> = {
+export const CHANNEL_ICON: Record<ThreadType, LucideIcon> = {
   [MessageType.EMAIL]: Mail,
   [MessageType.SMS]: MessageSquare,
   [MessageType.WEB_MESSAGE]: Globe,
+  [MINA_SIDOR]: Monitor,
 };
 
-export type NewMessageType = 'EMAIL' | 'SMS';
+/** The channels sent to an address or number of the handler's choosing. */
+export type RecipientType = 'EMAIL' | 'SMS';
+
+/** A web message goes to the e-service the errand came from, one on Mina sidor to the case owners. */
+export type NewMessageType = RecipientType | 'WEB_MESSAGE' | typeof MINA_SIDOR;
+
+export const hasRecipients = (type: NewMessageType): type is RecipientType => type === 'EMAIL' || type === 'SMS';
+
+/** Whether files go along: they do with all but an SMS. */
+export const takesFiles = (type: NewMessageType): boolean => type !== 'SMS';
 
 export interface MessageDraft {
   type: NewMessageType;
-  /** Each gets a message of their own, as in Draken. */
+  /** Each gets a message of their own, as in Draken; none for a channel with recipients of its own. */
   recipients: string[];
   /** Emails only. */
   subject: string;
   body: string;
-  /** Files already on the errand; emails only. */
+  /** Files already on the errand; all but an SMS. */
   attachmentIds?: string[];
 }
 
@@ -35,10 +46,10 @@ export interface RecipientChoice {
   label: string;
 }
 
-const CONTACT_TYPE: Record<NewMessageType, string> = { EMAIL: 'EMAIL', SMS: 'PHONE' };
+const CONTACT_TYPE: Record<RecipientType, string> = { EMAIL: 'EMAIL', SMS: 'PHONE' };
 
 /** The stakeholders' email addresses, or phone numbers for an SMS, to pick a recipient from. */
-export const recipientChoices = (stakeholders: EnrichedSupportStakeholder[], type: NewMessageType): RecipientChoice[] =>
+export const recipientChoices = (stakeholders: EnrichedSupportStakeholder[], type: RecipientType): RecipientChoice[] =>
   stakeholders.flatMap((stakeholder) =>
     (stakeholder.contactChannels ?? [])
       .filter((channel) => isContactType(channel.type, CONTACT_TYPE[type]) && channel.value)
@@ -54,7 +65,7 @@ export const recipientChoices = (stakeholders: EnrichedSupportStakeholder[], typ
  */
 export const defaultRecipient = (
   stakeholders: EnrichedSupportStakeholder[],
-  type: NewMessageType
+  type: RecipientType
 ): string | undefined => {
   const primary = stakeholders.find(isPrimary);
   if (!primary) return undefined;
@@ -62,12 +73,12 @@ export const defaultRecipient = (
 };
 
 /** The recipient as sent: a phone number in international format, an email address trimmed. */
-export const toRecipient = (type: NewMessageType, value: string): string =>
+export const toRecipient = (type: RecipientType, value: string): string =>
   type === 'SMS' ? toInternationalPhone(value) : value.trim();
 
 /** Why the recipient can't be added, or undefined when it can. */
 export const recipientProblem = (
-  type: NewMessageType,
+  type: RecipientType,
   value: string,
   added: string[]
 ): 'required' | 'email_invalid' | 'phone_invalid' | 'duplicate' | undefined => {
