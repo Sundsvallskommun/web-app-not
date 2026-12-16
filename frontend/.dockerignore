@@ -7,8 +7,10 @@
 # Dependencies, generated output, and local artifacts
 node_modules
 .next
+.next-e2e
 coverage
 e2e
+playwright.config.ts
 playwright-report
 src/**/*.spec.ts
 src/**/*.spec.tsx
