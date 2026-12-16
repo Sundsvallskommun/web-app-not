@@ -122,6 +122,11 @@ export const parseCommaList = (value: string | undefined): string[] =>
 export const RELATED_ERRAND_NAMESPACES = parseCommaList(env.RELATED_ERRAND_NAMESPACES);
 /** Systems without namespaces whose errands NOT may search, link with and show, e.g. BYGGR,OPEN_E_PLATFORM. Unset, none. */
 export const RELATED_ERRAND_SYSTEMS = parseCommaList(env.RELATED_ERRAND_SYSTEMS);
+/**
+ * SupportManagement namespaces a NOT errand may be handed over to, in the order they are offered, e.g. CONTACTSUNDSVALL,LOK.
+ * Unset, none.
+ */
+export const HANDOVER_TARGETS = parseCommaList(env.HANDOVER_TARGETS);
 /** Address errand emails are sent from. */
 export const SUPPORTMANAGEMENT_SENDER_EMAIL = env.SUPPORTMANAGEMENT_SENDER_EMAIL ?? '';
 /** Sender shown on errand SMS, at most 11 characters. */

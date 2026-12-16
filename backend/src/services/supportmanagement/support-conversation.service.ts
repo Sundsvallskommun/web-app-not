@@ -87,17 +87,20 @@ export const sendSupportConversationMessage = async (
     ...(input.inReplyToMessageId && { inReplyToMessageId: input.inReplyToMessageId }),
     attachmentIds: input.attachmentIds ?? [],
   };
-  const form = new FormData();
-  form.append('message', JSON.stringify(message));
-  (files ?? []).forEach(file => {
-    form.append('attachments', new Blob([new Uint8Array(file.buffer)], { type: file.mimetype }), file.originalname);
-  });
-
-  // An explicit multipart type: with ApiService's default application/json, axios would turn the form into JSON.
   await apiService.post<unknown>({
     url: conversationsPath(errandId, conversationId, 'messages'),
-    data: form,
-    headers: { 'Content-Type': 'multipart/form-data' },
+    ...conversationMessageRequest(message, files),
     sentBy: user,
   });
+};
+
+/** The multipart body and type of a conversation message: the message as the JSON part `message`, new files as `attachments`. */
+export const conversationMessageRequest = (message: MessageRequest, files: Express.Multer.File[] = []) => {
+  const form = new FormData();
+  form.append('message', JSON.stringify(message));
+  files.forEach(file => {
+    form.append('attachments', new Blob([new Uint8Array(file.buffer)], { type: file.mimetype }), file.originalname);
+  });
+  // An explicit multipart type: with ApiService's default application/json, axios would turn the form into JSON.
+  return { data: form, headers: { 'Content-Type': 'multipart/form-data' } };
 };

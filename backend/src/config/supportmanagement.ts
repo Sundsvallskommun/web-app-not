@@ -9,8 +9,14 @@ export const namespaceErrandsPath = (namespace: string, ...subPaths: string[]): 
 
 export const supportErrandsPath = (...subPaths: string[]): string => namespaceErrandsPath(SUPPORTMANAGEMENT_NAMESPACE, ...subPaths);
 
-export const supportMetadataPath = (...subPaths: string[]): string =>
-  [getApiBase('supportmanagement'), MUNICIPALITY_ID, SUPPORTMANAGEMENT_NAMESPACE, 'metadata', ...subPaths].join('/');
+/** The metadata of any namespace, such as that of a namespace an errand is handed over to. */
+export const namespaceMetadataPath = (namespace: string, ...subPaths: string[]): string =>
+  [getApiBase('supportmanagement'), MUNICIPALITY_ID, namespace, 'metadata', ...subPaths].join('/');
+
+export const supportMetadataPath = (...subPaths: string[]): string => namespaceMetadataPath(SUPPORTMANAGEMENT_NAMESPACE, ...subPaths);
+
+/** Every namespace's config; SupportManagement takes the municipality as the query parameter `municipalityId`. */
+export const namespaceConfigsPath = (): string => [getApiBase('supportmanagement'), 'namespace-configs'].join('/');
 
 /** resourceName of the ROOT label that holds the errand categorization in the namespace's label tree. */
 export const CATEGORIZATION_ROOT = 'CATEGORYROOT';

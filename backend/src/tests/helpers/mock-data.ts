@@ -88,6 +88,18 @@ export const mockMexErrandNumber = 'FOO-2020-000001';
 export const mockCaseDataErrandId = '1001';
 export const mockCaseDataErrandNumber = 'BAR-2020-000001';
 export const mockByggrCaseId = 'BYGG 2020-000001';
+// The errand a handover creates in the target namespace, its idempotency key, conversation and the target's labels.
+export const mockHandoverErrandId = 'cccccccc-dddd-4eee-8fff-00000000000b';
+export const mockHandoverErrandNumber = 'TGT-26000001';
+export const mockIdempotencyKey = 'cccccccc-dddd-4eee-8fff-00000000000c';
+export const mockHandoverConversationId = 'cccccccc-dddd-4eee-8fff-00000000000d';
+export const mockTargetDepartmentLabelId = 'dddddddd-eeee-4fff-8aaa-000000000001';
+export const mockTargetCategoryLabelId = 'dddddddd-eeee-4fff-8aaa-000000000002';
+export const mockTargetTypeLabelId = 'dddddddd-eeee-4fff-8aaa-000000000003';
+export const mockSecondaryTargetCategoryLabelId = 'dddddddd-eeee-4fff-8aaa-000000000004';
+export const mockDeprecatedTargetCategoryLabelId = 'dddddddd-eeee-4fff-8aaa-000000000005';
+export const mockTargetRootLabelId = 'dddddddd-eeee-4fff-8aaa-000000000006';
+export const mockTargetTagRootLabelId = 'dddddddd-eeee-4fff-8aaa-000000000007';
 
 /** A logged-in handler, built from the values above. */
 export const mockUser: User = {
@@ -109,6 +121,10 @@ export const mockSenderEmail = 'sender@example.com';
 export const mockSenderSms = 'NOT';
 export const mockRelatedErrandNamespaces = 'SBK_MEX, SBK_PARKING_PERMIT';
 export const mockRelatedErrandSystems = 'BYGGR';
+// NOT's own namespace is listed too, to show that it is never offered.
+export const mockHandoverTargetNamespace = 'TARGET_NAMESPACE';
+export const mockSecondaryHandoverTargetNamespace = 'OTHER_TARGET_NAMESPACE';
+export const mockHandoverTargets = `${mockHandoverTargetNamespace}, ${mockSupportNamespace}, ${mockSecondaryHandoverTargetNamespace}`;
 export const MOCK_ADMIN_GROUP = 'not_admins';
 export const MOCK_AD_DOMAIN = 'personal';
 export const MOCK_AUTHORIZED_GROUPS = 'not_users,not_admins';

@@ -37,6 +37,8 @@ services:
       # Optional, comma-separated: other namespaces and systems (without namespaces) whose errands can be linked
       RELATED_ERRAND_NAMESPACES: ${RELATED_ERRAND_NAMESPACES-}
       RELATED_ERRAND_SYSTEMS: ${RELATED_ERRAND_SYSTEMS-}
+      # Optional, comma-separated: SupportManagement namespaces errands can be handed over to
+      HANDOVER_TARGETS: ${HANDOVER_TARGETS-}
       # Optionals
       NODE_ENV: ${NODE_ENV-production}
       # Set to LOCAL only when serving over plain http; it turns off the Secure session cookie.
