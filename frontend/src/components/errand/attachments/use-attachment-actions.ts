@@ -1,6 +1,10 @@
 'use client';
 
-import { NewSupportAttachmentInputChannelEnum, SupportErrandAttachment } from '@data-contracts/backend/data-contracts';
+import {
+  NewSupportAttachmentInputChannelEnum,
+  SupportCommunicationAttachment,
+  SupportErrandAttachment,
+} from '@data-contracts/backend/data-contracts';
 import {
   deleteSupportAttachment,
   updateSupportAttachmentPurpose,
@@ -27,7 +31,11 @@ export interface PendingFile {
 const IN_USE_STATUS = 409;
 
 /** Uploads, changes and removes the errand's attachments, says how it went, and has the list read again. */
-export const useAttachmentActions = (errandId: string, reload: () => void) => {
+export const useAttachmentActions = (
+  errandId: string,
+  reload: () => void,
+  messageFiles: SupportCommunicationAttachment[] = []
+) => {
   const { t } = useTranslation();
   const toast = useSnackbar();
   const [saving, setSaving] = useState(false);
@@ -55,20 +63,30 @@ export const useAttachmentActions = (errandId: string, reload: () => void) => {
     }
   };
 
+  /** Why the attachment couldn't be removed, as the key of the text that says so. */
+  const removalFailure = (error: unknown, attachment: SupportErrandAttachment) => {
+    if (axios.isAxiosError(error) && error.response?.status === IN_USE_STATUS) return 'remove_in_use';
+    // SupportManagement's copy of a message's own file shares its data, and removing it fails; known only by name.
+    if (attachment.fileName && messageFiles.some(({ fileName }) => fileName === attachment.fileName))
+      return 'remove_message';
+    return 'remove_failed';
+  };
+
   /** Resolves to whether the attachment is gone. */
   const remove = (attachment: SupportErrandAttachment): Promise<boolean> =>
     change(async () => {
       if (!attachment.id) return false;
+      // A file sent from the errand is linked to the message; SupportManagement would answer 500, so it isn't asked.
+      if (messageFiles.some(({ id }) => id === attachment.id)) {
+        toast({ status: 'error', message: t('supporterrand:attachments.remove_message') });
+        return false;
+      }
       try {
         await deleteSupportAttachment(errandId, attachment.id);
         toast({ status: 'success', message: t('supporterrand:attachments.removed') });
         return true;
       } catch (error) {
-        const inUse = axios.isAxiosError(error) && error.response?.status === IN_USE_STATUS;
-        toast({
-          status: 'error',
-          message: t(inUse ? 'supporterrand:attachments.remove_in_use' : 'supporterrand:attachments.remove_failed'),
-        });
+        toast({ status: 'error', message: t(`supporterrand:attachments.${removalFailure(error, attachment)}`) });
         return false;
       }
     });

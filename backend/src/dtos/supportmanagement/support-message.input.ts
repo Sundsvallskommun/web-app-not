@@ -1,9 +1,12 @@
 import { Transform } from 'class-transformer';
-import { ArrayMinSize, IsArray, IsEmail, IsOptional, IsString, IsUUID, Matches, MinLength } from 'class-validator';
+import { ArrayMinSize, IsArray, IsBoolean, IsEmail, IsOptional, IsString, IsUUID, Matches, MaxLength, MinLength } from 'class-validator';
 import { JSONSchema } from 'class-validator-jsonschema';
 
 /** A Swedish mobile number in the form SupportManagement requires. */
 const SWEDISH_MOBILE_NUMBER = /^\+467[02369]\d{7}$/;
+
+/** SupportManagement keeps subjects and addresses in columns of this size. */
+export const SHORT_TEXT_MAX_LENGTH = 255;
 
 /** A multipart field sent once arrives as a string, and as an array only when sent several times. */
 export const RepeatedFormField = () => Transform(({ value }: { value: unknown }) => (typeof value === 'string' ? [value] : value));
@@ -16,17 +19,20 @@ export class SupportEmailInput {
   @IsArray()
   @ArrayMinSize(1)
   @IsEmail({}, { each: true })
+  @MaxLength(SHORT_TEXT_MAX_LENGTH, { each: true })
   @JSONSchema({ description: 'Repeat the field for each recipient' })
   recipients!: string[];
 
   @RepeatedFormField()
   @IsArray()
   @IsEmail({}, { each: true })
+  @MaxLength(SHORT_TEXT_MAX_LENGTH, { each: true })
   @IsOptional()
   cc?: string[];
 
   @IsString()
   @MinLength(1)
+  @MaxLength(SHORT_TEXT_MAX_LENGTH)
   subject!: string;
 
   @IsString()
@@ -44,6 +50,16 @@ export class SupportEmailInput {
   @IsOptional()
   @JSONSchema(ATTACHMENT_IDS)
   attachmentIds?: string[];
+
+  @IsUUID()
+  @IsOptional()
+  @JSONSchema({ description: "The id of the errand's email this one answers, so that it lands in the same thread" })
+  replyTo?: string;
+}
+
+export class SupportMessageViewedInput {
+  @IsBoolean()
+  viewed!: boolean;
 }
 
 export class SupportSmsInput {

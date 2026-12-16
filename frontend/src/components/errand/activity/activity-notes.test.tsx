@@ -25,6 +25,9 @@ vi.mock('@services/supportmanagement/support-note-service', () => ({
   removeSupportNoteAttachment: vi.fn(),
 }));
 vi.mock('@services/user-service/admin-service', () => ({ getAdmins: vi.fn() }));
+vi.mock('@services/supportmanagement/support-message-service', () => ({
+  getSupportMessages: () => Promise.resolve([]),
+}));
 const toast = vi.hoisted(() => vi.fn());
 vi.mock('@sk-web-gui/react', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@sk-web-gui/react')>()),

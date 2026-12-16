@@ -1,6 +1,6 @@
 'use client';
 
-import { SupportErrandAttachment } from '@data-contracts/backend/data-contracts';
+import { SupportCommunicationAttachment, SupportErrandAttachment } from '@data-contracts/backend/data-contracts';
 import { Button, Link, Spinner } from '@sk-web-gui/react';
 import { useMetadataStore } from '@stores/index';
 import { ArrowRight, Upload } from 'lucide-react';
@@ -27,17 +27,19 @@ interface ErrandAttachmentsProps {
   errandId?: string;
   /** A closed errand's attachments can be downloaded, not uploaded, changed or removed. */
   locked: boolean;
-  /** Ids of the files of the errand's measures and notes; the list is read again when they change. */
+  /** Ids of the files of the errand's measures, notes and messages; the list is read again when they change. */
   linkedFiles?: string;
+  /** The files of the errand's messages, which SupportManagement can't remove from the errand. */
+  messageFiles?: SupportCommunicationAttachment[];
   /** Told when an attachment has been removed, which also takes it off any to-do or other measure that had it. */
   onRemoved?: () => void;
 }
 
 /** "Bilagor" in the errand sidebar: the newest attachments, uploading more, and every attachment on request. */
-const ErrandAttachments = ({ errandId = '', locked, linkedFiles, onRemoved }: ErrandAttachmentsProps) => {
+const ErrandAttachments = ({ errandId = '', locked, linkedFiles, messageFiles, onRemoved }: ErrandAttachmentsProps) => {
   const { t } = useTranslation();
   const { state, reload } = useAttachments(errandId || undefined, linkedFiles);
-  const actions = useAttachmentActions(errandId, reload);
+  const actions = useAttachmentActions(errandId, reload, messageFiles);
   const metadataPurposes = useMetadataStore((store) => store.supportMetadata?.attachmentPurposes);
   const [dialog, setDialog] = useState<Dialog>();
   const [showAll, setShowAll] = useState(false);
