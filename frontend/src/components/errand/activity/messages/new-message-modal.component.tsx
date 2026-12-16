@@ -1,5 +1,6 @@
 'use client';
 
+import { EnrichedSupportErrand } from '@data-contracts/backend/data-contracts';
 import { Button, FormControl, FormErrorMessage, FormLabel, Input, Modal, Select, Textarea } from '@sk-web-gui/react';
 import { useErrandStore } from '@stores/index';
 import { Send } from 'lucide-react';
@@ -31,6 +32,18 @@ interface NewMessageModalProps {
 }
 
 /**
+ * As Draken: an errand from an e-service is answered there. Else an SMS only when the primary stakeholder has a phone
+ * number and no email address.
+ */
+const startingType = (errand: EnrichedSupportErrand | undefined): NewMessageType => {
+  if (errand && reachesEService(errand)) return 'WEB_MESSAGE';
+  const stakeholders = errand?.stakeholders ?? [];
+  const smsOnly =
+    startingRecipients(stakeholders, 'EMAIL').length === 0 && startingRecipients(stakeholders, 'SMS').length > 0;
+  return smsOnly ? 'SMS' : 'EMAIL';
+};
+
+/**
  * "Nytt meddelande": an email or SMS to the errand's stakeholders and anyone typed in, one message each, or a message
  * to the e-service the errand came from or to the case owners on Mina sidor, where the errand can reach them.
  */
@@ -41,16 +54,7 @@ const NewMessageModal = ({ onSend, sending, onClose }: NewMessageModalProps) => 
   const stakeholders = errand?.stakeholders ?? [];
   const { state: attachmentsState } = useAttachments(errand?.id);
   const types = errand ? newMessageTypes(errand) : (['EMAIL', 'SMS'] as NewMessageType[]);
-  // As Draken: an errand from an e-service is answered there. Else an SMS only when the primary stakeholder has a
-  // phone number and no email address.
-  const [type, setType] = useState<NewMessageType>(() => {
-    if (errand && reachesEService(errand)) return 'WEB_MESSAGE';
-    return (
-        startingRecipients(stakeholders, 'EMAIL').length === 0 && startingRecipients(stakeholders, 'SMS').length > 0
-      ) ?
-        'SMS'
-      : 'EMAIL';
-  });
+  const [type, setType] = useState<NewMessageType>(() => startingType(errand));
   const recipientState = useRecipients(stakeholders, type);
   const { recipients, setRecipients, chosen, setChosen, typed, setTyped, add } = recipientState;
   const {
