@@ -1,9 +1,8 @@
 'use client';
 
+import FilterMenu, { FilterOption } from '@components/filter-menu/filter-menu.component';
 import { useTranslation } from 'react-i18next';
 
-import FilterMenu from '../../errand-list/filter-menu.component';
-import { FilterOption } from '../../errand-list/use-filter-options';
 import { AttachmentFilter } from './attachment-helpers';
 
 interface AttachmentFiltersProps {

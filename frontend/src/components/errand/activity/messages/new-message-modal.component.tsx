@@ -8,7 +8,8 @@ import { useForm } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 
 import { useAttachments } from '../../attachments/use-attachments';
-import { usePendingFiles } from '../../measures/use-pending-files';
+import { usePendingFiles } from '../../attachments/use-pending-files';
+import { SHORT_TEXT_MAX_LENGTH } from '../../shared/text-lengths';
 import MessageFilesFields, { MAX_MESSAGE_FILES } from './message-files-fields.component';
 import {
   defaultRecipient,
@@ -16,7 +17,6 @@ import {
   NewMessageType,
   recipientChoices,
   recipientProblem,
-  SHORT_TEXT_MAX_LENGTH,
   subjectMaxLength,
   toRecipient,
 } from './message-helpers';

@@ -312,9 +312,24 @@ describe('ErrandAttachments', () => {
     expect(screen.getByRole('dialog', { name: 'supporterrand:attachments.remove_title' })).toBeInTheDocument();
   });
 
+  it('says to take a file off its note first when the note holds it', async () => {
+    mockedList.mockResolvedValue([attachment('ritning', 9)]);
+    mockedDelete.mockRejectedValue(httpError(409));
+    render(<ErrandAttachments errandId={ERRAND_ID} locked={false} holders={{ noteFileIds: ['ritning'] }} />);
+
+    fireEvent.click(await screen.findByRole('button', { name: 'supporterrand:attachments.remove_named' }));
+    fireEvent.click(
+      dialog('supporterrand:attachments.remove_title').getByRole('button', { name: 'supporterrand:attachments.remove' })
+    );
+
+    await waitFor(() => {
+      expect(toast).toHaveBeenCalledWith({ status: 'error', message: 'supporterrand:attachments.remove_note' });
+    });
+  });
+
   it('explains that a file sent from the errand in a message cannot be removed, without asking SupportManagement', async () => {
     mockedList.mockResolvedValue([attachment('ritning', 9)]);
-    render(<ErrandAttachments errandId={ERRAND_ID} locked={false} messageFiles={[{ id: 'ritning' }]} />);
+    render(<ErrandAttachments errandId={ERRAND_ID} locked={false} holders={{ messageFiles: [{ id: 'ritning' }] }} />);
 
     fireEvent.click(await screen.findByRole('button', { name: 'supporterrand:attachments.remove_named' }));
     fireEvent.click(
@@ -335,7 +350,7 @@ describe('ErrandAttachments', () => {
       <ErrandAttachments
         errandId={ERRAND_ID}
         locked={false}
-        messageFiles={[{ id: 'meddelandefil', fileName: copy.fileName }]}
+        holders={{ messageFiles: [{ id: 'meddelandefil', fileName: copy.fileName }] }}
       />
     );
 

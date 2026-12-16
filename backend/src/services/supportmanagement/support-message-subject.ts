@@ -1,4 +1,4 @@
-import { SHORT_TEXT_MAX_LENGTH } from '@/dtos/supportmanagement/support-message.input';
+import { SHORT_TEXT_MAX_LENGTH } from '@/dtos/supportmanagement/text-lengths';
 
 /**
  * SupportManagement's email reader files a reply on the errand whose number follows the subject's first `#`, up to the

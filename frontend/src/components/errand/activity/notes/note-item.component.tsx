@@ -8,7 +8,8 @@ import { useTranslation } from 'react-i18next';
 
 import AttachmentItem from '../../attachments/attachment-item.component';
 import ItemMenu from '../../details/shared/item-menu.component';
-import { formatNoteDateTime, initialsOf, notePreview, StoredNote } from './note-helpers';
+import { formatDateTime } from '../../shared/format-date-time';
+import { initialsOf, notePreview, StoredNote } from './note-helpers';
 
 interface NoteItemProps {
   note: StoredNote;
@@ -39,7 +40,7 @@ const NoteItem = ({ note, authorName, categoryLabel, onDownload, actions }: Note
         <Avatar size="sm" rounded initials={initialsOf(authorName)} />
         <span>{authorName}</span>
         {note.created ?
-          <span className="text-small text-dark-secondary">{formatNoteDateTime(note.created)}</span>
+          <span className="text-small text-dark-secondary">{formatDateTime(note.created)}</span>
         : null}
         {categoryLabel ?
           <Label rounded inverted>

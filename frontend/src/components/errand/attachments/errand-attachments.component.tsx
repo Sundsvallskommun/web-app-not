@@ -1,6 +1,6 @@
 'use client';
 
-import { SupportCommunicationAttachment, SupportErrandAttachment } from '@data-contracts/backend/data-contracts';
+import { SupportErrandAttachment } from '@data-contracts/backend/data-contracts';
 import { Button, Link, Spinner } from '@sk-web-gui/react';
 import { useMetadataStore } from '@stores/index';
 import { ArrowRight, Upload } from 'lucide-react';
@@ -14,7 +14,7 @@ import { purposeOptions } from './attachment-helpers';
 import AttachmentItem, { AttachmentRowActions } from './attachment-item.component';
 import EditAttachmentModal from './edit-attachment-modal.component';
 import UploadAttachmentsModal from './upload-attachments-modal.component';
-import { useAttachmentActions } from './use-attachment-actions';
+import { FileHolders, useAttachmentActions } from './use-attachment-actions';
 import { useAttachments } from './use-attachments';
 
 /** How many of the newest attachments the sidebar shows; "Visa alla bilagor" shows the rest. */
@@ -29,17 +29,17 @@ interface ErrandAttachmentsProps {
   locked: boolean;
   /** Ids of the files of the errand's measures, notes and messages; the list is read again when they change. */
   linkedFiles?: string;
-  /** The files of the errand's messages, which SupportManagement can't remove from the errand. */
-  messageFiles?: SupportCommunicationAttachment[];
+  /** What else holds the errand's files, to say why one can't be removed. */
+  holders?: FileHolders;
   /** Told when an attachment has been removed, which also takes it off any to-do or other measure that had it. */
   onRemoved?: () => void;
 }
 
 /** "Bilagor" in the errand sidebar: the newest attachments, uploading more, and every attachment on request. */
-const ErrandAttachments = ({ errandId = '', locked, linkedFiles, messageFiles, onRemoved }: ErrandAttachmentsProps) => {
+const ErrandAttachments = ({ errandId = '', locked, linkedFiles, holders, onRemoved }: ErrandAttachmentsProps) => {
   const { t } = useTranslation();
   const { state, reload } = useAttachments(errandId || undefined, linkedFiles);
-  const actions = useAttachmentActions(errandId, reload, messageFiles);
+  const actions = useAttachmentActions(errandId, reload, holders);
   const metadataPurposes = useMetadataStore((store) => store.supportMetadata?.attachmentPurposes);
   const [dialog, setDialog] = useState<Dialog>();
   const [showAll, setShowAll] = useState(false);

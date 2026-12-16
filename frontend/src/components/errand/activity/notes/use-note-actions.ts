@@ -11,14 +11,14 @@ import { useSnackbar } from '@sk-web-gui/react';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import { MeasureFiles } from '../../measures/use-measure-actions';
+import { FileChanges } from '../../attachments/use-pending-files';
 import { isConflict } from '../../save/use-save-errand';
 import { newNoteInput, noteChanges, NoteDraft, StoredNote } from './note-helpers';
 import { readNotes } from './read-notes';
 
 export type NoteOutcome = 'saved' | 'conflict' | 'failed';
 
-const NO_FILES: MeasureFiles = { added: [], removedIds: [] };
+const NO_FILES: FileChanges = { added: [], removedIds: [] };
 
 /**
  * Adds, changes and removes the errand's notes, says how it went, and reads the notes again after each write. A note
@@ -30,7 +30,7 @@ export const useNoteActions = (errandId: string) => {
   const [saving, setSaving] = useState(false);
 
   /** Adds and removes the note's files one at a time; a file that fails is told about and the rest go on. */
-  const changeFiles = async (noteId: string, files: MeasureFiles): Promise<void> => {
+  const changeFiles = async (noteId: string, files: FileChanges): Promise<void> => {
     const failedUploads: string[] = [];
     for (const file of files.added) {
       try {
@@ -81,7 +81,7 @@ export const useNoteActions = (errandId: string) => {
     }
   };
 
-  const add = (draft: NoteDraft, files: MeasureFiles = NO_FILES) =>
+  const add = (draft: NoteDraft, files: FileChanges = NO_FILES) =>
     run(
       async () => {
         const noteId = await createSupportNote(errandId, newNoteInput(draft));
@@ -98,7 +98,7 @@ export const useNoteActions = (errandId: string) => {
   const change = (
     note: StoredNote,
     draft: NoteDraft,
-    files: MeasureFiles = NO_FILES,
+    files: FileChanges = NO_FILES,
     version: number = note.version
   ): Promise<NoteOutcome> => {
     const changes = noteChanges(note, draft);

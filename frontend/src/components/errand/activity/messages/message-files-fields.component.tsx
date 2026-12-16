@@ -6,8 +6,8 @@ import { UseFormRegisterReturn } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 
 import { purposeLabel } from '../../attachments/attachment-helpers';
-import MeasureFilesField from '../../measures/measure-files-field.component';
-import { usePendingFiles } from '../../measures/use-pending-files';
+import FilesField from '../../attachments/files-field.component';
+import { usePendingFiles } from '../../attachments/use-pending-files';
 
 // Kept in step with the backend's MAX_MESSAGE_FILES (backend/src/utils/file-upload.ts).
 export const MAX_MESSAGE_FILES = 10;
@@ -49,7 +49,7 @@ const MessageFilesFields = ({
           )}
         </fieldset>
       : null}
-      <MeasureFilesField {...fieldProps} saving={sending} onDownload={() => undefined} />
+      <FilesField {...fieldProps} saving={sending} onDownload={() => undefined} />
       {tooManyFiles ?
         <p role="alert" className="m-0 text-small text-error-text-primary">
           {t('supporterrand:messages.too_many_files', { max: MAX_MESSAGE_FILES })}

@@ -10,7 +10,8 @@ import { Paperclip, Send, X } from 'lucide-react';
 import { useEffect, useId, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import { CHANNEL_ICON, formatMessageDateTime, messageText } from './message-helpers';
+import { formatDateTime } from '../../shared/format-date-time';
+import { CHANNEL_ICON, messageText } from './message-helpers';
 import { MessageThread } from './message-threads';
 
 interface MessagePanelProps {
@@ -57,7 +58,7 @@ const MessageBubble = ({
       )}
     >
       <span className="text-small text-dark-secondary">
-        {message.sent ? `${author} · ${formatMessageDateTime(message.sent)}` : author}
+        {message.sent ? `${author} · ${formatDateTime(message.sent)}` : author}
       </span>
       {/* As text, never as HTML, which could carry scripts or tracking from outside. */}
       <p className="m-0 whitespace-pre-wrap break-words">{messageText(message)}</p>

@@ -19,7 +19,7 @@ import ErrandTodos from './todos/errand-todos.component';
 const ErrandSidebar = ({ errand }: { errand?: EnrichedSupportErrand }) => {
   const { t } = useTranslation();
   const notes = useNotesStore((store) => store.notes);
-  const noteFiles = notes.status === 'loaded' ? noteFilesOf(notes.notes) : '';
+  const noteFileIds = notes.status === 'loaded' ? noteFilesOf(notes.notes) : [];
   const messages = useMessagesStore((store) => store.messages);
   const messageFiles = messages.status === 'loaded' ? messageFilesOf(messages.messages) : [];
   return (
@@ -37,8 +37,8 @@ const ErrandSidebar = ({ errand }: { errand?: EnrichedSupportErrand }) => {
       <ErrandAttachments
         errandId={errand?.id}
         locked={isClosedErrand(errand?.status)}
-        linkedFiles={`${measureFilesOf(errand)};${noteFiles};${messageFiles.map(({ id }) => id).join()}`}
-        messageFiles={messageFiles}
+        linkedFiles={`${measureFilesOf(errand)};${noteFileIds.join()};${messageFiles.map(({ id }) => id).join()}`}
+        holders={{ messageFiles, noteFileIds }}
         onRemoved={() => {
           if (errand?.id) readMeasures(errand.id);
         }}

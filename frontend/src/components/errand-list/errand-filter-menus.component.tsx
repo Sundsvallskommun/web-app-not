@@ -1,11 +1,10 @@
 'use client';
 
+import FilterMenu, { FilterOption } from '@components/filter-menu/filter-menu.component';
 import { useTranslation } from 'react-i18next';
 
 import { ErrandFilters, LIST_FILTER_KEYS, ListFilterKey } from './errand-filters';
 import FilterDates from './filter-dates.component';
-import FilterMenu from './filter-menu.component';
-import { FilterOption } from './use-filter-options';
 
 interface ErrandFilterMenusProps {
   filters: ErrandFilters;

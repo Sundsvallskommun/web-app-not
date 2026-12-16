@@ -430,6 +430,7 @@
     "remove_failed": "Kunde inte ta bort bilagan.",
     "remove_in_use": "Bilagan används i ärendet och kan inte tas bort.",
     "remove_message": "Bilagan hör till ett meddelande och kan inte tas bort.",
+    "remove_note": "Bilagan hör till en anteckning och kan inte tas bort. Ta bort den från anteckningen först.",
     "drop_title": "Dra och släpp filer här",
     "drop_hint": "eller klicka för att välja filer · PDF, bilder, video och dokument upp till {{max}} MB",
     "selected_one": "Vald fil",

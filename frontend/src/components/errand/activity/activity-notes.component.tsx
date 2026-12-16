@@ -1,6 +1,6 @@
 'use client';
 
-import FilterMenu from '@components/errand-list/filter-menu.component';
+import FilterMenu from '@components/filter-menu/filter-menu.component';
 import { SupportErrandAttachment } from '@data-contracts/backend/data-contracts';
 import { Button, Pagination, Spinner, useSnackbar } from '@sk-web-gui/react';
 import { useErrandStore, useMetadataStore, useNotesStore } from '@stores/index';
@@ -11,7 +11,7 @@ import { useTranslation } from 'react-i18next';
 import { isClosedErrand } from '../../../config/supportmanagement';
 import { useAdmins } from '../../admins/use-admins';
 import { downloadAttachment } from '../attachments/download-attachment';
-import { MeasureFiles } from '../measures/use-measure-actions';
+import { FileChanges } from '../attachments/use-pending-files';
 import RemoveModal from '../shared/remove-modal.component';
 import { isStoredNote, noteCategoryChoices, noteCategoryLabel, NoteDraft, StoredNote } from './notes/note-helpers';
 import NoteItem from './notes/note-item.component';
@@ -63,13 +63,13 @@ const ActivityNotes = () => {
   const closeIfDone = async (outcome: Promise<string>) => {
     if ((await outcome) !== 'failed') close();
   };
-  const addNote = async (draft: NoteDraft, files: MeasureFiles) => {
+  const addNote = async (draft: NoteDraft, files: FileChanges) => {
     if ((await actions.add(draft, files)) === 'failed') return;
     close();
     setPage(1); // the newest first, so the note added is on the first page
   };
   /** Stays open on a conflict, keeping what the handler wrote; saving again writes over the version read since. */
-  const changeNote = async (note: StoredNote, draft: NoteDraft, files: MeasureFiles, conflict?: boolean) => {
+  const changeNote = async (note: StoredNote, draft: NoteDraft, files: FileChanges, conflict?: boolean) => {
     const outcome = await actions.change(note, draft, files, conflict ? editedNow?.version : undefined);
     if (outcome === 'saved') close();
     else if (outcome === 'conflict') setDialog({ action: 'edit', note, conflict: true });

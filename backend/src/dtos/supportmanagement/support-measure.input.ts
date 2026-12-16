@@ -2,13 +2,12 @@ import { IsEnum, IsISO8601, IsOptional, IsString, Matches, MaxLength } from 'cla
 import { JSONSchema } from 'class-validator-jsonschema';
 
 import { SupportMeasureStatus, SupportMeasureType } from '@/config/support-measures';
+import { SHORT_TEXT_MAX_LENGTH } from '@/dtos/supportmanagement/text-lengths';
 
 const NOT_BLANK = /\S/;
 /** SupportManagement reads dates as date-times with an offset; a bare date is refused there. */
 const DATE_TIME_WITH_OFFSET = /T\d{2}:\d{2}.*(Z|[+-]\d{2}:\d{2})$/;
-const TITLE_MAX_LENGTH = 255;
 const DESCRIPTION_MAX_LENGTH = 3000;
-const USERNAME_MAX_LENGTH = 255;
 
 export class NewSupportMeasureInput {
   @IsEnum(SupportMeasureType)
@@ -16,7 +15,7 @@ export class NewSupportMeasureInput {
 
   @IsString()
   @Matches(NOT_BLANK, { message: 'title must not be blank' })
-  @MaxLength(TITLE_MAX_LENGTH)
+  @MaxLength(SHORT_TEXT_MAX_LENGTH)
   title!: string;
 
   @IsString()
@@ -36,7 +35,7 @@ export class NewSupportMeasureInput {
 
   /** AD username of the one who is to do it. */
   @IsString()
-  @MaxLength(USERNAME_MAX_LENGTH)
+  @MaxLength(SHORT_TEXT_MAX_LENGTH)
   @IsOptional()
   responsibleUser?: string;
 }
@@ -45,7 +44,7 @@ export class NewSupportMeasureInput {
 export class UpdateSupportMeasureInput {
   @IsString()
   @Matches(NOT_BLANK, { message: 'title must not be blank' })
-  @MaxLength(TITLE_MAX_LENGTH)
+  @MaxLength(SHORT_TEXT_MAX_LENGTH)
   @IsOptional()
   title?: string;
 
@@ -64,7 +63,7 @@ export class UpdateSupportMeasureInput {
   dueAt?: string;
 
   @IsString()
-  @MaxLength(USERNAME_MAX_LENGTH)
+  @MaxLength(SHORT_TEXT_MAX_LENGTH)
   @IsOptional()
   responsibleUser?: string;
 }

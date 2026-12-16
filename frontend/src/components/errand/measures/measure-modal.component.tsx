@@ -17,13 +17,12 @@ import { Controller, useForm } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 
 import { Admin } from '../../admins/use-admins';
-import MeasureFilesField from './measure-files-field.component';
+import FilesField from '../attachments/files-field.component';
+import { FileChanges, usePendingFiles } from '../attachments/use-pending-files';
+import { SHORT_TEXT_MAX_LENGTH } from '../shared/text-lengths';
 import { emptyMeasureDraft, MeasureDraft, MeasureKind, StoredMeasure, toMeasureDraft } from './measure-helpers';
-import { MeasureFiles } from './use-measure-actions';
-import { usePendingFiles } from './use-pending-files';
 
 // Kept in step with the backend's NewSupportMeasureInput (backend/src/dtos/supportmanagement/support-measure.input.ts).
-const TITLE_MAX_LENGTH = 255;
 const DESCRIPTION_MAX_LENGTH = 3000;
 
 /** A to-do's due date, responsible handler and files. */
@@ -42,7 +41,7 @@ interface MeasureModalProps {
   /** Left out for an action for the customer, which has only a title and a description. */
   planning?: TodoPlanning;
   /** Saves what the handler entered; the dialog stays open meanwhile, and closes when it is done. */
-  onSave: (draft: MeasureDraft, files: MeasureFiles) => void;
+  onSave: (draft: MeasureDraft, files: FileChanges) => void;
   saving: boolean;
   onClose: () => void;
 }
@@ -78,7 +77,7 @@ const MeasureModal = ({ kind = 'todos', measure, planning, onSave, saving, onClo
         <FormControl id="todo-title" className="w-full" required invalid={!!errors.title}>
           <FormLabel>{t('supporterrand:todos.title')}</FormLabel>
           <Input
-            maxLength={TITLE_MAX_LENGTH}
+            maxLength={SHORT_TEXT_MAX_LENGTH}
             {...register('title', { validate: (value) => !!value.trim() || t('supporterrand:todos.title_required') })}
           />
           {errors.title ?
@@ -126,7 +125,7 @@ const MeasureModal = ({ kind = 'todos', measure, planning, onSave, saving, onClo
                 : null}
               </FormControl>
             </div>
-            <MeasureFilesField {...fieldProps} saving={saving} onDownload={planning.onDownload} />
+            <FilesField {...fieldProps} saving={saving} onDownload={planning.onDownload} />
           </>
         : null}
       </Modal.Content>

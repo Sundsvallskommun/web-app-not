@@ -1,6 +1,6 @@
 'use client';
 
-import FilterMenu from '@components/errand-list/filter-menu.component';
+import FilterMenu from '@components/filter-menu/filter-menu.component';
 import { SupportCommunicationCommunicationTypeEnum } from '@data-contracts/backend/data-contracts';
 import { Button, Pagination, Spinner } from '@sk-web-gui/react';
 import { useErrandStore, useMessagesStore } from '@stores/index';

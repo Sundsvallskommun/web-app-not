@@ -16,20 +16,17 @@ import { useMetadataStore } from '@stores/index';
 import { useForm } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 
-import MeasureFilesField from '../../measures/measure-files-field.component';
-import { MeasureFiles } from '../../measures/use-measure-actions';
-import { usePendingFiles } from '../../measures/use-pending-files';
+import FilesField from '../../attachments/files-field.component';
+import { FileChanges, usePendingFiles } from '../../attachments/use-pending-files';
+import { SHORT_TEXT_MAX_LENGTH } from '../../shared/text-lengths';
 import { emptyNoteDraft, noteCategoryChoices, NoteDraft, StoredNote, toNoteDraft } from './note-helpers';
-
-// Kept in step with the backend's NewSupportNoteInput (backend/src/dtos/supportmanagement/support-note.input.ts).
-const SHORT_TEXT_MAX_LENGTH = 255;
 
 interface NoteModalProps {
   /** Left out to add one. */
   note?: StoredNote;
   onDownload: (attachment: SupportErrandAttachment) => void;
   /** Saves what the handler entered; the dialog stays open meanwhile, and closes when it is done. */
-  onSave: (draft: NoteDraft, files: MeasureFiles) => void;
+  onSave: (draft: NoteDraft, files: FileChanges) => void;
   saving: boolean;
   /**
    * Someone else got there first: `changed` the note since it was opened, so saving again writes over them, or
@@ -114,7 +111,7 @@ const NoteModal = ({ note, onDownload, onSave, saving, conflict, onClose }: Note
             <FormErrorMessage>{errors.body.message}</FormErrorMessage>
           : null}
         </FormControl>
-        <MeasureFilesField {...fieldProps} saving={saving} onDownload={onDownload} />
+        <FilesField {...fieldProps} saving={saving} onDownload={onDownload} />
       </Modal.Content>
       <Modal.Footer>
         <Button variant="secondary" onClick={onClose} disabled={saving}>
