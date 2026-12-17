@@ -30,7 +30,7 @@ export const reachesMinaSidor = (errand: ErrandChannels): boolean =>
 /** The channels a new message can go through on the errand, in the order offered. */
 export const newMessageTypes = (errand: ErrandChannels): NewMessageType[] => [
   'EMAIL',
-  'SMS',
-  ...(reachesEService(errand) ? (['WEB_MESSAGE'] as const) : []),
   ...(reachesMinaSidor(errand) ? (['MINA_SIDOR'] as const) : []),
+  ...(reachesEService(errand) ? (['WEB_MESSAGE'] as const) : []),
+  'SMS',
 ];

@@ -2,16 +2,16 @@
 
 import FilterMenu from '@components/filter-menu/filter-menu.component';
 import { SupportCommunicationCommunicationTypeEnum as MessageType } from '@data-contracts/backend/data-contracts';
-import { Button, Pagination, Spinner } from '@sk-web-gui/react';
+import { Button, Pagination, PopupMenu, Spinner } from '@sk-web-gui/react';
 import { useErrandStore, useMessagesStore } from '@stores/index';
-import { Plus } from 'lucide-react';
-import { useState } from 'react';
+import { ChevronDown } from 'lucide-react';
+import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { isClosedErrand } from '../../../config/supportmanagement';
 import { useAdmins } from '../../admins/use-admins';
-import { ownerPartyIds, reachesEService, reachesMinaSidor } from './messages/message-channels';
-import { MessageDraft, replyRecipient, replySubject } from './messages/message-helpers';
+import { newMessageTypes, ownerPartyIds, reachesEService, reachesMinaSidor } from './messages/message-channels';
+import { MessageDraft, NewMessageType, replyRecipient, replySubject } from './messages/message-helpers';
 import MessagePanel from './messages/message-panel.component';
 import MessageThreadItem from './messages/message-thread-item.component';
 import {
@@ -39,7 +39,15 @@ const ActivityMessages = () => {
   const [shownTypes, setShownTypes] = useState<string[]>([]);
   const [shownParties, setShownParties] = useState<string[]>([]);
   const [openThreadId, setOpenThreadId] = useState<string>();
-  const [composing, setComposing] = useState(false);
+  /** The channel of the new message being written. */
+  const [composing, setComposing] = useState<NewMessageType>();
+  const newMessageButton = useRef<HTMLButtonElement>(null);
+  const wasComposing = useRef(false);
+  // The menu keeps focus on the item chosen, so the button gets it back once the dialog has closed.
+  useEffect(() => {
+    if (wasComposing.current && !composing) newMessageButton.current?.focus();
+    wasComposing.current = !!composing;
+  }, [composing]);
   const [page, setPage] = useState(1);
 
   const editable = !!errand && !!errandId && !isClosedErrand(errand.status);
@@ -87,7 +95,7 @@ const ActivityMessages = () => {
   const sendNew = async (draft: MessageDraft, files: File[]) => {
     const outcome = await actions.send(draft, files);
     if (outcome.sent) {
-      setComposing(false);
+      setComposing(undefined);
       setPage(1); // the latest first, so the message sent is on the first page
     }
     return outcome;
@@ -203,17 +211,29 @@ const ActivityMessages = () => {
           }}
         />
         {editable ?
-          <Button
-            className="ml-auto"
-            size="md"
-            variant="secondary"
-            leftIcon={<Plus />}
-            onClick={() => {
-              setComposing(true);
-            }}
-          >
-            {t('supporterrand:messages.new_title')}
-          </Button>
+          // PopupMenu has no wrapper of its own; the panel is placed against the nearest positioned ancestor.
+          <div className="relative ml-auto">
+            <PopupMenu position="under" align="end">
+              <PopupMenu.Button ref={newMessageButton} size="md" variant="secondary" rightIcon={<ChevronDown />}>
+                {t('supporterrand:messages.new_title')}
+              </PopupMenu.Button>
+              <PopupMenu.Panel>
+                <PopupMenu.Items>
+                  {newMessageTypes(errand).map((type) => (
+                    <PopupMenu.Item key={type}>
+                      <Button
+                        onClick={() => {
+                          setComposing(type);
+                        }}
+                      >
+                        {t(`supporterrand:messages.via.${type}`)}
+                      </Button>
+                    </PopupMenu.Item>
+                  ))}
+                </PopupMenu.Items>
+              </PopupMenu.Panel>
+            </PopupMenu>
+          </div>
         : null}
       </div>
       {listContent()}
@@ -233,10 +253,11 @@ const ActivityMessages = () => {
       : null}
       {composing ?
         <NewMessageModal
+          type={composing}
           sending={actions.sending}
           onSend={sendNew}
           onClose={() => {
-            setComposing(false);
+            setComposing(undefined);
           }}
         />
       : null}
