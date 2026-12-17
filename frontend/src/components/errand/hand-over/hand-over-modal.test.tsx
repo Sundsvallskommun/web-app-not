@@ -15,9 +15,9 @@ import { AxiosError, AxiosHeaders } from 'axios';
 import { useController } from 'react-hook-form';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-import ErrandForm from '../../form/errand-form.component';
-import { ErrandFormValues } from '../../form/errand-form-values';
-import { StoredErrand } from '../../save/stored-errand';
+import ErrandForm from '../form/errand-form.component';
+import { ErrandFormValues } from '../form/errand-form-values';
+import { StoredErrand } from '../save/stored-errand';
 import HandOverModal from './hand-over-modal.component';
 
 vi.mock('@services/supportmanagement/support-handover-service', () => ({
@@ -139,7 +139,14 @@ describe('HandOverModal', () => {
     expect(mockedPreview).toHaveBeenCalledWith(errand.id, TARGET);
     expect(mockedHandOver).toHaveBeenCalledWith(
       errand.id,
-      { targetNamespace: TARGET, closeErrand: true, labelIds: ['type'], contactReason: 'Fråga', message: 'Hej!' },
+      {
+        targetNamespace: TARGET,
+        closeErrand: true,
+        shareAttachments: true,
+        labelIds: ['type'],
+        contactReason: 'Fråga',
+        message: 'Hej!',
+      },
       expect.stringMatching(/^[0-9a-f-]{36}$/),
       3
     );
@@ -164,6 +171,7 @@ describe('HandOverModal', () => {
     expect(mockedHandOver.mock.calls[0]?.[1]).toEqual({
       targetNamespace: TARGET,
       closeErrand: true,
+      shareAttachments: true,
       labelIds: ['other'],
     });
   });
@@ -181,7 +189,12 @@ describe('HandOverModal', () => {
     await waitFor(() => {
       expect(mockedHandOver).toHaveBeenCalled();
     });
-    expect(mockedHandOver.mock.calls[0]?.[1]).toEqual({ targetNamespace: TARGET, closeErrand: true, labelIds: [] });
+    expect(mockedHandOver.mock.calls[0]?.[1]).toEqual({
+      targetNamespace: TARGET,
+      closeErrand: true,
+      shareAttachments: true,
+      labelIds: [],
+    });
     expect(screen.queryByLabelText('supporterrand:hand_over.contact_reason')).not.toBeInTheDocument();
   });
 
@@ -209,7 +222,12 @@ describe('HandOverModal', () => {
     await waitFor(() => {
       expect(mockedHandOver).toHaveBeenCalled();
     });
-    expect(mockedHandOver.mock.calls[0]?.[1]).toEqual({ targetNamespace: TARGET, closeErrand: true, labelIds: [] });
+    expect(mockedHandOver.mock.calls[0]?.[1]).toEqual({
+      targetNamespace: TARGET,
+      closeErrand: true,
+      shareAttachments: true,
+      labelIds: [],
+    });
   });
 
   it('asks for unsaved changes to be saved first', async () => {

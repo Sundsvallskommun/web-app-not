@@ -238,6 +238,8 @@ export interface ErrandRelation {
   related: RelationResource;
   /** The other errand as CaseStatus shows it; left out when it cannot be read or is not one NOT shows */
   relatedErrand?: CaseStatus;
+  /** The other errand's title, when it is a SupportManagement errand NOT shows */
+  relatedTitle?: string;
 }
 
 export interface ErrandRelationListApiResponse {
@@ -1054,6 +1056,19 @@ export interface SupportHandoverPreviewInput {
 export interface SupportHandoverInput {
   /** Whether NOT's errand is closed, as when it is handed over from the Mer menu, or stays open with its status, as when an uppdrag is sent. Closing takes the errand's version in If-Match */
   closeErrand: boolean;
+  /** Whether the errand's attachments are copied to the new errand: all of them, or none */
+  shareAttachments: boolean;
+  /**
+   * The new errand's title, as an uppdrag names it; left out, the errand's own is copied
+   * @maxLength 255
+   * @pattern \S
+   */
+  title?: string;
+  /**
+   * The new errand's description, as an uppdrag describes it; left out, the errand's own is copied
+   * @pattern \S
+   */
+  description?: string;
   /**
    * Ids of labels in the target's labelTree from the preview, usually the one picked; SupportManagement adds their ancestors. May be empty
    * @uniqueItems true

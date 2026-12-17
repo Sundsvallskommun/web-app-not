@@ -6,10 +6,10 @@ import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { isClosedErrand, isSuspendedErrand } from '../../../config/supportmanagement';
+import HandOverModal from '../hand-over/hand-over-modal.component';
 import { StoredErrand } from '../save/stored-errand';
 import ChangePriorityModal from './change-priority-modal.component';
 import ChangeStatusModal from './change-status-modal.component';
-import HandOverModal from './hand-over/hand-over-modal.component';
 
 type MenuAction = 'change_priority' | 'change_status' | 'mark_secret' | 'hand_over';
 

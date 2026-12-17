@@ -19,11 +19,11 @@ import { randomUuid } from '@utils/random-uuid';
 import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import { StoredErrand } from '../../save/stored-errand';
-import { useSaveErrand } from '../../save/use-save-errand';
+import { StoredErrand } from '../save/stored-errand';
+import { useSaveErrand } from '../save/use-save-errand';
 
 /** The relation SupportManagement makes from the errand to the one it hands it over to. */
-const HANDOVER_RELATION_TYPE = 'HANDOVER';
+export const HANDOVER_RELATION_TYPE = 'HANDOVER';
 
 type Loading<T> = { state: 'loading' } | { state: 'failed' } | { state: 'loaded'; value: T };
 
@@ -36,6 +36,10 @@ const earlierHandover = (relations: ErrandRelation[], namespace: string): Errand
       relation.related.namespace === namespace
   );
 
+/** The verksamhet's name, or the namespace itself when it is not among the targets. */
+export const targetDisplayName = (targets: SupportHandoverTarget[], namespace: string): string =>
+  targets.find((target) => target.namespace === namespace)?.displayName ?? namespace;
+
 /**
  * How a handover went:
  * - `done`: the errand was handed over, and `result` tells to whom.
@@ -43,6 +47,13 @@ const earlierHandover = (relations: ErrandRelation[], namespace: string): Errand
  * - `failed`: nothing was handed over; the handler has been told and may try again.
  */
 export type HandOverOutcome = { outcome: 'done'; result: SupportHandoverResult } | { outcome: 'conflict' | 'failed' };
+
+/** What the handler decides besides the namespace and the categorization: an uppdrag also names and describes the errand. */
+export interface HandOverDetails {
+  shareAttachments: boolean;
+  title?: string;
+  description?: string;
+}
 
 /**
  * The state of handing an errand over: the namespaces to choose from, how the errand would be registered in the one
@@ -116,7 +127,7 @@ export const useHandOver = (errand: StoredErrand, { closeErrand }: { closeErrand
   };
 
   /** Hands the errand over with the handler's choices, and closes it with `closeErrand`. */
-  const handOver = async (): Promise<HandOverOutcome> => {
+  const handOver = async ({ shareAttachments, title, description }: HandOverDetails): Promise<HandOverOutcome> => {
     if (!namespace) return { outcome: 'failed' };
     const key = idempotencyKeys.current.get(namespace) ?? randomUuid();
     idempotencyKeys.current.set(namespace, key);
@@ -124,6 +135,9 @@ export const useHandOver = (errand: StoredErrand, { closeErrand }: { closeErrand
     const input = {
       targetNamespace: namespace,
       closeErrand,
+      shareAttachments,
+      ...(title?.trim() && { title: title.trim() }),
+      ...(description?.trim() && { description: description.trim() }),
       labelIds: deepest ? [deepest] : [],
       ...(contactReason && { contactReason }),
       ...(message.trim() && { message: message.trim() }),
@@ -160,7 +174,9 @@ export const useHandOver = (errand: StoredErrand, { closeErrand }: { closeErrand
     namespace,
     chooseNamespace,
     preview,
-    earlier: namespace ? earlierHandover(relations, namespace) : undefined,
+    /** The handover to the namespace made before, if any: a namespace gets one errand per errand. */
+    earlierFor: (target: string) => earlierHandover(relations, target),
+    targetName: (target: string) => targetDisplayName(targets.state === 'loaded' ? targets.value : [], target),
     labelPath,
     setLabelPath,
     contactReason,
@@ -172,3 +188,4 @@ export const useHandOver = (errand: StoredErrand, { closeErrand }: { closeErrand
     failed,
   };
 };
+export type HandOverState = ReturnType<typeof useHandOver>;

@@ -14,17 +14,17 @@ export const HANDOVER_TARGET_STATUS = 'NEW';
 /** The channel a handed-over errand arrives through, as in Draken. */
 export const HANDOVER_TARGET_CHANNEL = 'WEB_UI';
 
-/** Everything that can be copied is copied; choosing what to leave out is not offered. */
-export const HANDOVER_INCLUDE: Required<HandoverInclude> = {
+/** Everything that can be copied is copied, except the attachments when the handler chooses not to share them. */
+export const handoverInclude = (shareAttachments: boolean): Required<HandoverInclude> => ({
   stakeholders: true,
   externalTags: true,
   parameters: true,
   jsonParameters: true,
-  attachments: true,
   businessRelated: true,
   escalationEmail: true,
   contactReasonDescription: true,
-};
+  attachments: shareAttachments,
+});
 
 /**
  * What becomes of NOT's errand: closed, when it is handed over from the Mer menu, or left open with its status, when

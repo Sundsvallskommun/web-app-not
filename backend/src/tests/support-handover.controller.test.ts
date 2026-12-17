@@ -164,7 +164,7 @@ describe('SupportHandoverController', () => {
   const handOver = (body: object, headers: Record<string, string> = { 'Idempotency-Key': mockIdempotencyKey }) =>
     call(`/errands/${mockSupportErrandId}/handover`, {
       method: 'POST',
-      body: { targetNamespace: mockHandoverTargetNamespace, closeErrand: false, labelIds: [], ...body },
+      body: { targetNamespace: mockHandoverTargetNamespace, closeErrand: false, shareAttachments: true, labelIds: [], ...body },
       headers,
     });
 
@@ -279,6 +279,16 @@ describe('SupportHandoverController', () => {
       expect(upstream.patch).not.toHaveBeenCalled();
     });
 
+    it("names and describes the uppdrag's errand, and keeps the attachments back when they are not shared", async () => {
+      await handOver({ title: 'Dra fram el', description: 'Till scenen på torget', shareAttachments: false });
+
+      expect(postedTo(`${ERRAND_URL}/handover/execute`)[0]?.data).toMatchObject({
+        overrides: { title: 'Dra fram el', description: 'Till scenen på torget' },
+        include: { attachments: false, stakeholders: true },
+        sourceHandling: { action: 'RETAIN' },
+      });
+    });
+
     describe('closing the errand', () => {
       const closing = (headers: Record<string, string> = { 'Idempotency-Key': mockIdempotencyKey, 'If-Match': '"3"' }) =>
         handOver({ closeErrand: true }, headers);
@@ -361,6 +371,8 @@ describe('SupportHandoverController', () => {
       ['a label id that is not a UUID', { labelIds: ['PARKING'] }],
       ['a blank message', { message: '  ' }],
       ['no word on closing the errand', { closeErrand: undefined }],
+      ['no word on sharing the attachments', { shareAttachments: undefined }],
+      ['a blank title', { title: ' ' }],
       ['a field the route does not take', { sourceHandling: { action: 'CLOSE' } }],
     ])('refuses %s', async (_case, body) => {
       expect((await handOver(body)).status).toBe(400);

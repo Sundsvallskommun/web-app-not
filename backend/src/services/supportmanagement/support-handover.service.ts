@@ -2,10 +2,10 @@ import { MUNICIPALITY_ID } from '@config';
 
 import {
   HANDOVER_CONVERSATION_TOPIC,
-  HANDOVER_INCLUDE,
   HANDOVER_TARGET_CHANNEL,
   HANDOVER_TARGET_NAMESPACES,
   HANDOVER_TARGET_STATUS,
+  handoverInclude,
   handoverSourceHandling,
   isHandoverTarget,
 } from '@/config/handover';
@@ -218,7 +218,7 @@ const ensureClosed = async (apiService: ApiService, errandId: string, user: User
 export const handOverErrand = async (
   apiService: ApiService,
   errandId: string,
-  { targetNamespace, closeErrand, labelIds, contactReason, message }: SupportHandoverInput,
+  { targetNamespace, closeErrand, shareAttachments, title, description, labelIds, contactReason, message }: SupportHandoverInput,
   { idempotencyKey, ifMatch }: HandoverRequestHeaders,
   user: User,
 ): Promise<SupportHandoverResult> => {
@@ -240,7 +240,8 @@ export const handOverErrand = async (
       channel: HANDOVER_TARGET_CHANNEL,
       ...(contactReason && { contactReason }),
     },
-    include: HANDOVER_INCLUDE,
+    ...((title ?? description) && { overrides: { ...(title && { title }), ...(description && { description }) } }),
+    include: handoverInclude(shareAttachments),
     sourceHandling: handoverSourceHandling(closeErrand),
   };
   const { data: handedOver } = await apiService.post<HandoverErrand>({

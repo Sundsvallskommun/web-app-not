@@ -7,7 +7,7 @@ import { Sparkles, TriangleAlert } from 'lucide-react';
 import { useId } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import LabelTreePicker from '../../details/errand-type/label-tree-picker.component';
+import LabelTreePicker from '../details/errand-type/label-tree-picker.component';
 
 interface HandOverCategorizationProps {
   preview: SupportHandoverPreview;

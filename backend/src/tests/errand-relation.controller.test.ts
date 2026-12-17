@@ -89,7 +89,7 @@ const upstreamHas = ({
   ownErrandExists = true,
   relations = [],
   relation,
-  mexErrand = { errandNumber: mockMexErrandNumber },
+  mexErrand = { errandNumber: mockMexErrandNumber, title: 'Markupplåtelse' },
   cases = [],
 }: UpstreamWorld) =>
   upstream.get.mockImplementation(({ url }: { url: string }) => {
@@ -146,6 +146,7 @@ describe('ErrandRelationController', () => {
             created: linkToMex.created,
             related: mexEnd,
             relatedErrand: mexCase,
+            relatedTitle: 'Markupplåtelse',
           },
           { id: mockSecondaryRelationId, type: 'HANDOVER', direction: 'INCOMING', removable: false, related: caseDataEnd },
         ],

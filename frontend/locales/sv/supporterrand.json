@@ -281,7 +281,6 @@
     "title": "Åtgärder för kunden",
     "visible": "Syns för kunden på Mina sidor",
     "empty": "Inga åtgärder för kunden.",
-    "new": "Ny åtgärd",
     "add": "Lägg till",
     "add_title": "Ny åtgärd för kunden",
     "edit_title": "Redigera åtgärd för kunden",
@@ -492,6 +491,30 @@
     "sending": "Överlämnar",
     "done": "Ärendet överlämnades till {{target}} som {{errandNumber}} och avslutades",
     "done_without_message": "Ärendet överlämnades till {{target}} som {{errandNumber}} och avslutades, men meddelandet kunde inte skickas",
-    "failed": "Kunde inte överlämna ärendet. Försök igen."
+    "failed": "Kunde inte överlämna ärendet. Försök igen.",
+    "sent_before": "{{target}} – uppdrag redan skickat",
+    "sent_before_with_number": "{{target}} – redan skickat som {{errandNumber}}"
+  },
+  "measures": {
+    "new": "Nytt",
+    "new_assignment": "Skicka uppdrag till verksamhet",
+    "new_add": "Skapa åtgärd för kund"
+  },
+  "assignment": {
+    "title": "Skicka uppdrag till verksamhet",
+    "info": "Ett ärende skapas hos verksamheten. Ärendet finns kvar hos er med samma status.",
+    "title_label": "Rubrik",
+    "title_placeholder": "Vad ska verksamheten göra?",
+    "description": "Beskrivning",
+    "description_placeholder": "Beskriv behovet, plats och tider",
+    "description_hint": "Lämnas den tom följer ärendets beskrivning med.",
+    "share_attachments": "Dela ärendets bilagor",
+    "share_attachments_hint": "Alla bilagor följer med, eller ingen.",
+    "submit": "Skicka uppdrag",
+    "sending": "Skickar uppdrag",
+    "sent": "Uppdraget skickades till {{target}} som {{errandNumber}}",
+    "failed": "Kunde inte skicka uppdraget. Försök igen.",
+    "list_title": "Uppdrag till verksamheter",
+    "list_empty": "Inga uppdrag har skickats."
   }
 }
