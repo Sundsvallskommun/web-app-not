@@ -9,10 +9,13 @@ import { BASE_URL_PREFIX } from '@/config';
 import { getApiBase } from '@/config/api-config';
 import { CONTROLLERS } from '@/controllers';
 import { HttpException } from '@/exceptions/HttpException';
+import { logger } from '@/utils/logger';
 
 import {
   mockAdUsername,
   mockCitizenPartyId,
+  mockFirstName,
+  mockLastName,
   mockMunicipalityId,
   mockOrganizationPartyId,
   mockSupportAttachmentId,
@@ -178,6 +181,83 @@ describe('SupportConversationController', () => {
 
     expect(response.status).toBe(200);
     expect(upstream.get).toHaveBeenCalledWith(expect.objectContaining({ params: { sort: 'created,asc' } }));
+  });
+
+  describe('names of the writers', () => {
+    const CITIZEN_URL = `${getApiBase('citizen')}/${mockMunicipalityId}/${mockCitizenPartyId}`;
+    const byPerson = { id: MESSAGE_ID, createdBy: { type: 'partyId', value: mockCitizenPartyId }, content: 'Hej' };
+    const byHandler = { id: CONVERSATION_ID, createdBy: { type: 'adAccount', value: mockAdUsername }, content: 'Hej' };
+    const auditLog = vi.spyOn(logger, 'info');
+    const auditLines = () =>
+      auditLog.mock.calls
+        .flat()
+        .map(argument => (typeof argument === 'string' ? argument : JSON.stringify(argument)))
+        .filter(line => line.startsWith('AUDIT'));
+
+    /** The errand, a page with the messages, and what Citizen answers for the person. */
+    const upstreamWith = (messages: object[], citizen: () => Promise<unknown>, errand: object = myErrand) => {
+      upstream.get.mockImplementation(({ url }: { url: string }) => {
+        if (url === CITIZEN_URL) return citizen();
+        const byUrl: Record<string, unknown> = {
+          [ERRAND_URL]: errand,
+          [`${CONVERSATIONS_URL}/${CONVERSATION_ID}/messages`]: { content: messages, last: true },
+        };
+        return Promise.resolve({ data: byUrl[url], message: 'success' });
+      });
+    };
+
+    const messagesOf = async (response: Response) => ((await response.json()) as { data: { content: object[] } }).data.content;
+
+    beforeEach(() => {
+      auditLog.mockClear();
+    });
+
+    it('names a person who is not a stakeholder, such as one writing for an organization, and audits the lookup', async () => {
+      upstreamWith([byPerson, byHandler], () => Promise.resolve({ data: { givenname: mockFirstName, lastname: mockLastName }, message: 'success' }));
+
+      const response = await call('GET', `/${CONVERSATION_ID}/messages`);
+
+      expect(response.status).toBe(200);
+      expect(await messagesOf(response)).toEqual([{ ...byPerson, senderName: `${mockFirstName} ${mockLastName}` }, byHandler]);
+      expect(auditLines()).toEqual([`AUDIT person lookup: user=${mockUser.username} outcome=found partyId=${mockCitizenPartyId}`]);
+    });
+
+    it('does not look up a writer who is a stakeholder, whom the client names from the errand', async () => {
+      const citizen = vi.fn();
+      upstreamWith([byPerson], citizen, { ...myErrand, stakeholders: [customer, { role: 'CONTACT', externalId: mockCitizenPartyId }] });
+
+      const response = await call('GET', `/${CONVERSATION_ID}/messages`);
+
+      expect(await messagesOf(response)).toEqual([byPerson]);
+      expect(citizen).not.toHaveBeenCalled();
+      expect(auditLines()).toEqual([]);
+    });
+
+    it('reads neither the errand nor Citizen when only handlers wrote', async () => {
+      upstreamWith([byHandler], vi.fn());
+
+      await call('GET', `/${CONVERSATION_ID}/messages`);
+
+      expect(upstream.get).not.toHaveBeenCalledWith(expect.objectContaining({ url: ERRAND_URL }));
+    });
+
+    it.each([
+      [
+        'a protected identity',
+        () => Promise.resolve({ data: { givenname: mockFirstName, lastname: mockLastName, classified: 'J' }, message: 'success' }),
+        'found',
+      ],
+      ['a person Citizen does not know', () => Promise.reject(new HttpException(404, 'Not found')), 'not found'],
+      ['a lookup that fails', () => Promise.reject(new HttpException(500, 'Failed')), 'failed'],
+    ])('leaves the name out for %s, and still lists the messages', async (_label, citizen, outcome) => {
+      upstreamWith([byPerson], citizen);
+
+      const response = await call('GET', `/${CONVERSATION_ID}/messages`);
+
+      expect(response.status).toBe(200);
+      expect(await messagesOf(response)).toEqual([byPerson]);
+      expect(auditLines()).toEqual([`AUDIT person lookup: user=${mockUser.username} outcome=${outcome} partyId=${mockCitizenPartyId}`]);
+    });
   });
 
   it('answers 400 to an unknown direction', async () => {

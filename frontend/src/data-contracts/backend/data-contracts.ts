@@ -473,6 +473,8 @@ export interface SupportConversationMessage {
   readBy?: SupportConversationReadBy[];
   attachments?: SupportConversationAttachment[];
   type?: SupportConversationMessageTypeEnum;
+  /** The writer's name from Citizen, when written by a person (partyId) who is not a stakeholder, such as one writing for an organization; left out for a stakeholder, a protected identity, and when not found */
+  senderName?: string;
 }
 
 export interface SupportConversationMessagePage {

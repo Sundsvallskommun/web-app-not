@@ -1,5 +1,6 @@
 import { Type } from 'class-transformer';
 import { IsArray, IsBoolean, IsEnum, IsNumber, IsOptional, IsString, ValidateNested } from 'class-validator';
+import { JSONSchema } from 'class-validator-jsonschema';
 
 import {
   Attachment,
@@ -152,6 +153,14 @@ export class SupportConversationMessage implements Message {
   @IsEnum(MessageTypeEnum)
   @IsOptional()
   type?: MessageTypeEnum;
+  @IsString()
+  @IsOptional()
+  @JSONSchema({
+    description:
+      "The writer's name from Citizen, when written by a person (partyId) who is not a stakeholder, such as one writing for an " +
+      'organization; left out for a stakeholder, a protected identity, and when not found',
+  })
+  senderName?: string;
 }
 
 /** A page of messages; `number` counts from 0. */

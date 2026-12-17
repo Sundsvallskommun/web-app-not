@@ -338,7 +338,8 @@
     "type": {
       "EMAIL": "E-post",
       "SMS": "SMS",
-      "WEB_MESSAGE": "E-tjänst"
+      "WEB_MESSAGE": "E-tjänst",
+      "MINA_SIDOR": "Mina sidor"
     },
     "channel": "Kanal",
     "party": "Part",
@@ -371,6 +372,7 @@
     "sent_one": "Meddelandet skickades",
     "sent_other": "{{count}} meddelanden skickades",
     "send_failed": "Kunde inte skicka till {{recipients}}.",
+    "send_failed_channel": "Kunde inte skicka meddelandet via {{channel}}.",
     "add_party": "Lägg till part",
     "choose_party": "Välj part",
     "add": "Lägg till",

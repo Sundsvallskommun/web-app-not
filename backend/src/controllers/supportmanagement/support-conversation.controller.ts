@@ -27,6 +27,7 @@ import {
   findOrCreateSupportConversation,
   sendSupportConversationMessage,
 } from '@/services/supportmanagement/support-conversation.service';
+import { withSenderNames } from '@/services/supportmanagement/support-conversation-senders';
 import { assertUuid } from '@/utils/assert-uuid';
 import { attachmentContentDisposition, DOWNLOAD_SECURITY_HEADERS, messageUploadOptions, safeContentType } from '@/utils/file-upload';
 import { STRICT_VALIDATION } from '@/utils/strict-validation';
@@ -113,7 +114,12 @@ export class SupportConversationController {
   }
 
   @Get('/:conversationId/messages')
-  @OpenAPI({ summary: "A page of the conversation's messages; pages count from 0, as the page returned does" })
+  @OpenAPI({
+    summary: "A page of the conversation's messages; pages count from 0, as the page returned does",
+    description:
+      'A message written by a person who is not a stakeholder, such as one writing for an organization, gets senderName ' +
+      'from Citizen; every such lookup is audited.',
+  })
   @ResponseSchema(SupportConversationMessagePageApiResponse)
   async messages(
     @Req() req: RequestWithUser,
@@ -130,7 +136,7 @@ export class SupportConversationController {
       sort: `created,${direction ?? 'desc'}`,
     };
     const res = await this.apiService.get<PageMessage>({ url: conversationsPath(errandId, conversationId, 'messages'), params, sentBy: req.user });
-    return { data: res.data, message: 'success' };
+    return { data: await withSenderNames(this.apiService, errandId, res.data, req.user), message: 'success' };
   }
 
   @Post('/:conversationId/messages')

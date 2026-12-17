@@ -82,7 +82,8 @@ const ROUTES: MockRoute[] = [
   },
   {
     method: 'GET',
-    pattern: /^supportmanagement\/errands\/([^/]+)\/(?:attachments|measures)$/,
+    // No files, to-dos, messages or conversations on Mina sidor.
+    pattern: /^supportmanagement\/errands\/([^/]+)\/(?:attachments|measures|messages|conversations)$/,
     handle: forHeldErrand(() => ok([])),
   },
   { method: 'GET', pattern: /^supportmanagement\/errands\/([^/]+)$/, handle: forHeldErrand((mock) => ok(mock.errand)) },
