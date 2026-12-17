@@ -29,12 +29,13 @@ import {
 import { startServer, TestServer } from './helpers/server';
 import { loginCookie } from './helpers/session';
 
-const upstream = vi.hoisted(() => ({ get: vi.fn(), post: vi.fn() }));
+const upstream = vi.hoisted(() => ({ get: vi.fn(), post: vi.fn(), patch: vi.fn() }));
 
 vi.mock('@/services/api.service', () => ({
   default: class {
     get = upstream.get;
     post = upstream.post;
+    patch = upstream.patch;
   },
 }));
 
@@ -73,7 +74,7 @@ const upstreamPreview = {
   warnings: [{ type: 'ROLE_NOT_IN_TARGET', value: 'HANDLER' }],
 };
 
-const handedOver = {
+const newErrand = {
   newErrandId: mockHandoverErrandId,
   newErrandNumber: mockHandoverErrandNumber,
   relationId: mockRelationId,
@@ -84,14 +85,28 @@ const ok = (data: unknown, location?: string) => Promise.resolve({ data, message
 
 interface UpstreamWorld {
   errandStatus?: string;
+  /** The errand's status once handed over: closed by SupportManagement, or left as it was. */
+  statusAfterHandover?: string;
   conversations?: object[];
   conversationFails?: boolean;
 }
 
 /** Answers each upstream call by url, as SupportManagement would. */
-const upstreamHas = ({ errandStatus = 'ONGOING', conversations = [], conversationFails = false }: UpstreamWorld = {}) => {
+const upstreamHas = ({
+  errandStatus = 'ONGOING',
+  statusAfterHandover = 'SOLVED',
+  conversations = [],
+  conversationFails = false,
+}: UpstreamWorld = {}) => {
+  let handedOver = false;
   upstream.get.mockImplementation(({ url }: { url: string }) => {
-    if (url === ERRAND_URL) return ok({ id: mockSupportErrandId, status: errandStatus });
+    if (url === ERRAND_URL) {
+      return ok(
+        handedOver
+          ? { id: mockSupportErrandId, status: statusAfterHandover, version: 5 }
+          : { id: mockSupportErrandId, status: errandStatus, version: 3 },
+      );
+    }
     if (url === CONFIGS_URL) {
       return ok([
         { namespace: mockSupportNamespace, displayName: 'NOT' },
@@ -106,7 +121,10 @@ const upstreamHas = ({ errandStatus = 'ONGOING', conversations = [], conversatio
   });
   upstream.post.mockImplementation(({ url }: { url: string }) => {
     if (url === `${ERRAND_URL}/handover/preview`) return ok(upstreamPreview);
-    if (url === `${ERRAND_URL}/handover/execute`) return ok(handedOver);
+    if (url === `${ERRAND_URL}/handover/execute`) {
+      handedOver = true;
+      return ok(newErrand);
+    }
     if (url === TARGET_CONVERSATIONS_URL)
       return ok(undefined, `/${mockMunicipalityId}/${mockHandoverTargetNamespace}/conversations/${mockHandoverConversationId}`);
     if (url === `${TARGET_CONVERSATIONS_URL}/${mockHandoverConversationId}/messages`) return ok(undefined);
@@ -146,7 +164,7 @@ describe('SupportHandoverController', () => {
   const handOver = (body: object, headers: Record<string, string> = { 'Idempotency-Key': mockIdempotencyKey }) =>
     call(`/errands/${mockSupportErrandId}/handover`, {
       method: 'POST',
-      body: { targetNamespace: mockHandoverTargetNamespace, labelIds: [], ...body },
+      body: { targetNamespace: mockHandoverTargetNamespace, closeErrand: false, labelIds: [], ...body },
       headers,
     });
 
@@ -258,6 +276,42 @@ describe('SupportHandoverController', () => {
         sourceHandling: { action: 'RETAIN' },
       });
       expect(postedTo(TARGET_CONVERSATIONS_URL)).toEqual([]);
+      expect(upstream.patch).not.toHaveBeenCalled();
+    });
+
+    describe('closing the errand', () => {
+      const closing = (headers: Record<string, string> = { 'Idempotency-Key': mockIdempotencyKey, 'If-Match': '"3"' }) =>
+        handOver({ closeErrand: true }, headers);
+
+      it('has SupportManagement close it, and answers with the closed errand and its new version', async () => {
+        const response = await closing();
+
+        expect(response.status).toBe(201);
+        expect(postedTo(`${ERRAND_URL}/handover/execute`)[0]?.data).toMatchObject({ sourceHandling: { action: 'CLOSE', status: 'SOLVED' } });
+        expect(upstream.patch).not.toHaveBeenCalled();
+        const { data } = (await response.json()) as { data: { closedErrand?: { status: string; version: number } } };
+        expect(data.closedErrand).toMatchObject({ status: 'SOLVED', version: 5 });
+      });
+
+      it('closes it itself when SupportManagement left it open, as after an earlier handover to the namespace', async () => {
+        upstreamHas({ statusAfterHandover: 'ONGOING' });
+        upstream.patch.mockImplementation(() => ok(undefined));
+
+        expect((await closing()).status).toBe(201);
+        expect(upstream.patch).toHaveBeenCalledWith(
+          expect.objectContaining({ url: ERRAND_URL, data: { status: 'SOLVED' }, headers: { 'If-Match': '"5"' } }),
+        );
+      });
+
+      it('requires the version the client read', async () => {
+        expect((await closing({ 'Idempotency-Key': mockIdempotencyKey })).status).toBe(428);
+        expect(upstream.post).not.toHaveBeenCalled();
+      });
+
+      it('refuses an errand changed since the client read it', async () => {
+        expect((await closing({ 'Idempotency-Key': mockIdempotencyKey, 'If-Match': '"2"' })).status).toBe(412);
+        expect(upstream.post).not.toHaveBeenCalled();
+      });
     });
 
     it('writes the message in a new internal conversation on the errand handed over', async () => {
@@ -306,6 +360,7 @@ describe('SupportHandoverController', () => {
       ['a namespace that is not a target', { targetNamespace: 'SOMEWHERE_ELSE' }],
       ['a label id that is not a UUID', { labelIds: ['PARKING'] }],
       ['a blank message', { message: '  ' }],
+      ['no word on closing the errand', { closeErrand: undefined }],
       ['a field the route does not take', { sourceHandling: { action: 'CLOSE' } }],
     ])('refuses %s', async (_case, body) => {
       expect((await handOver(body)).status).toBe(400);

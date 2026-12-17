@@ -1,5 +1,6 @@
 import { HANDOVER_TARGETS, SUPPORTMANAGEMENT_NAMESPACE } from '@config';
 
+import { CLOSING_STATUS } from '@/config/supportmanagement';
 import { HandoverInclude, HandoverSourceAction, HandoverSourceHandling } from '@/data-contracts/supportmanagement/data-contracts';
 
 /** The namespaces from HANDOVER_TARGETS, in the order they are offered; NOT's own namespace is never one. */
@@ -25,8 +26,12 @@ export const HANDOVER_INCLUDE: Required<HandoverInclude> = {
   contactReasonDescription: true,
 };
 
-/** The errand handed over stays open in NOT and keeps its status. */
-export const HANDOVER_SOURCE_HANDLING: HandoverSourceHandling = { action: HandoverSourceAction.RETAIN };
+/**
+ * What becomes of NOT's errand: closed, when it is handed over from the Mer menu, or left open with its status, when
+ * an uppdrag is sent. No closing comment: SupportManagement would save it as a note with an English subject.
+ */
+export const handoverSourceHandling = (closeErrand: boolean): HandoverSourceHandling =>
+  closeErrand ? { action: HandoverSourceAction.CLOSE, status: CLOSING_STATUS } : { action: HandoverSourceAction.RETAIN };
 
 /** Topic of the internal conversation the handler's message starts on the errand handed over, as in Draken. */
 export const HANDOVER_CONVERSATION_TOPIC = 'Överlämning';

@@ -454,5 +454,44 @@
     "no_match": "Inga bilagor matchar filtret",
     "no_match_hint": "Ändra källa eller kategori för att se fler.",
     "clear_filter": "Rensa filter"
+  },
+  "hand_over": {
+    "title": "Överlämna till annan verksamhet",
+    "info": "Ärendet låses hos er och skickas till den valda verksamheten. Det går att återöppna i efterhand.",
+    "unsaved": "Ärendet har osparade ändringar. Spara dem innan du överlämnar, annars följer de inte med.",
+    "target": "Verksamhet",
+    "choose_target": "Välj verksamhet",
+    "no_targets": "Inga verksamheter är inställda för överlämning.",
+    "targets_failed": "Kunde inte hämta verksamheterna.",
+    "earlier": "Ärendet finns redan hos {{target}}. Inget nytt ärende skapas där, men ärendet avslutas här.",
+    "earlier_with_number": "Ärendet finns redan hos {{target}} som {{errandNumber}}. Inget nytt ärende skapas där, men ärendet avslutas här.",
+    "loading_preview": "Hämtar förslag…",
+    "preview_failed": "Kunde inte hämta hur ärendet registreras hos mottagaren.",
+    "registration": "Så ska ärendet registreras hos mottagaren",
+    "no_categorization": "Mottagaren kategoriserar inte sina ärenden.",
+    "no_match": "Kategoriseringen kunde inte matchas exakt hos mottagaren. Välj bland de närmaste alternativen, eller välj själv nedan.",
+    "nearest": "Närmaste alternativ",
+    "choose_nearest": "Välj alternativ",
+    "suggested": "Förvalt utifrån ärendets kategorisering",
+    "contact_reason": "Kontaktorsak",
+    "choose_contact_reason": "Välj kontaktorsak",
+    "copied_title": "Uppgifter som följer med",
+    "copied": {
+      "title": "Rubrik",
+      "priority": "Prioritet",
+      "stakeholders": "Parter",
+      "attachments": "Bilagor"
+    },
+    "warning": {
+      "role": "Rollen {{role}} finns inte hos mottagaren och följer inte med.",
+      "parameter": "Uppgiften {{key}} kan inte tas emot av mottagaren och följer inte med."
+    },
+    "message": "Meddelande till mottagaren",
+    "message_hint": "Valfritt. Skickas som ett internt meddelande på det nya ärendet.",
+    "submit": "Överlämna",
+    "sending": "Överlämnar",
+    "done": "Ärendet överlämnades till {{target}} som {{errandNumber}} och avslutades",
+    "done_without_message": "Ärendet överlämnades till {{target}} som {{errandNumber}} och avslutades, men meddelandet kunde inte skickas",
+    "failed": "Kunde inte överlämna ärendet. Försök igen."
   }
 }

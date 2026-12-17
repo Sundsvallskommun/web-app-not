@@ -1,4 +1,4 @@
-import { ArrayUnique, IsArray, IsOptional, IsString, IsUUID, Matches, MaxLength } from 'class-validator';
+import { ArrayUnique, IsArray, IsBoolean, IsOptional, IsString, IsUUID, Matches, MaxLength } from 'class-validator';
 import { JSONSchema } from 'class-validator-jsonschema';
 
 const NOT_BLANK = /\S/;
@@ -16,6 +16,13 @@ export class SupportHandoverPreviewInput {
 
 /** What the handler chose for the errand that the namespace receiving it creates. */
 export class SupportHandoverInput extends SupportHandoverPreviewInput {
+  @IsBoolean()
+  @JSONSchema({
+    description:
+      "Whether NOT's errand is closed, as when it is handed over from the Mer menu, or stays open with its status, as when an uppdrag is sent. Closing takes the errand's version in If-Match",
+  })
+  closeErrand!: boolean;
+
   @IsArray()
   @ArrayUnique()
   @IsUUID('all', { each: true })

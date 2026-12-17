@@ -9,6 +9,7 @@ import { isClosedErrand, isSuspendedErrand } from '../../../config/supportmanage
 import { StoredErrand } from '../save/stored-errand';
 import ChangePriorityModal from './change-priority-modal.component';
 import ChangeStatusModal from './change-status-modal.component';
+import HandOverModal from './hand-over/hand-over-modal.component';
 
 type MenuAction = 'change_priority' | 'change_status' | 'mark_secret' | 'hand_over';
 
@@ -61,6 +62,9 @@ const ErrandMoreMenu = ({ errand }: { errand: StoredErrand }) => {
       : null}
       {openAction === 'change_priority' ?
         <ChangePriorityModal errand={errand} onClose={close} />
+      : null}
+      {openAction === 'hand_over' ?
+        <HandOverModal errand={errand} onClose={close} />
       : null}
     </div>
   );

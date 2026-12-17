@@ -37,3 +37,6 @@ export const ATTACHMENT_STALL_TIMEOUT_MS = 30_000;
 
 /** Statuses of an errand that is closed: its notes can no longer be written, changed or removed, and anyone may reopen it. */
 export const CLOSED_ERRAND_STATUSES: ReadonlySet<string> = new Set(['SOLVED']);
+
+/** The status that closes an errand, as Avsluta ärende sets it. */
+export const CLOSING_STATUS = 'SOLVED';
