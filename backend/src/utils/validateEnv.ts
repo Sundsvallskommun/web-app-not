@@ -64,6 +64,7 @@ const validateEnv = () => {
     SUPPORTMANAGEMENT_SENDER_SMS: smsSender(),
     RELATED_ERRAND_NAMESPACES: str({ default: '' }),
     RELATED_ERRAND_SYSTEMS: str({ default: '' }),
+    HANDOVER_TARGETS: str({ default: '' }),
   });
 
   validateSecretKeyStrength();

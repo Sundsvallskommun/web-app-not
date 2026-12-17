@@ -9,6 +9,7 @@ import { ErrandRelationController } from './controllers/relations/errand-relatio
 import { SupportAttachmentController } from './controllers/supportmanagement/support-attachment.controller';
 import { SupportConversationController } from './controllers/supportmanagement/support-conversation.controller';
 import { SupportErrandController } from './controllers/supportmanagement/support-errand.controller';
+import { SupportHandoverController } from './controllers/supportmanagement/support-handover.controller';
 import { SupportMeasureController } from './controllers/supportmanagement/support-measure.controller';
 import { SupportMessageController } from './controllers/supportmanagement/support-message.controller';
 import { SupportMetadataController } from './controllers/supportmanagement/support-metadata.controller';
@@ -33,5 +34,6 @@ export const CONTROLLERS = [
   PropertyController,
   ActiveDirectoryController,
   ErrandRelationController,
+  SupportHandoverController,
   CaseStatusController,
 ];
