@@ -135,7 +135,7 @@ const BLOCK_ELEMENTS = 'p, div, li, tr, h1, h2, h3, h4, h5, h6, blockquote';
  * The text of an HTML body, its paragraphs and line breaks kept. Parsed into an inert document, so nothing in it runs or
  * loads; scripts and styles are dropped so that their code doesn't show as text.
  */
-const htmlToText = (html: string): string => {
+export const htmlToText = (html: string): string => {
   const body = new DOMParser().parseFromString(html, 'text/html').body;
   body.querySelectorAll('script, style').forEach((element) => {
     element.remove();
