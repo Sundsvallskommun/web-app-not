@@ -39,16 +39,15 @@ const QuotedEmails = ({ quote }: { quote: string }) => {
   const emails = useMemo(() => quotedEmails(quote), [quote]);
   return (
     <div className="flex flex-col gap-12">
-      {emails.map(({ header, text }, position) => (
-        // The quote is fixed, so its emails never move.
-        <Fragment key={position}>
+      {emails.map(({ id, header, text }, position) => (
+        <Fragment key={id}>
           {position > 0 ?
             <Divider />
           : null}
           {header.length > 0 ?
             <p className="m-0 text-small text-dark-secondary break-words">
-              {header.map(({ label, value }, line) => (
-                <Fragment key={line}>
+              {header.map(({ id: lineId, label, value }, line) => (
+                <Fragment key={lineId}>
                   {line > 0 ?
                     <br />
                   : null}

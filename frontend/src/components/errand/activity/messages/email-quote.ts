@@ -87,7 +87,7 @@ const textToQuote = (message: SupportCommunication): string => {
   return split?.text && split.quote ? split.text : messageText(message);
 };
 
-const headerOf = (message: SupportCommunication): QuoteHeaderLine[] => {
+const headerOf = (message: SupportCommunication): { label: string; value: string }[] => {
   const recipients = [...new Set([message.target, ...(message.recipients ?? [])])].filter(Boolean);
   return [
     { label: 'Från', value: message.sender ?? '' },
@@ -124,22 +124,28 @@ export const withThreadQuote = (body: string, thread: SupportCommunication[]): {
 };
 
 interface QuoteHeaderLine {
+  /** Its line in the email, which tells it apart. */
+  id: number;
   /** Left out for a line such as "Den 12 jan. 2026 skrev Kund:". */
   label?: string;
   value: string;
 }
 
 export interface QuotedEmail {
+  /** Where it starts in the quote, which tells it apart. */
+  id: number;
   header: QuoteHeaderLine[];
   text: string;
 }
 
-const HEADER_LINE = /^-{3,}[^\n]*-{3,}$/;
-const LABELED_LINE = /^(Från|From|Skickat|Sent|Datum|Date|Till|To|Kopia|Cc|Ämne|Subject):\s*(.*)$/i;
+/** A line such as "-----Ursprungligt meddelande-----". */
+const isHeaderLine = (text: string): boolean =>
+  text.length >= 6 && !text.includes('\n') && text.startsWith('---') && text.endsWith('---');
+const LABELED_LINE = /^(Från|From|Skickat|Sent|Datum|Date|Till|To|Kopia|Cc|Ämne|Subject):(.*)$/i;
 const WROTE_LINE = /^(Den|On) .*\b(skrev|wrote)\b.*:$/i;
 const SUBJECT_LABEL = /^(Ämne|Subject)$/i;
 
-const toQuotedEmail = (part: string): QuotedEmail => {
+const toQuotedEmail = (part: string, id: number): QuotedEmail => {
   const lines = part.split('\n');
   const header: QuoteHeaderLine[] = [];
   let end = 0;
@@ -149,13 +155,13 @@ const toQuotedEmail = (part: string): QuotedEmail => {
     const line = rawLine.trim();
     const labeled = LABELED_LINE.exec(line);
     const wrote = !labeled && WROTE_LINE.test(line);
-    if (!labeled && !wrote && line && !HEADER_LINE.test(line)) break;
-    if (labeled) header.push({ label: labeled[1], value: labeled[2] ?? '' });
-    if (wrote) header.push({ value: line });
+    if (!labeled && !wrote && line && !isHeaderLine(line)) break;
+    if (labeled) header.push({ id: index, label: labeled[1], value: (labeled[2] ?? '').trim() });
+    if (wrote) header.push({ id: index, value: line });
     end = index + 1;
     if (wrote || SUBJECT_LABEL.test(labeled?.[1] ?? '')) break;
   }
-  return { header, text: lines.slice(end).join('\n').trim() };
+  return { id, header, text: lines.slice(end).join('\n').trim() };
 };
 
 /**
@@ -167,10 +173,10 @@ export const quotedEmails = (quote: string): QuotedEmail[] => {
   const sorted = [...new Set([0, ...found])].sort((first, second) => first - second);
   // A header line is followed by its "Från: … Skickat:" block, which belongs to the same email.
   const starts = sorted.filter(
-    (start, position) => position === 0 || !HEADER_LINE.test(quote.slice(sorted[position - 1], start).trim())
+    (start, position) => position === 0 || !isHeaderLine(quote.slice(sorted[position - 1], start).trim())
   );
   return starts
-    .map((start, position) => quote.slice(start, starts[position + 1]).trim())
-    .filter(Boolean)
-    .map(toQuotedEmail);
+    .map((start, position) => ({ start, part: quote.slice(start, starts[position + 1]).trim() }))
+    .filter(({ part }) => part)
+    .map(({ start, part }) => toQuotedEmail(part, start));
 };

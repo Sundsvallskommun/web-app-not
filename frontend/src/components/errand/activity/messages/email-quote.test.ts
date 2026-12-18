@@ -175,7 +175,7 @@ describe('quotedEmails', () => {
       'Hur gör jag?',
     ].join('\n');
 
-    expect(quotedEmails(quote)).toEqual([
+    expect(quotedEmails(quote)).toMatchObject([
       {
         header: [
           { label: 'Från', value: 'arende@example.com' },
@@ -188,22 +188,31 @@ describe('quotedEmails', () => {
     ]);
   });
 
+  it('tells the emails and their header lines apart by where they are in the quote', () => {
+    const quote = 'Från: a@example.com\nÄmne: A\n\nEtt\n\nDen 1 jan. skrev b@example.com:\nTvå';
+
+    const [first, second] = quotedEmails(quote);
+
+    expect([first?.id, second?.id]).toEqual([0, quote.indexOf('Den 1 jan.')]);
+    expect(first?.header.map(({ id }) => id)).toEqual([0, 1]);
+  });
+
   it('reads a header with blank lines between its lines, as Outlook writes it, up to its subject', () => {
-    expect(quotedEmails('Från: kund@example.com\n\nSkickat: 16 dec. 2026\n\nÄmne: Fråga\n\n\nTill: alla\nHej')).toEqual(
-      [
-        {
-          header: [
-            { label: 'Från', value: 'kund@example.com' },
-            { label: 'Skickat', value: '16 dec. 2026' },
-            { label: 'Ämne', value: 'Fråga' },
-          ],
-          text: 'Till: alla\nHej',
-        },
-      ]
-    );
+    expect(
+      quotedEmails('Från: kund@example.com\n\nSkickat: 16 dec. 2026\n\nÄmne: Fråga\n\n\nTill: alla\nHej')
+    ).toMatchObject([
+      {
+        header: [
+          { label: 'Från', value: 'kund@example.com' },
+          { label: 'Skickat', value: '16 dec. 2026' },
+          { label: 'Ämne', value: 'Fråga' },
+        ],
+        text: 'Till: alla\nHej',
+      },
+    ]);
   });
 
   it('keeps a quote it cannot split as one email without a header', () => {
-    expect(quotedEmails('> Hur gör jag?')).toEqual([{ header: [], text: '> Hur gör jag?' }]);
+    expect(quotedEmails('> Hur gör jag?')).toMatchObject([{ header: [], text: '> Hur gör jag?' }]);
   });
 });
