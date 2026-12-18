@@ -188,16 +188,19 @@ describe('quotedEmails', () => {
     ]);
   });
 
-  it('ends the header at a blank line, so that the email may begin like a header line', () => {
-    expect(quotedEmails('Från: kund@example.com\nSkickat: 16 dec. 2026\n\nTill: alla\nHej')).toEqual([
-      {
-        header: [
-          { label: 'Från', value: 'kund@example.com' },
-          { label: 'Skickat', value: '16 dec. 2026' },
-        ],
-        text: 'Till: alla\nHej',
-      },
-    ]);
+  it('reads a header with blank lines between its lines, as Outlook writes it, up to its subject', () => {
+    expect(quotedEmails('Från: kund@example.com\n\nSkickat: 16 dec. 2026\n\nÄmne: Fråga\n\n\nTill: alla\nHej')).toEqual(
+      [
+        {
+          header: [
+            { label: 'Från', value: 'kund@example.com' },
+            { label: 'Skickat', value: '16 dec. 2026' },
+            { label: 'Ämne', value: 'Fråga' },
+          ],
+          text: 'Till: alla\nHej',
+        },
+      ]
+    );
   });
 
   it('keeps a quote it cannot split as one email without a header', () => {

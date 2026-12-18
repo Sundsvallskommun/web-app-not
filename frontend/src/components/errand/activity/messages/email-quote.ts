@@ -137,20 +137,25 @@ export interface QuotedEmail {
 const HEADER_LINE = /^-{3,}[^\n]*-{3,}$/;
 const LABELED_LINE = /^(Från|From|Skickat|Sent|Datum|Date|Till|To|Kopia|Cc|Ämne|Subject):\s*(.*)$/i;
 const WROTE_LINE = /^(Den|On) .*\b(skrev|wrote)\b.*:$/i;
+const SUBJECT_LABEL = /^(Ämne|Subject)$/i;
 
 const toQuotedEmail = (part: string): QuotedEmail => {
   const lines = part.split('\n');
   const header: QuoteHeaderLine[] = [];
-  let index = 0;
-  for (; index < lines.length; index++) {
-    const line = (lines[index] ?? '').trim();
+  let end = 0;
+  // The subject or a "… skrev:" line is a header's last, so that the email's own first line is never taken for a header
+  // line. Blank lines are skipped: Outlook's plain text has them between the header lines.
+  for (const [index, rawLine] of lines.entries()) {
+    const line = rawLine.trim();
     const labeled = LABELED_LINE.exec(line);
+    const wrote = !labeled && WROTE_LINE.test(line);
+    if (!labeled && !wrote && line && !HEADER_LINE.test(line)) break;
     if (labeled) header.push({ label: labeled[1], value: labeled[2] ?? '' });
-    else if (WROTE_LINE.test(line)) header.push({ value: line });
-    // A blank line after the header ends it, so that the email's own first line is never taken for a header line.
-    else if (line ? !HEADER_LINE.test(line) : header.length > 0) break;
+    if (wrote) header.push({ value: line });
+    end = index + 1;
+    if (wrote || SUBJECT_LABEL.test(labeled?.[1] ?? '')) break;
   }
-  return { header, text: lines.slice(index).join('\n').trim() };
+  return { header, text: lines.slice(end).join('\n').trim() };
 };
 
 /**
