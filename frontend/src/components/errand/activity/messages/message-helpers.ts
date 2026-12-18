@@ -37,6 +37,8 @@ export interface MessageDraft {
   /** Emails only. */
   subject: string;
   body: string;
+  /** Emails only: the HTML part, when it is more than the body's text. */
+  htmlBody?: string;
   /** Files already on the errand; all but an SMS. */
   attachmentIds?: string[];
 }
@@ -102,7 +104,7 @@ export const toInternationalPhone = (value: string): string => {
 // Kept in step with the backend's SupportSmsInput (backend/src/dtos/supportmanagement/support-message.input.ts).
 const SMS_NUMBER = /^\+467[02369]\d{7}$/;
 
-const escapeHtml = (text: string): string =>
+export const escapeHtml = (text: string): string =>
   text.replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;').replaceAll('"', '&quot;');
 
 /** The text as the email's HTML part, its line breaks kept. */

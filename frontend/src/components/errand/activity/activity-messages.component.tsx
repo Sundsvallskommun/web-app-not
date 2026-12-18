@@ -116,17 +116,14 @@ const ActivityMessages = () => {
     return {
       recipientName: nameOf(recipient),
       note: t('supporterrand:messages.reply_quote_note'),
-      send: (body: string) =>
-        actions.send(
-          {
-            type: 'EMAIL',
-            recipients: [recipient],
-            subject: replySubject(thread.subject),
-            body: withThreadQuote(body, thread.messages),
-          },
+      send: (body: string) => {
+        const { text, html } = withThreadQuote(body, thread.messages);
+        return actions.send(
+          { type: 'EMAIL', recipients: [recipient], subject: replySubject(thread.subject), body: text, htmlBody: html },
           [],
           answered.communicationID
-        ),
+        );
+      },
     };
   };
 

@@ -6,13 +6,13 @@ import {
   SupportCommunicationCommunicationTypeEnum,
   SupportCommunicationDirectionEnum,
 } from '@data-contracts/backend/data-contracts';
-import { Button, cx, FormControl, FormHelperText, FormLabel, Textarea } from '@sk-web-gui/react';
+import { Button, cx, Divider, FormControl, FormHelperText, FormLabel, Textarea } from '@sk-web-gui/react';
 import { Paperclip, Send, X } from 'lucide-react';
-import { useEffect, useId, useMemo, useRef, useState } from 'react';
+import { Fragment, useEffect, useId, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { formatDateTime } from '../../shared/format-date-time';
-import { splitOwnQuote, splitQuote } from './email-quote';
+import { quotedEmails, splitOwnQuote, splitQuote } from './email-quote';
 import { CHANNEL_ICON, messageText } from './message-helpers';
 import { MessageThread } from './message-threads';
 
@@ -33,6 +33,39 @@ interface MessagePanelProps {
   };
   onClose: () => void;
 }
+
+/** The emails a received one quotes, one under the other, each with its header toned down. */
+const QuotedEmails = ({ quote }: { quote: string }) => {
+  const emails = useMemo(() => quotedEmails(quote), [quote]);
+  return (
+    <div className="flex flex-col gap-12">
+      {emails.map(({ header, text }, position) => (
+        // The quote is fixed, so its emails never move.
+        <Fragment key={position}>
+          {position > 0 ?
+            <Divider />
+          : null}
+          {header.length > 0 ?
+            <p className="m-0 text-small text-dark-secondary break-words">
+              {header.map(({ label, value }, line) => (
+                <Fragment key={line}>
+                  {line > 0 ?
+                    <br />
+                  : null}
+                  {label ?
+                    <strong>{label}: </strong>
+                  : null}
+                  {value}
+                </Fragment>
+              ))}
+            </p>
+          : null}
+          <p className="m-0 whitespace-pre-wrap break-words">{text}</p>
+        </Fragment>
+      ))}
+    </div>
+  );
+};
 
 /** One message as a bubble: sent ones to the right, received ones to the left. */
 const MessageBubble = ({
@@ -88,7 +121,7 @@ const MessageBubble = ({
             {t(quoteShown ? 'supporterrand:messages.hide_quote' : 'supporterrand:messages.show_quote')}
           </Button>
           {quoteShown ?
-            <p className="m-0 whitespace-pre-wrap break-words text-small text-dark-secondary">{quote}</p>
+            <QuotedEmails quote={quote} />
           : null}
         </>
       : null}

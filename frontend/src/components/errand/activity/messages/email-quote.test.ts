@@ -6,7 +6,7 @@ import {
 import { describe, expect, it } from 'vitest';
 
 import { formatDateTime } from '../../shared/format-date-time';
-import { splitOwnQuote, splitQuote, withThreadQuote } from './email-quote';
+import { quotedEmails, splitOwnQuote, splitQuote, withThreadQuote } from './email-quote';
 
 const email = (fields: Partial<SupportCommunication>): SupportCommunication => ({
   communicationType: SupportCommunicationCommunicationTypeEnum.EMAIL,
@@ -99,9 +99,9 @@ describe('withThreadQuote', () => {
   });
 
   it('quotes each earlier email once, the latest first, under a header of its own', () => {
-    const body = withThreadQuote('Något mer?', [question, answer]);
+    const { text } = withThreadQuote('Något mer?', [question, answer]);
 
-    expect(body).toBe(
+    expect(text).toBe(
       [
         'Något mer?',
         [
@@ -137,14 +137,70 @@ describe('withThreadQuote', () => {
       messageBody: 'Här är tiderna:\nFrån: måndag 8.00\nDatum: 12 januari',
     });
 
-    const body = withThreadQuote('Bra.', [plain, marked]);
+    const { text } = withThreadQuote('Bra.', [plain, marked]);
 
-    expect(body).toContain('\n\nTack!');
-    expect(body).not.toContain('Så här.');
-    expect(body).toContain('Här är tiderna:\nFrån: måndag 8.00\nDatum: 12 januari');
+    expect(text).toContain('\n\nTack!');
+    expect(text).not.toContain('Så här.');
+    expect(text).toContain('Här är tiderna:\nFrån: måndag 8.00\nDatum: 12 januari');
+  });
+
+  it('sets each earlier email off in the HTML part, under a line and a header with its labels in bold', () => {
+    const { html } = withThreadQuote('Något <mer>?', [question]);
+
+    expect(html).toBe(
+      '<p>Något &lt;mer&gt;?</p>' +
+        '<div style="border-top:1px solid #b5b5b5;margin-top:24px;padding-top:12px">' +
+        `<p><b>Från:</b> kund@example.com<br><b>Skickat:</b> ${formatDateTime('2026-12-16T09:00:00+01:00')}` +
+        '<br><b>Till:</b> arende@example.com<br><b>Ämne:</b> Fråga</p>' +
+        '<p>Hur gör jag?</p></div>'
+    );
   });
 
   it('leaves a reply with no earlier emails as written', () => {
-    expect(withThreadQuote('Hej', [])).toBe('Hej');
+    expect(withThreadQuote('Hej', [])).toEqual({ text: 'Hej', html: '<p>Hej</p>' });
+  });
+});
+
+describe('quotedEmails', () => {
+  it('splits a quote into its emails, each with its header apart', () => {
+    const quote = [
+      '-----Ursprungligt meddelande-----',
+      'Från: arende@example.com',
+      'Skickat: 16 dec. 2026 10:00',
+      'Ämne: Sv: Fråga',
+      '',
+      'Så här.',
+      '',
+      'Den 16 dec. 2026 skrev kund@example.com:',
+      'Hur gör jag?',
+    ].join('\n');
+
+    expect(quotedEmails(quote)).toEqual([
+      {
+        header: [
+          { label: 'Från', value: 'arende@example.com' },
+          { label: 'Skickat', value: '16 dec. 2026 10:00' },
+          { label: 'Ämne', value: 'Sv: Fråga' },
+        ],
+        text: 'Så här.',
+      },
+      { header: [{ value: 'Den 16 dec. 2026 skrev kund@example.com:' }], text: 'Hur gör jag?' },
+    ]);
+  });
+
+  it('ends the header at a blank line, so that the email may begin like a header line', () => {
+    expect(quotedEmails('Från: kund@example.com\nSkickat: 16 dec. 2026\n\nTill: alla\nHej')).toEqual([
+      {
+        header: [
+          { label: 'Från', value: 'kund@example.com' },
+          { label: 'Skickat', value: '16 dec. 2026' },
+        ],
+        text: 'Till: alla\nHej',
+      },
+    ]);
+  });
+
+  it('keeps a quote it cannot split as one email without a header', () => {
+    expect(quotedEmails('> Hur gör jag?')).toEqual([{ header: [], text: '> Hur gör jag?' }]);
   });
 });

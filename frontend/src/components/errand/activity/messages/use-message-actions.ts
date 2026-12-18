@@ -95,7 +95,7 @@ export const useMessageActions = (errandId: string) => {
           recipients: [recipient.trim()],
           subject: draft.subject.trim(),
           message: body,
-          htmlMessage: toHtml(body),
+          htmlMessage: draft.htmlBody ?? toHtml(body),
           attachmentIds,
           replyTo,
         });

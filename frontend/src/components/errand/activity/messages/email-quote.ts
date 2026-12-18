@@ -1,7 +1,7 @@
 import { SupportCommunication, SupportCommunicationDirectionEnum } from '@data-contracts/backend/data-contracts';
 
 import { formatDateTime } from '../../shared/format-date-time';
-import { htmlToText, messageText } from './message-helpers';
+import { escapeHtml, htmlToText, messageText, toHtml } from './message-helpers';
 
 export interface SplitMessage {
   /** What the message itself says. */
@@ -20,13 +20,14 @@ const QUOTE_ELEMENTS =
 const isOutlookHeader = (element: Element): boolean =>
   /border-top/i.test(element.getAttribute('style') ?? '') && /^\s*(Från|From):/.test(element.textContent ?? '');
 
-/** The quote's first line in plain text: a header line, a "Från: … Skickat:" block, a "… skrev:" line or a "> " line. */
-const TEXT_QUOTE_STARTS = [
-  /^-{3,}\s*(Ursprungligt meddelande|Originalmeddelande|Original Message)\s*-{3,}/im,
-  /^(Från|From):[^\n]*\n(?:[^\n]*\n)?\s*(Skickat|Sent|Datum|Date):/im,
-  /^(Den|On) [^\n]*\b(skrev|wrote)\b[^\n]*:\s*$/im,
-  /^>/m,
+/** Where a quoted email starts in plain text: a header line, a "Från: … Skickat:" block or a "… skrev:" line. */
+const QUOTED_EMAIL_STARTS = [
+  /^-{3,}\s*(Ursprungligt meddelande|Originalmeddelande|Original Message)\s*-{3,}/gim,
+  /^(Från|From):[^\n]*\n(?:[^\n]*\n)?\s*(Skickat|Sent|Datum|Date):/gim,
+  /^(Den|On) [^\n]*\b(skrev|wrote)\b[^\n]*:\s*$/gim,
 ];
+/** The quote's first line in plain text: where a quoted email starts, or a "> " line. */
+const TEXT_QUOTE_STARTS = [...QUOTED_EMAIL_STARTS, /^>/m];
 
 const splitHtml = (html: string): SplitMessage | undefined => {
   const document = new DOMParser().parseFromString(html, 'text/html');
@@ -47,7 +48,7 @@ const splitHtml = (html: string): SplitMessage | undefined => {
 };
 
 const splitText = (text: string): SplitMessage | undefined => {
-  const starts = TEXT_QUOTE_STARTS.map((pattern) => pattern.exec(text)?.index).filter((index) => index !== undefined);
+  const starts = TEXT_QUOTE_STARTS.map((pattern) => text.search(pattern)).filter((index) => index >= 0);
   if (starts.length === 0) return undefined;
   const start = Math.min(...starts);
   return { text: text.slice(0, start).trim(), quote: text.slice(start).trim() };
@@ -86,26 +87,85 @@ const textToQuote = (message: SupportCommunication): string => {
   return split?.text && split.quote ? split.text : messageText(message);
 };
 
-const quoted = (message: SupportCommunication): string => {
+const headerOf = (message: SupportCommunication): QuoteHeaderLine[] => {
   const recipients = [...new Set([message.target, ...(message.recipients ?? [])])].filter(Boolean);
   return [
-    QUOTE_HEADER,
-    `Från: ${message.sender ?? ''}`,
-    `Skickat: ${message.sent ? formatDateTime(message.sent) : ''}`,
-    `Till: ${recipients.join(', ')}`,
-    `Ämne: ${message.subject ?? ''}`,
-    '',
-    textToQuote(message),
-  ].join('\n');
+    { label: 'Från', value: message.sender ?? '' },
+    { label: 'Skickat', value: message.sent ? formatDateTime(message.sent) : '' },
+    { label: 'Till', value: recipients.join(', ') },
+    { label: 'Ämne', value: message.subject ?? '' },
+  ];
+};
+
+const quotedText = (message: SupportCommunication): string =>
+  [QUOTE_HEADER, ...headerOf(message).map(({ label, value }) => `${label}: ${value}`), '', textToQuote(message)].join(
+    '\n'
+  );
+
+// A line above, as mail programs set off a quote, in place of the header line.
+const quotedHtml = (message: SupportCommunication): string => {
+  const header = headerOf(message)
+    .map(({ label, value }) => `<b>${label}:</b> ${escapeHtml(value)}`)
+    .join('<br>');
+  return `<div style="border-top:1px solid #b5b5b5;margin-top:24px;padding-top:12px"><p>${header}</p>${toHtml(textToQuote(message))}</div>`;
 };
 
 /**
  * A reply with the thread's earlier emails below it, the latest first, so that the recipient has the whole conversation.
- * Each is quoted without the quote it carries itself, where that can be told apart.
+ * Each is quoted without the quote it carries itself, where that can be told apart. As text and as the email's HTML part.
  */
-export const withThreadQuote = (body: string, thread: SupportCommunication[]): string => {
-  if (thread.length === 0) return body;
+export const withThreadQuote = (body: string, thread: SupportCommunication[]): { text: string; html: string } => {
   const sentAt = ({ sent }: SupportCommunication) => (sent ? Date.parse(sent) : 0);
   const latestFirst = [...thread].sort((first, second) => sentAt(second) - sentAt(first));
-  return [body.trim(), ...latestFirst.map(quoted)].join('\n\n\n');
+  return {
+    text: [body.trim(), ...latestFirst.map(quotedText)].join('\n\n\n'),
+    html: [toHtml(body.trim()), ...latestFirst.map(quotedHtml)].join(''),
+  };
+};
+
+interface QuoteHeaderLine {
+  /** Left out for a line such as "Den 12 jan. 2026 skrev Kund:". */
+  label?: string;
+  value: string;
+}
+
+export interface QuotedEmail {
+  header: QuoteHeaderLine[];
+  text: string;
+}
+
+const HEADER_LINE = /^-{3,}[^\n]*-{3,}$/;
+const LABELED_LINE = /^(Från|From|Skickat|Sent|Datum|Date|Till|To|Kopia|Cc|Ämne|Subject):\s*(.*)$/i;
+const WROTE_LINE = /^(Den|On) .*\b(skrev|wrote)\b.*:$/i;
+
+const toQuotedEmail = (part: string): QuotedEmail => {
+  const lines = part.split('\n');
+  const header: QuoteHeaderLine[] = [];
+  let index = 0;
+  for (; index < lines.length; index++) {
+    const line = (lines[index] ?? '').trim();
+    const labeled = LABELED_LINE.exec(line);
+    if (labeled) header.push({ label: labeled[1], value: labeled[2] ?? '' });
+    else if (WROTE_LINE.test(line)) header.push({ value: line });
+    // A blank line after the header ends it, so that the email's own first line is never taken for a header line.
+    else if (line ? !HEADER_LINE.test(line) : header.length > 0) break;
+  }
+  return { header, text: lines.slice(index).join('\n').trim() };
+};
+
+/**
+ * A quote split into the emails in it, each with its header apart, so that they can be told apart. Found by the same
+ * marks as the quote, so a guess: what can't be split stays one email without a header.
+ */
+export const quotedEmails = (quote: string): QuotedEmail[] => {
+  const found = QUOTED_EMAIL_STARTS.flatMap((pattern) => [...quote.matchAll(pattern)].map(({ index }) => index));
+  const sorted = [...new Set([0, ...found])].sort((first, second) => first - second);
+  // A header line is followed by its "Från: … Skickat:" block, which belongs to the same email.
+  const starts = sorted.filter(
+    (start, position) => position === 0 || !HEADER_LINE.test(quote.slice(sorted[position - 1], start).trim())
+  );
+  return starts
+    .map((start, position) => quote.slice(start, starts[position + 1]).trim())
+    .filter(Boolean)
+    .map(toQuotedEmail);
 };

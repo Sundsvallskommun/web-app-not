@@ -293,7 +293,9 @@ describe('Meddelande', () => {
         message: expect.stringMatching(
           /^Ungefär <två> veckor\.\n\n\n-----Ursprungligt meddelande-----\nFrån: .+\n[\s\S]*Hur lång tid tar det\?$/
         ) as string,
-        htmlMessage: expect.stringMatching(/^<p>Ungefär &lt;två&gt; veckor\.<br><br><br>-----Ursprungligt/) as string,
+        htmlMessage: expect.stringMatching(
+          /^<p>Ungefär &lt;två&gt; veckor\.<\/p><div style="border-top:[^"]*"><p><b>Från:<\/b>/
+        ) as string,
         attachmentIds: [],
         replyTo: 'question',
       });
@@ -317,7 +319,10 @@ describe('Meddelande', () => {
 
     fireEvent.click(panel.getByRole('button', { name: 'supporterrand:messages.show_quote' }));
 
-    expect(panel.getByText(/Vi har tagit emot ditt ärende/)).toBeInTheDocument();
+    // Each quoted email its own text, apart from its header; the header line itself left out.
+    expect(panel.getByText('Vi har tagit emot ditt ärende.')).toBeInTheDocument();
+    expect(panel.getByText('Från:')).toBeInTheDocument();
+    expect(panel.queryByText(/Ursprungligt meddelande/)).not.toBeInTheDocument();
     expect(panel.getByRole('button', { name: 'supporterrand:messages.hide_quote' })).toHaveAttribute(
       'aria-expanded',
       'true'
