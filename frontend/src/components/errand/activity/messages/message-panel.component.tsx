@@ -3,14 +3,16 @@
 import {
   SupportCommunication,
   SupportCommunicationAttachment,
+  SupportCommunicationCommunicationTypeEnum,
   SupportCommunicationDirectionEnum,
 } from '@data-contracts/backend/data-contracts';
-import { Button, cx, FormControl, FormLabel, Textarea } from '@sk-web-gui/react';
+import { Button, cx, Divider, FormControl, FormHelperText, FormLabel, Textarea } from '@sk-web-gui/react';
 import { Paperclip, Send, X } from 'lucide-react';
-import { useEffect, useId, useRef, useState } from 'react';
+import { Fragment, useEffect, useId, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { formatDateTime } from '../../shared/format-date-time';
+import { quotedEmails, splitOwnQuote, splitQuote } from './email-quote';
 import { CHANNEL_ICON, messageText } from './message-helpers';
 import { MessageThread } from './message-threads';
 
@@ -26,9 +28,43 @@ interface MessagePanelProps {
     recipientName: string; /** Resolves to whether it was sent. */
     onSend: (body: string) => Promise<boolean>;
     sending: boolean;
+    /** What the handler should know about what goes along, such as the quoted thread. */
+    note?: string;
   };
   onClose: () => void;
 }
+
+/** The emails a received one quotes, one under the other, each with its header toned down. */
+const QuotedEmails = ({ quote }: { quote: string }) => {
+  const emails = useMemo(() => quotedEmails(quote), [quote]);
+  return (
+    <div className="flex flex-col gap-12">
+      {emails.map(({ id, header, text }, position) => (
+        <Fragment key={id}>
+          {position > 0 ?
+            <Divider />
+          : null}
+          {header.length > 0 ?
+            <p className="m-0 text-small text-dark-secondary break-words">
+              {header.map(({ id: lineId, label, value }, line) => (
+                <Fragment key={lineId}>
+                  {line > 0 ?
+                    <br />
+                  : null}
+                  {label ?
+                    <strong>{label}: </strong>
+                  : null}
+                  {value}
+                </Fragment>
+              ))}
+            </p>
+          : null}
+          <p className="m-0 whitespace-pre-wrap break-words">{text}</p>
+        </Fragment>
+      ))}
+    </div>
+  );
+};
 
 /** One message as a bubble: sent ones to the right, received ones to the left. */
 const MessageBubble = ({
@@ -49,6 +85,14 @@ const MessageBubble = ({
       t('supporterrand:messages.to', { recipients: recipients.map(nameOf).join(', ') })
     : nameOf(message.sender ?? '') || t('supporterrand:messages.unknown');
   const attachments = message.communicationAttachments ?? [];
+  const isEmail = message.communicationType === SupportCommunicationCommunicationTypeEnum.EMAIL;
+  // What a sent email quotes is the thread above it, so it is left out; a received one may quote more than the errand has.
+  // Once per message: the panel renders again on every key typed in the reply.
+  const { text, quote } = useMemo(() => {
+    if (!isEmail) return { text: messageText(message) };
+    return sent ? { text: splitOwnQuote(message).text } : splitQuote(message);
+  }, [message, isEmail, sent]);
+  const [quoteShown, setQuoteShown] = useState(false);
 
   return (
     <li
@@ -61,7 +105,25 @@ const MessageBubble = ({
         {message.sent ? `${author} · ${formatDateTime(message.sent)}` : author}
       </span>
       {/* As text, never as HTML, which could carry scripts or tracking from outside. */}
-      <p className="m-0 whitespace-pre-wrap break-words">{messageText(message)}</p>
+      <p className="m-0 whitespace-pre-wrap break-words">{text}</p>
+      {quote ?
+        <>
+          <Button
+            className="self-start"
+            variant="link"
+            size="sm"
+            aria-expanded={quoteShown}
+            onClick={() => {
+              setQuoteShown(!quoteShown);
+            }}
+          >
+            {t(quoteShown ? 'supporterrand:messages.hide_quote' : 'supporterrand:messages.show_quote')}
+          </Button>
+          {quoteShown ?
+            <QuotedEmails quote={quote} />
+          : null}
+        </>
+      : null}
       {attachments.length > 0 ?
         <ul aria-label={t('supporterrand:messages.attachments')} className="list-none m-0 p-0 flex flex-col gap-4">
           {attachments.map((attachment) => (
@@ -196,6 +258,9 @@ const MessagePanel = ({ thread, parties, nameOf, onDownload, reply, onClose }: M
                   setBody(event.target.value);
                 }}
               />
+              {reply.note ?
+                <FormHelperText>{reply.note}</FormHelperText>
+              : null}
             </FormControl>
             <Button
               className="self-start"

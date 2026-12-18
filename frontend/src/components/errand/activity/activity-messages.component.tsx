@@ -10,6 +10,7 @@ import { useTranslation } from 'react-i18next';
 
 import { isClosedErrand } from '../../../config/supportmanagement';
 import { useAdmins } from '../../admins/use-admins';
+import { withThreadQuote } from './messages/email-quote';
 import { newMessageTypes, ownerPartyIds, reachesEService, reachesMinaSidor } from './messages/message-channels';
 import { MessageDraft, NewMessageType, replyRecipient, replySubject } from './messages/message-helpers';
 import MessagePanel from './messages/message-panel.component';
@@ -26,6 +27,12 @@ import NewMessageModal from './messages/new-message-modal.component';
 import { useMessageActions } from './messages/use-message-actions';
 
 const PAGE_SIZE = 10;
+
+interface ThreadReply {
+  recipientName: string;
+  note?: string;
+  send: (body: string) => ReturnType<ReturnType<typeof useMessageActions>['send']>;
+}
 
 /** "Meddelande": the errand's emails, SMS, web messages and messages on Mina sidor in threads, the latest activity first. */
 const ActivityMessages = () => {
@@ -101,24 +108,27 @@ const ActivityMessages = () => {
     return outcome;
   };
 
-  /** An email is answered to whom it came from or went to, in its thread. */
-  const emailReply = (thread: MessageThread) => {
+  /** An email is answered to whom it came from or went to, in its thread, with the thread quoted below. */
+  const emailReply = (thread: MessageThread): ThreadReply | undefined => {
     const answered = thread.latest;
     const recipient = replyRecipient(answered);
     if (!recipient || !answered.communicationID) return undefined;
     return {
       recipientName: nameOf(recipient),
-      send: (body: string) =>
-        actions.send(
-          { type: 'EMAIL', recipients: [recipient], subject: replySubject(thread.subject), body },
+      note: t('supporterrand:messages.reply_quote_note'),
+      send: (body: string) => {
+        const { text, html } = withThreadQuote(body, thread.messages);
+        return actions.send(
+          { type: 'EMAIL', recipients: [recipient], subject: replySubject(thread.subject), body: text, htmlBody: html },
           [],
           answered.communicationID
-        ),
+        );
+      },
     };
   };
 
   /** A web message is answered to the e-service, one on Mina sidor in its conversation, where they still reach. */
-  const channelReply = (thread: MessageThread) => {
+  const channelReply = (thread: MessageThread): ThreadReply | undefined => {
     if (!errand) return undefined;
     const recipientName = partiesOf(thread).join(', ') || t(`supporterrand:messages.type.${thread.type}`);
     if (thread.type === MessageType.WEB_MESSAGE && reachesEService(errand))
@@ -141,6 +151,7 @@ const ActivityMessages = () => {
     if (!reply) return undefined;
     return {
       recipientName: reply.recipientName,
+      note: reply.note,
       sending: actions.sending,
       onSend: async (body: string) => (await reply.send(body)).sent,
     };
