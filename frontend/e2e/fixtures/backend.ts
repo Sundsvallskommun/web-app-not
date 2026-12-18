@@ -88,6 +88,16 @@ const ROUTES: MockRoute[] = [
   },
   { method: 'GET', pattern: /^supportmanagement\/errands\/([^/]+)$/, handle: forHeldErrand((mock) => ok(mock.errand)) },
   { method: 'PATCH', pattern: /^supportmanagement\/errands\/([^/]+)$/, handle: forHeldErrand(saveErrand) },
+  {
+    method: 'GET',
+    pattern: /^supportmanagement\/errands\/([^/]+)\/relations$/,
+    handle: forHeldErrand(() => ok([])),
+  },
+  {
+    method: 'GET',
+    pattern: /^supportmanagement\/handover\/targets$/,
+    handle: () => ok([]),
+  },
 ];
 
 const answer = (mock: BackendMock, method: string, path: string, request: Request): MockResponse | undefined => {
