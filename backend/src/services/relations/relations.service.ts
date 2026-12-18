@@ -45,33 +45,41 @@ const findRelations = async (apiService: ApiService, errandId: string, user: Use
   return res.data.relations ?? [];
 };
 
+/** The other errand as CaseStatus shows it, and its title, as SupportManagement has it. */
+interface ResolvedErrand {
+  caseStatus?: CaseStatusResponse;
+  title?: string;
+}
+
 /**
- * The other errand as CaseStatus shows it. Only SupportManagement errands can be resolved, by their errand number;
- * errands in other services and those NOT does not show are left unresolved. So is one whose lookup fails for any reason
- * (removed, refused, an upstream error), so that one errand cannot take the whole list down.
+ * The other errand as CaseStatus shows it, with its title. Only SupportManagement errands can be resolved, by their
+ * errand number; errands in other services and those NOT does not show are left unresolved. So is one whose lookup fails
+ * for any reason (removed, refused, an upstream error), so that one errand cannot take the whole list down.
  */
-const resolveRelatedErrand = async (apiService: ApiService, related: ResourceIdentifier, user: User): Promise<CaseStatusResponse | undefined> => {
+const resolveRelatedErrand = async (apiService: ApiService, related: ResourceIdentifier, user: User): Promise<ResolvedErrand> => {
   const namespace = related.namespace ?? SUPPORTMANAGEMENT_NAMESPACE;
   if (!isSupportManagementService(related.service) || !VISIBLE_CASE_NAMESPACES.has(namespace) || !isUUID(related.resourceId)) {
-    return undefined;
+    return {};
   }
   try {
     const { data: errand } = await apiService.get<Errand>({ url: namespaceErrandsPath(namespace, related.resourceId), sentBy: user });
-    return errand.errandNumber ? await findLinkableErrand(apiService, errand.errandNumber, related.resourceId, user) : undefined;
+    const caseStatus = errand.errandNumber ? await findLinkableErrand(apiService, errand.errandNumber, related.resourceId, user) : undefined;
+    return { ...(caseStatus && { caseStatus }), ...(errand.title && { title: errand.title }) };
   } catch (error) {
     logger.warn(`Related errand ${namespace}/${related.resourceId} left unresolved`, error);
-    return undefined;
+    return {};
   }
 };
 
-const toErrandRelation = (relation: Relation & { id: string }, errandId: string, relatedErrand?: CaseStatusResponse): ErrandRelation => ({
+const toErrandRelation = (relation: Relation & { id: string }, errandId: string, { caseStatus, title }: ResolvedErrand = {}): ErrandRelation => ({
   id: relation.id,
   type: relation.type,
   direction: directionOf(relation, errandId),
   removable: isRemovable(relation, errandId),
   ...(relation.created && { created: relation.created }),
   related: otherEnd(relation, errandId),
-  ...(relatedErrand && { relatedErrand }),
+  ...(caseStatus && { relatedErrand: caseStatus }),
+  ...(title && { relatedTitle: title }),
 });
 
 /** The errand's relations in both directions, each with the errand at the other end resolved where it can be. */
@@ -122,7 +130,7 @@ export const createErrandRelation = async (
   if (!id) {
     throw new HttpException(502, 'Relations did not say where the relation was saved');
   }
-  return toErrandRelation({ ...relation, id }, errandId, relatedErrand);
+  return toErrandRelation({ ...relation, id }, errandId, { caseStatus: relatedErrand });
 };
 
 /** Removes a link the errand made. A relation it is not part of answers 404; one it did not make itself, 403. */

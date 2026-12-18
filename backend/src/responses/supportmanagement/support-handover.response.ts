@@ -4,6 +4,7 @@ import { JSONSchema } from 'class-validator-jsonschema';
 
 import { MatchReason, NamespaceConfig, NotCopyable, Priority, Warning, WarningType } from '@/data-contracts/supportmanagement/data-contracts';
 import { ApiResponse } from '@/interfaces/api-service.interface';
+import { EnrichedSupportErrand } from '@/responses/supportmanagement/enriched-support-errand.response';
 import { SupportMetadataLabel } from '@/responses/supportmanagement/metadata/support-metadata-label.response';
 import { HandoverLabelSuggestion, HandoverNearestLabel } from '@/services/supportmanagement/handover-labels';
 
@@ -139,6 +140,11 @@ export class SupportHandoverResult {
   @IsBoolean()
   @JSONSchema({ description: 'Whether the message was written on the new errand; false when there was none or it failed' })
   messageSent!: boolean;
+  @ValidateNested()
+  @Type(() => EnrichedSupportErrand)
+  @IsOptional()
+  @JSONSchema({ description: "NOT's errand as it is once closed, with its new version; only when closeErrand was set" })
+  closedErrand?: EnrichedSupportErrand;
 }
 
 export class SupportHandoverResultApiResponse implements ApiResponse<SupportHandoverResult> {

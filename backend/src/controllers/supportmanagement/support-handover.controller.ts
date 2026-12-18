@@ -14,6 +14,7 @@ import {
 } from '@/responses/supportmanagement/support-handover.response';
 import ApiService from '@/services/api.service';
 import { handOverErrand, listHandoverTargets, previewHandover } from '@/services/supportmanagement/support-handover.service';
+import { assertIfMatch } from '@/utils/assert-if-match';
 import { assertUuid } from '@/utils/assert-uuid';
 import { STRICT_VALIDATION } from '@/utils/strict-validation';
 
@@ -56,10 +57,12 @@ export class SupportHandoverController {
   @Post('/errands/:errandId/handover')
   @HttpCode(201)
   @OpenAPI({
-    summary: 'Hand the errand over to another namespace, which creates an errand of its own; this one stays open with its status',
+    summary: 'Hand the errand over to another namespace, which creates an errand of its own; this one is closed or stays open',
     description:
       'Takes an Idempotency-Key header (a UUID): a retry with the same key returns the errand already created. Handing over ' +
-      'to a namespace the errand was handed over to before returns that errand. A closed errand answers 403.',
+      'to a namespace the errand was handed over to before returns that errand. A closed errand answers 403. With ' +
+      'closeErrand, the errand is closed even then; it takes If-Match (428 without, 412 when the errand has changed) and ' +
+      'answers with the closed errand.',
   })
   @ResponseSchema(SupportHandoverResultApiResponse, { statusCode: 201 })
   async handOver(
@@ -69,7 +72,11 @@ export class SupportHandoverController {
   ): Promise<SupportHandoverResultApiResponse> {
     assertUuid(errandId, 'errandId');
     const idempotencyKey = assertIdempotencyKey(req.get('idempotency-key'));
+    const ifMatch = input.closeErrand ? assertIfMatch(req.get('if-match')) : undefined;
 
-    return { data: await handOverErrand(this.apiService, errandId, input, idempotencyKey, req.user), message: 'success' };
+    return {
+      data: await handOverErrand(this.apiService, errandId, input, { idempotencyKey, ...(ifMatch && { ifMatch }) }, req.user),
+      message: 'success',
+    };
   }
 }

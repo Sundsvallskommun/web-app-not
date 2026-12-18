@@ -6,6 +6,7 @@ import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { isClosedErrand, isSuspendedErrand } from '../../../config/supportmanagement';
+import HandOverModal from '../hand-over/hand-over-modal.component';
 import { StoredErrand } from '../save/stored-errand';
 import ChangePriorityModal from './change-priority-modal.component';
 import ChangeStatusModal from './change-status-modal.component';
@@ -61,6 +62,9 @@ const ErrandMoreMenu = ({ errand }: { errand: StoredErrand }) => {
       : null}
       {openAction === 'change_priority' ?
         <ChangePriorityModal errand={errand} onClose={close} />
+      : null}
+      {openAction === 'hand_over' ?
+        <HandOverModal errand={errand} onClose={close} />
       : null}
     </div>
   );

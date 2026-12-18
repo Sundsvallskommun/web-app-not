@@ -1,14 +1,17 @@
-import { EnrichedSupportErrand } from '@data-contracts/backend/data-contracts';
+import { EnrichedSupportErrand, ErrandRelationDirectionEnum } from '@data-contracts/backend/data-contracts';
+import { getHandoverTargets } from '@services/supportmanagement/support-handover-service';
 import {
   createSupportMeasure,
   deleteSupportMeasure,
   updateSupportMeasure,
 } from '@services/supportmanagement/support-measure-service';
+import { getErrandRelations } from '@services/supportmanagement/support-relation-service';
 import { useErrandStore } from '@stores/index';
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import dayjs from 'dayjs';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
+import ErrandForm from '../form/errand-form.component';
 import ErrandMeasures from './errand-measures.component';
 
 vi.mock('@services/supportmanagement/support-measure-service', () => ({
@@ -19,6 +22,12 @@ vi.mock('@services/supportmanagement/support-measure-service', () => ({
   uploadSupportMeasureAttachment: vi.fn(),
   removeSupportMeasureAttachment: vi.fn(),
 }));
+vi.mock('@services/supportmanagement/support-handover-service', () => ({
+  getHandoverTargets: vi.fn(),
+  previewHandover: vi.fn(),
+  handOverErrand: vi.fn(),
+}));
+vi.mock('@services/supportmanagement/support-relation-service', () => ({ getErrandRelations: vi.fn() }));
 vi.mock('@sk-web-gui/react', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@sk-web-gui/react')>()),
   useSnackbar: () => vi.fn(),
@@ -27,6 +36,8 @@ vi.mock('@sk-web-gui/react', async (importOriginal) => ({
 const mockedCreate = vi.mocked(createSupportMeasure);
 const mockedUpdate = vi.mocked(updateSupportMeasure);
 const mockedDelete = vi.mocked(deleteSupportMeasure);
+const mockedRelations = vi.mocked(getErrandRelations);
+const mockedTargets = vi.mocked(getHandoverTargets);
 
 const ERRAND_ID = 'errand-id';
 const drawing = {
@@ -47,15 +58,70 @@ const Shown = () => <ErrandMeasures errand={useErrandStore((store) => store.erra
 
 const showErrand = (shown: EnrichedSupportErrand = errand) => {
   useErrandStore.getState().setErrand(shown);
-  render(<Shown />);
+  // The card sits in the errand form, as in the errand view.
+  render(
+    <ErrandForm errand={shown}>
+      <Shown />
+    </ErrandForm>
+  );
 };
 
 const dialog = (name: string) => within(screen.getByRole('dialog', { name }));
+
+/** Starts something new from the card's "Nytt" menu. */
+const startNew = (choice: 'assignment' | 'add') => {
+  fireEvent.click(screen.getByRole('button', { name: 'supporterrand:measures.new' }));
+  fireEvent.click(screen.getByRole('menuitem', { name: `supporterrand:measures.new_${choice}` }));
+};
+
+const relation = (id: string, type: string, direction: ErrandRelationDirectionEnum, namespace: string) => ({
+  id,
+  type,
+  direction,
+  removable: false,
+  related: { resourceId: `${id}-errand`, type: 'case', service: 'supportmanagement', namespace },
+});
 
 describe('ErrandMeasures', () => {
   beforeEach(() => {
     vi.resetAllMocks();
     useErrandStore.getState().reset();
+    mockedRelations.mockResolvedValue([]);
+    mockedTargets.mockResolvedValue([{ namespace: 'TARGET_NAMESPACE', displayName: 'Mottagaren' }]);
+  });
+
+  it('lists the uppdrag sent to verksamheter: the errands it was handed over to, with their status there', async () => {
+    mockedRelations.mockResolvedValue([
+      {
+        ...relation('sent', 'HANDOVER', ErrandRelationDirectionEnum.OUTGOING, 'TARGET_NAMESPACE'),
+        relatedTitle: 'Dra fram el',
+        relatedErrand: { errandNumber: 'TGT-26000001', status: 'Pågående' },
+      },
+      relation('received', 'HANDOVER', ErrandRelationDirectionEnum.INCOMING, 'TARGET_NAMESPACE'),
+      relation('linked', 'LINK', ErrandRelationDirectionEnum.OUTGOING, 'TARGET_NAMESPACE'),
+    ]);
+    showErrand();
+
+    const list = within(await screen.findByRole('list', { name: 'supporterrand:assignment.list_title' }));
+    expect(list.getAllByRole('listitem')).toHaveLength(1);
+    expect(list.getByText('Dra fram el')).toBeInTheDocument();
+    expect(list.getByText('Mottagaren · TGT-26000001')).toBeInTheDocument();
+    expect(list.getByText('Pågående')).toBeInTheDocument();
+  });
+
+  it('says when no uppdrag has been sent', async () => {
+    showErrand();
+
+    expect(await screen.findByText('supporterrand:assignment.list_empty')).toBeInTheDocument();
+  });
+
+  it('opens the panel for a new uppdrag from "Nytt"', async () => {
+    showErrand();
+    await screen.findByText('supporterrand:assignment.list_empty');
+
+    startNew('assignment');
+
+    expect(await screen.findByRole('dialog', { name: 'supporterrand:assignment.title' })).toBeInTheDocument();
   });
 
   it("lists the errand's actions for the customer, not its to-dos, with when they were created", () => {
@@ -74,7 +140,7 @@ describe('ErrandMeasures', () => {
     });
     showErrand();
 
-    fireEvent.click(screen.getByRole('button', { name: 'supporterrand:customer_actions.new' }));
+    startNew('add');
     const modal = dialog('supporterrand:customer_actions.add_title');
     expect(modal.queryByLabelText('supporterrand:todos.due_date')).not.toBeInTheDocument();
     fireEvent.change(modal.getByRole('textbox', { name: /supporterrand:todos.title/ }), {
@@ -123,7 +189,7 @@ describe('ErrandMeasures', () => {
     showErrand({ ...errand, status: 'SOLVED' });
 
     expect(screen.getByText('Skicka ritning')).toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: 'supporterrand:customer_actions.new' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'supporterrand:measures.new' })).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'supporterrand:todos.more_choices' })).not.toBeInTheDocument();
   });
 });

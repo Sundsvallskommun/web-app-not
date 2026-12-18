@@ -238,6 +238,8 @@ export interface ErrandRelation {
   related: RelationResource;
   /** The other errand as CaseStatus shows it; left out when it cannot be read or is not one NOT shows */
   relatedErrand?: CaseStatus;
+  /** The other errand's title, when it is a SupportManagement errand NOT shows */
+  relatedTitle?: string;
 }
 
 export interface ErrandRelationListApiResponse {
@@ -1044,6 +1046,149 @@ export interface SupportErrandPageApiResponse {
   message: string;
 }
 
+export interface SupportHandoverPreviewInput {
+  /**
+   * One of the namespaces from GET /supportmanagement/handover/targets
+   * @maxLength 255
+   * @pattern \S
+   */
+  targetNamespace: string;
+}
+
+export interface SupportHandoverInput {
+  /** Whether NOT's errand is closed, as when it is handed over from the Mer menu, or stays open with its status, as when an uppdrag is sent. Closing takes the errand's version in If-Match */
+  closeErrand: boolean;
+  /** Whether the errand's attachments are copied to the new errand: all of them, or none */
+  shareAttachments: boolean;
+  /**
+   * The new errand's title, as an uppdrag names it; left out, the errand's own is copied
+   * @maxLength 255
+   * @pattern \S
+   */
+  title?: string;
+  /**
+   * The new errand's description, as an uppdrag describes it; left out, the errand's own is copied
+   * @pattern \S
+   */
+  description?: string;
+  /**
+   * Ids of labels in the target's labelTree from the preview, usually the one picked; SupportManagement adds their ancestors. May be empty
+   * @uniqueItems true
+   */
+  labelIds: string[];
+  /**
+   * One of the preview's contactReasons
+   * @maxLength 255
+   * @pattern \S
+   */
+  contactReason?: string;
+  /**
+   * Written to the receiving handler, in an internal conversation on the new errand
+   * @pattern \S
+   */
+  message?: string;
+  /**
+   * One of the namespaces from GET /supportmanagement/handover/targets
+   * @maxLength 255
+   * @pattern \S
+   */
+  targetNamespace: string;
+}
+
+export interface SupportMetadataLabel {
+  id?: string;
+  version?: number;
+  classification: string;
+  classificationDisplayName?: string;
+  displayName?: string;
+  resourcePath?: string;
+  resourceName: string;
+  deprecated?: boolean;
+  labels?: SupportMetadataLabel[];
+  attributes?: SupportLabelAttribute[];
+}
+
+export interface SupportMetadataLabels {
+  labelStructure?: SupportMetadataLabel[];
+}
+
+export interface SupportHandoverTarget {
+  namespace: string;
+  displayName: string;
+}
+
+export interface SupportHandoverTargetListApiResponse {
+  data: SupportHandoverTarget[];
+  message: string;
+}
+
+export interface SupportHandoverLabelSuggestion {
+  id: string;
+  matchReason?: SupportHandoverLabelSuggestionMatchReasonEnum;
+}
+
+export interface SupportHandoverNearestLabel {
+  id: string;
+  /** Display names from the top of the labelTree down to the label */
+  displayNames: string[];
+}
+
+export interface SupportHandoverCopied {
+  title?: string;
+  priority?: SupportHandoverCopiedPriorityEnum;
+  stakeholderCount: number;
+  externalTagCount: number;
+  attachmentCount: number;
+}
+
+export interface SupportHandoverNotCopyable {
+  field?: string;
+  reason?: string;
+}
+
+export interface SupportHandoverWarning {
+  type: SupportHandoverWarningTypeEnum;
+  key?: string;
+  detail?: string;
+  value?: string;
+}
+
+export interface SupportHandoverPreview {
+  /** The target namespace's categorization, below its root label if it has one */
+  labelTree: SupportMetadataLabel[];
+  /** The label in labelTree that matches the errand, to preselect; left out when none does */
+  suggestedLabel?: SupportHandoverLabelSuggestion;
+  /** When no label matches: the nearest labels in labelTree, nearest first. Empty when one matches */
+  nearestLabels: SupportHandoverNearestLabel[];
+  /** The target namespace's contact reasons; choosing one is optional */
+  contactReasons: string[];
+  suggestedContactReason?: string;
+  copied: SupportHandoverCopied;
+  notCopyable: SupportHandoverNotCopyable[];
+  warnings: SupportHandoverWarning[];
+}
+
+export interface SupportHandoverPreviewApiResponse {
+  data: SupportHandoverPreview;
+  message: string;
+}
+
+export interface SupportHandoverResult {
+  errandId: string;
+  errandNumber: string;
+  namespace: string;
+  relationId?: string;
+  /** Whether the message was written on the new errand; false when there was none or it failed */
+  messageSent: boolean;
+  /** NOT's errand as it is once closed, with its new version; only when closeErrand was set */
+  closedErrand?: EnrichedSupportErrand;
+}
+
+export interface SupportHandoverResultApiResponse {
+  data: SupportHandoverResult;
+  message: string;
+}
+
 export interface NewSupportMeasureInput {
   type: NewSupportMeasureInputTypeEnum;
   /**
@@ -1135,23 +1280,6 @@ export interface SupportMetadataContactReason {
   deprecated?: boolean;
   created?: string;
   modified?: string;
-}
-
-export interface SupportMetadataLabel {
-  id?: string;
-  version?: number;
-  classification: string;
-  classificationDisplayName?: string;
-  displayName?: string;
-  resourcePath?: string;
-  resourceName: string;
-  deprecated?: boolean;
-  labels?: SupportMetadataLabel[];
-  attributes?: SupportLabelAttribute[];
-}
-
-export interface SupportMetadataLabels {
-  labelStructure?: SupportMetadataLabel[];
 }
 
 export interface SupportMetadataOption {
@@ -1498,6 +1626,24 @@ export enum EnrichedSupportErrandPriorityEnum {
 export enum EnrichedSupportErrandLifecycleEnum {
   DRAFT = "DRAFT",
   ACTIVE = "ACTIVE",
+}
+
+export enum SupportHandoverLabelSuggestionMatchReasonEnum {
+  NAME_EXACT = "NAME_EXACT",
+  DISPLAY_NAME_EXACT = "DISPLAY_NAME_EXACT",
+  RESOURCE_PATH_MATCH = "RESOURCE_PATH_MATCH",
+  BEST_EFFORT = "BEST_EFFORT",
+}
+
+export enum SupportHandoverCopiedPriorityEnum {
+  LOW = "LOW",
+  MEDIUM = "MEDIUM",
+  HIGH = "HIGH",
+}
+
+export enum SupportHandoverWarningTypeEnum {
+  PARAMETER_SCHEMA_MISMATCH = "PARAMETER_SCHEMA_MISMATCH",
+  ROLE_NOT_IN_TARGET = "ROLE_NOT_IN_TARGET",
 }
 
 export enum NewSupportMeasureInputTypeEnum {

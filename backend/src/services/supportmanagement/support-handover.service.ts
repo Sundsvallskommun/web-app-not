@@ -2,16 +2,17 @@ import { MUNICIPALITY_ID } from '@config';
 
 import {
   HANDOVER_CONVERSATION_TOPIC,
-  HANDOVER_INCLUDE,
-  HANDOVER_SOURCE_HANDLING,
   HANDOVER_TARGET_CHANNEL,
   HANDOVER_TARGET_NAMESPACES,
   HANDOVER_TARGET_STATUS,
+  handoverInclude,
+  handoverSourceHandling,
   isHandoverTarget,
 } from '@/config/handover';
 import {
   CATEGORIZATION_ROOT,
   CLOSED_ERRAND_STATUSES,
+  CLOSING_STATUS,
   namespaceConfigsPath,
   namespaceErrandsPath,
   namespaceMetadataPath,
@@ -37,6 +38,7 @@ import ApiService from '@/services/api.service';
 import { idFromLocation } from '@/utils/location-id';
 import { logger } from '@/utils/logger';
 
+import { getEnrichedErrand } from './enriched-errand.service';
 import { categorizationTree, findCategorizationRoot, nearestLabels, suggestLabel } from './handover-labels';
 import { conversationMessageRequest } from './support-conversation.service';
 
@@ -173,23 +175,61 @@ const writeHandoverMessage = async (
   }
 };
 
+/** What a handover needs besides the handler's choices. */
+interface HandoverRequestHeaders {
+  idempotencyKey: string;
+  /** The errand version the client read, e.g. `"3"`; required to close the errand. */
+  ifMatch?: string;
+}
+
+const isClosed = (errand: Pick<Errand, 'status'>): boolean => !!errand.status && CLOSED_ERRAND_STATUSES.has(errand.status);
+
+/** Refuses with 412 to close an errand changed since the client read it, as an errand update would. */
+const assertVersion = (errand: Pick<Errand, 'version'>, ifMatch: string | undefined): void => {
+  if (errand.version === undefined) {
+    throw new HttpException(502, 'SupportManagement did not give the version of the errand');
+  }
+  if (ifMatch !== `"${String(errand.version)}"`) {
+    throw new HttpException(412, 'The errand has changed since it was read; read it again and redo the handover');
+  }
+};
+
 /**
- * Hands the errand over to another namespace, which creates an errand of its own from it; NOT's errand stays open with
- * its status. The idempotency key makes a retry return the errand already created. SupportManagement creates one errand
- * per errand and namespace: handing over to the same namespace again returns that one and ignores the new choices.
+ * Closes the errand when the handover left it open: SupportManagement does not close it when it was handed over to
+ * the same namespace before, but answers with the errand it made then.
+ */
+const ensureClosed = async (apiService: ApiService, errandId: string, user: User): Promise<void> => {
+  const { data: errand } = await apiService.get<Errand>({ url: supportErrandsPath(errandId), sentBy: user });
+  if (isClosed(errand)) return;
+  await apiService.patch<unknown>({
+    url: supportErrandsPath(errandId),
+    data: { status: CLOSING_STATUS } satisfies Errand,
+    headers: { 'If-Match': `"${String(errand.version)}"` },
+    sentBy: user,
+  });
+};
+
+/**
+ * Hands the errand over to another namespace, which creates an errand of its own from it. NOT's errand is closed
+ * (`closeErrand`), when handed over from the Mer menu, or stays open with its status, when an uppdrag is sent. The
+ * idempotency key makes a retry return the errand already created. SupportManagement creates one errand per errand and
+ * namespace: handing over to the same namespace again returns that one and ignores the new choices.
  */
 export const handOverErrand = async (
   apiService: ApiService,
   errandId: string,
-  { targetNamespace, labelIds, contactReason, message }: SupportHandoverInput,
-  idempotencyKey: string,
+  { targetNamespace, closeErrand, shareAttachments, title, description, labelIds, contactReason, message }: SupportHandoverInput,
+  { idempotencyKey, ifMatch }: HandoverRequestHeaders,
   user: User,
 ): Promise<SupportHandoverResult> => {
   assertHandoverTarget(targetNamespace);
 
   const { data: errand } = await apiService.get<Errand>({ url: supportErrandsPath(errandId), sentBy: user });
-  if (errand.status && CLOSED_ERRAND_STATUSES.has(errand.status)) {
+  if (isClosed(errand)) {
     throw new HttpException(403, 'A closed errand cannot be handed over');
+  }
+  if (closeErrand) {
+    assertVersion(errand, ifMatch);
   }
 
   const request: HandoverErrandRequest = {
@@ -200,8 +240,9 @@ export const handOverErrand = async (
       channel: HANDOVER_TARGET_CHANNEL,
       ...(contactReason && { contactReason }),
     },
-    include: HANDOVER_INCLUDE,
-    sourceHandling: HANDOVER_SOURCE_HANDLING,
+    ...((title ?? description) && { overrides: { ...(title && { title }), ...(description && { description }) } }),
+    include: handoverInclude(shareAttachments),
+    sourceHandling: handoverSourceHandling(closeErrand),
   };
   const { data: handedOver } = await apiService.post<HandoverErrand>({
     url: supportErrandsPath(errandId, 'handover', 'execute'),
@@ -216,5 +257,17 @@ export const handOverErrand = async (
 
   const messageSent = message ? await writeHandoverMessage(apiService, targetNamespace, newErrandId, relationId, message, user) : false;
 
-  return { errandId: newErrandId, errandNumber: newErrandNumber, namespace: targetNamespace, ...(relationId && { relationId }), messageSent };
+  if (closeErrand) {
+    await ensureClosed(apiService, errandId, user);
+  }
+
+  return {
+    errandId: newErrandId,
+    errandNumber: newErrandNumber,
+    namespace: targetNamespace,
+    ...(relationId && { relationId }),
+    messageSent,
+    // Closing changed the errand's version, so the client takes it on from here rather than have its next write refused.
+    ...(closeErrand && { closedErrand: await getEnrichedErrand(apiService, errandId, user) }),
+  };
 };
