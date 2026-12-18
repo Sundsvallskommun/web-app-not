@@ -4,6 +4,7 @@ import {
   SupportEmailInput,
   SupportMessageViewedInput,
   SupportSmsInput,
+  SupportWebMessageInput,
 } from '@data-contracts/backend/data-contracts';
 import { apiService } from '@services/api-service';
 
@@ -55,3 +56,15 @@ export const sendSupportEmail = (errandId: string, input: SupportEmailInput): Pr
 
 export const sendSupportSms = (errandId: string, input: SupportSmsInput): Promise<void> =>
   apiService.post(messagesPath(errandId, 'sms'), input).then(() => undefined);
+
+/** To the e-service the errand came from; files go along by id, as with an email. */
+export const sendSupportWebMessage = (errandId: string, input: SupportWebMessageInput): Promise<void> => {
+  const form = new FormData();
+  form.append('message', input.message);
+  input.attachmentIds?.forEach((attachmentId) => {
+    form.append('attachmentIds', attachmentId);
+  });
+  return apiService
+    .post(messagesPath(errandId, 'webmessage'), form, { headers: { 'Content-Type': 'multipart/form-data' } })
+    .then(() => undefined);
+};

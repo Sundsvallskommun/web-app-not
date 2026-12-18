@@ -21,7 +21,7 @@ interface MessagePanelProps {
   /** The name of the stakeholder with the address, or else the address. */
   nameOf: (address: string) => string;
   onDownload: (message: SupportCommunication, attachment: SupportCommunicationAttachment) => void;
-  /** Left out where no reply can be written: on a closed errand, and to anything but an email. */
+  /** Left out where no reply can be written: on a closed errand, to an SMS, and where the channel reaches no one. */
   reply?: {
     recipientName: string; /** Resolves to whether it was sent. */
     onSend: (body: string) => Promise<boolean>;

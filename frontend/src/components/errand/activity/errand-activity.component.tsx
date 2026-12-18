@@ -40,7 +40,13 @@ const ErrandActivity = () => {
   const tabs = activityTabs.filter((tab) => !tab.flag || flags[tab.flag]);
   const counts: Partial<Record<ActivityTab['key'], number>> = {
     notes: notes.status === 'loaded' ? notes.notes.length : undefined,
-    messages: messages.status === 'loaded' ? messages.messages.length : undefined,
+    messages:
+      messages.status === 'loaded' ?
+        messages.conversations.reduce(
+          (count, conversation) => count + conversation.messages.length,
+          messages.messages.length
+        )
+      : undefined,
   };
 
   return (

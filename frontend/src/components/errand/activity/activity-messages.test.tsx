@@ -3,19 +3,31 @@ import {
   SupportCommunication,
   SupportCommunicationCommunicationTypeEnum as MessageType,
   SupportCommunicationDirectionEnum as Direction,
+  SupportConversationIdentifierTypeEnum as IdentifierType,
+  SupportConversationMessage,
+  SupportConversationMessageTypeEnum,
+  SupportConversationTypeEnum,
 } from '@data-contracts/backend/data-contracts';
 import { getSupportAttachments, uploadSupportAttachment } from '@services/supportmanagement/support-attachment-service';
+import {
+  findOrCreateExternalConversation,
+  getSupportConversationMessages,
+  getSupportConversations,
+  markSupportConversationMessagesRead,
+  sendSupportConversationMessage,
+} from '@services/supportmanagement/support-conversation-service';
 import {
   getSupportMessages,
   sendSupportEmail,
   sendSupportSms,
+  sendSupportWebMessage,
   setSupportMessageViewed,
 } from '@services/supportmanagement/support-message-service';
 import { getSupportNotes } from '@services/supportmanagement/support-note-service';
 import { getAdmins } from '@services/user-service/admin-service';
 import { emptyUser } from '@services/user-service/defaults';
 import { useErrandStore, useUserStore } from '@stores/index';
-import { BoundFunctions, fireEvent, queries, render, screen, waitFor, within } from '@testing-library/react';
+import { BoundFunctions, cleanup, fireEvent, queries, render, screen, waitFor, within } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import ErrandActivity from './errand-activity.component';
@@ -26,6 +38,15 @@ vi.mock('@services/supportmanagement/support-message-service', () => ({
   getSupportMessageAttachmentFile: vi.fn(),
   sendSupportEmail: vi.fn(),
   sendSupportSms: vi.fn(),
+  sendSupportWebMessage: vi.fn(),
+}));
+vi.mock('@services/supportmanagement/support-conversation-service', () => ({
+  getSupportConversations: vi.fn(),
+  getSupportConversationMessages: vi.fn(),
+  findOrCreateExternalConversation: vi.fn(),
+  sendSupportConversationMessage: vi.fn(),
+  markSupportConversationMessagesRead: vi.fn(),
+  getSupportConversationAttachmentFile: vi.fn(),
 }));
 vi.mock('@services/supportmanagement/support-note-service', () => ({ getSupportNotes: vi.fn() }));
 vi.mock('@services/supportmanagement/support-attachment-service', () => ({
@@ -87,6 +108,33 @@ const errand: EnrichedSupportErrand = {
   ],
 };
 
+const CONVERSATION_ID = 'conversation-id';
+const OWNER_PARTY_ID = 'owner-party-id';
+
+/** The case owner, whom Mina sidor reaches by party id. */
+const withOwnerOnMinaSidor = (shown: EnrichedSupportErrand): EnrichedSupportErrand => ({
+  ...shown,
+  stakeholders: (shown.stakeholders ?? []).map((stakeholder) =>
+    stakeholder.role === 'PRIMARY' ? { ...stakeholder, externalId: OWNER_PARTY_ID } : stakeholder
+  ),
+});
+
+const fromEService: EnrichedSupportErrand = {
+  ...errand,
+  channel: 'ESERVICE',
+  externalTags: [{ key: 'caseId', value: '1234' }],
+};
+
+const customerQuestion: SupportConversationMessage = {
+  id: 'customer-question',
+  type: SupportConversationMessageTypeEnum.USER_CREATED,
+  createdBy: { type: IdentifierType.PartyId, value: OWNER_PARTY_ID },
+  created: '2026-12-02T10:00:00+01:00',
+  content: 'Hej<br>Finns det något nytt?',
+  readBy: [{ identifier: { type: IdentifierType.PartyId, value: OWNER_PARTY_ID } }],
+  attachments: [{ id: 'photo', fileName: 'foto.jpg' }],
+};
+
 const showErrand = async (shown: EnrichedSupportErrand = errand) => {
   useErrandStore.getState().setErrand(shown);
   render(<ErrandActivity />);
@@ -94,10 +142,18 @@ const showErrand = async (shown: EnrichedSupportErrand = errand) => {
   return within(await screen.findByRole('list', { name: 'supporterrand:activity.tabs.messages' }));
 };
 
-const openNewMessage = async () => {
-  await showErrand();
+/** The channels "Nytt meddelande" offers, in order. */
+const newMessageChannels = async (shown: EnrichedSupportErrand = errand) => {
+  await showErrand(shown);
   fireEvent.click(screen.getByRole('button', { name: 'supporterrand:messages.new_title' }));
-  return within(screen.getByRole('dialog', { name: 'supporterrand:messages.new_title' }));
+  return screen.getAllByRole('menuitem').map((item) => item.textContent);
+};
+
+const openNewMessage = async (shown: EnrichedSupportErrand = errand, channel = 'EMAIL') => {
+  await showErrand(shown);
+  fireEvent.click(screen.getByRole('button', { name: 'supporterrand:messages.new_title' }));
+  fireEvent.click(screen.getByRole('menuitem', { name: `supporterrand:messages.via.${channel}` }));
+  return within(screen.getByRole('dialog', { name: 'supporterrand:messages.new_title_channel' }));
 };
 
 type Scope = BoundFunctions<typeof queries>;
@@ -125,6 +181,12 @@ describe('Meddelande', () => {
     vi.mocked(setSupportMessageViewed).mockResolvedValue();
     vi.mocked(sendSupportEmail).mockResolvedValue();
     vi.mocked(sendSupportSms).mockResolvedValue();
+    vi.mocked(sendSupportWebMessage).mockResolvedValue();
+    vi.mocked(getSupportConversations).mockResolvedValue([]);
+    vi.mocked(getSupportConversationMessages).mockResolvedValue([]);
+    vi.mocked(findOrCreateExternalConversation).mockResolvedValue(CONVERSATION_ID);
+    vi.mocked(sendSupportConversationMessage).mockResolvedValue();
+    vi.mocked(markSupportConversationMessagesRead).mockResolvedValue();
   });
 
   it('lists the threads, the latest first, with the party by name, and counts them on the tab', async () => {
@@ -289,37 +351,33 @@ describe('Meddelande', () => {
       expect.objectContaining({ subject: 'Ämne', message: 'Hej', attachmentIds: ['drawing'] })
     );
     await waitFor(() => {
-      expect(screen.queryByRole('dialog', { name: 'supporterrand:messages.new_title' })).not.toBeInTheDocument();
+      expect(
+        screen.queryByRole('dialog', { name: 'supporterrand:messages.new_title_channel' })
+      ).not.toBeInTheDocument();
     });
   });
 
   it("does not start from a number an SMS can't be sent to, such as a landline", async () => {
-    await showErrand({
-      ...errand,
-      stakeholders: [
-        {
-          role: 'PRIMARY',
-          organizationName: 'Företaget AB',
-          contactChannels: [{ type: 'Phone', value: '031-390 06 00' }],
-        },
-      ],
-    });
-    fireEvent.click(screen.getByRole('button', { name: 'supporterrand:messages.new_title' }));
-    const modal = within(screen.getByRole('dialog', { name: 'supporterrand:messages.new_title' }));
-
-    fireEvent.change(modal.getByRole('combobox', { name: /supporterrand:messages.channel/ }), {
-      target: { value: 'SMS' },
-    });
+    const modal = await openNewMessage(
+      {
+        ...errand,
+        stakeholders: [
+          {
+            role: 'PRIMARY',
+            organizationName: 'Företaget AB',
+            contactChannels: [{ type: 'Phone', value: '031-390 06 00' }],
+          },
+        ],
+      },
+      'SMS'
+    );
 
     expect(modal.queryByRole('button', { name: 'supporterrand:messages.remove_recipient' })).not.toBeInTheDocument();
   });
 
   it('sends one SMS to each number, in international format, starting from the primary stakeholder', async () => {
-    const modal = await openNewMessage();
+    const modal = await openNewMessage(errand, 'SMS');
 
-    fireEvent.change(modal.getByRole('combobox', { name: /supporterrand:messages.channel/ }), {
-      target: { value: 'SMS' },
-    });
     fireEvent.change(modal.getByRole('textbox', { name: /supporterrand:messages.add_phone/ }), {
       target: { value: '070-174 06 36' },
     });
@@ -392,7 +450,7 @@ describe('Meddelande', () => {
       expect(toast).toHaveBeenCalledWith({ status: 'error', message: 'supporterrand:messages.upload_failed' });
     });
     expect(sendSupportEmail).not.toHaveBeenCalled();
-    expect(screen.getByRole('dialog', { name: 'supporterrand:messages.new_title' })).toBeInTheDocument();
+    expect(screen.getByRole('dialog', { name: 'supporterrand:messages.new_title_channel' })).toBeInTheDocument();
   });
 
   it('keeps only the recipients it failed for, and says which', async () => {
@@ -413,6 +471,17 @@ describe('Meddelande', () => {
     });
     const left = modal.getAllByRole('button', { name: 'supporterrand:messages.remove_recipient' });
     expect(left.map((chip) => chip.textContent)).toEqual([TYPED_EMAIL]);
+  });
+
+  it('titles the dialog by the channel chosen, and gives focus back to the button when it closes', async () => {
+    const modal = await openNewMessage(errand, 'SMS');
+
+    expect(modal.queryByRole('combobox', { name: /supporterrand:messages.channel/ })).not.toBeInTheDocument();
+    fireEvent.click(modal.getByRole('button', { name: 'common:cancel' }));
+
+    await waitFor(() => {
+      expect(screen.getByRole('button', { name: 'supporterrand:messages.new_title' })).toHaveFocus();
+    });
   });
 
   it('refuses an address that is not one, or is already added, and a message without recipients', async () => {
@@ -446,5 +515,222 @@ describe('Meddelande', () => {
         name: 'supporterrand:messages.reply',
       })
     ).not.toBeInTheDocument();
+  });
+
+  describe('Mina sidor and e-service', () => {
+    const showConversation = () => {
+      vi.mocked(getSupportConversations).mockResolvedValue([
+        { id: CONVERSATION_ID, type: SupportConversationTypeEnum.EXTERNAL },
+        { id: 'internal', type: SupportConversationTypeEnum.INTERNAL },
+      ]);
+      vi.mocked(getSupportConversationMessages).mockResolvedValue([
+        customerQuestion,
+        { id: 'system', type: SupportConversationMessageTypeEnum.SYSTEM_CREATED, content: 'Ärendet skapades' },
+      ]);
+    };
+
+    it('lists the conversation on Mina sidor as a thread, by the party, and counts its messages on the tab', async () => {
+      showConversation();
+      const list = await showErrand(withOwnerOnMinaSidor(errand));
+
+      const items = list.getAllByRole('listitem');
+      expect(items[0]).toHaveTextContent('supporterrand:messages.type.MINA_SIDOR');
+      expect(items[0]).toHaveTextContent('Företaget AB: Hej');
+      expect(screen.getByRole('tab', { name: /supporterrand:activity.tabs.messages/ })).toHaveTextContent('3');
+      expect(getSupportConversationMessages).toHaveBeenCalledTimes(1);
+    });
+
+    it('names one writing for the case owner by the name the backend found, and one it found none for as unknown', async () => {
+      const writtenBy = (id: string, partyId: string, senderName?: string): SupportConversationMessage => ({
+        ...customerQuestion,
+        id,
+        createdBy: { type: IdentifierType.PartyId, value: partyId },
+        senderName,
+      });
+      vi.mocked(getSupportConversations).mockResolvedValue([
+        { id: CONVERSATION_ID, type: SupportConversationTypeEnum.EXTERNAL },
+      ]);
+      vi.mocked(getSupportConversationMessages).mockResolvedValue([
+        writtenBy('by-employee', 'employee-party-id', 'Anna Andersson'),
+        { ...writtenBy('by-protected', 'protected-party-id'), created: '2026-12-03T10:00:00+01:00' },
+      ]);
+      const list = await showErrand(withOwnerOnMinaSidor(errand));
+
+      expect(list.getByRole('button', { name: /supporterrand:messages.type.MINA_SIDOR/ })).toHaveTextContent(
+        'supporterrand:messages.unknown: Hej'
+      );
+      fireEvent.click(list.getByRole('button', { name: /supporterrand:messages.type.MINA_SIDOR/ }));
+      const panel = within(screen.getByRole('dialog', { name: /supporterrand:messages.type/ }));
+      expect(panel.getByText(/^Anna Andersson ·/)).toBeInTheDocument();
+      expect(panel.getByText(/^supporterrand:messages.unknown ·/)).toBeInTheDocument();
+      expect(screen.queryByText(/party-id/)).not.toBeInTheDocument();
+    });
+
+    it('marks what the party wrote on Mina sidor as read in the conversation when opened', async () => {
+      showConversation();
+      const list = await showErrand(withOwnerOnMinaSidor(errand));
+
+      fireEvent.click(list.getByRole('button', { name: /supporterrand:messages.type.MINA_SIDOR/ }));
+
+      await waitFor(() => {
+        expect(markSupportConversationMessagesRead).toHaveBeenCalledWith(ERRAND_ID, CONVERSATION_ID, [
+          'customer-question',
+        ]);
+      });
+      expect(setSupportMessageViewed).not.toHaveBeenCalled();
+    });
+
+    it("shows another handler's message as received and unread, by name, and what only they read as unread", async () => {
+      useUserStore.getState().setUser({
+        ...emptyUser,
+        username: 'my-account',
+        permissions: { canEditSupportManagement: true },
+      });
+      vi.mocked(getAdmins).mockResolvedValue([{ name: 'colleague-account', displayName: 'Kollega Kollegasson' }]);
+      const byHandler = (id: string, account: string, created: string): SupportConversationMessage => ({
+        id,
+        type: SupportConversationMessageTypeEnum.USER_CREATED,
+        createdBy: { type: IdentifierType.AdAccount, value: account },
+        created,
+        content: id,
+        readBy: [{ identifier: { type: IdentifierType.AdAccount, value: account } }],
+      });
+      vi.mocked(getSupportConversations).mockResolvedValue([
+        { id: CONVERSATION_ID, type: SupportConversationTypeEnum.EXTERNAL },
+      ]);
+      vi.mocked(getSupportConversationMessages).mockResolvedValue([
+        {
+          ...customerQuestion,
+          readBy: [{ identifier: { type: IdentifierType.AdAccount, value: 'colleague-account' } }],
+        },
+        byHandler('by-colleague', 'colleague-account', '2026-12-02T11:00:00+01:00'),
+        byHandler('by-me', 'my-account', '2026-12-02T12:00:00+01:00'),
+      ]);
+      const list = await showErrand(withOwnerOnMinaSidor(errand));
+
+      fireEvent.click(list.getByRole('button', { name: /supporterrand:messages.type.MINA_SIDOR/ }));
+      const panel = within(screen.getByRole('dialog', { name: /supporterrand:messages.type/ }));
+
+      expect(await panel.findByText(/^Kollega Kollegasson ·/)).toBeInTheDocument();
+      expect(panel.getByText(/^supporterrand:messages.to/)).toBeInTheDocument();
+      await waitFor(() => {
+        expect(markSupportConversationMessagesRead).toHaveBeenCalledWith(ERRAND_ID, CONVERSATION_ID, [
+          'customer-question',
+          'by-colleague',
+        ]);
+      });
+      fireEvent.click(panel.getByRole('button', { name: 'supporterrand:messages.close' }));
+      fireEvent.click(screen.getByRole('button', { name: /supporterrand:messages.party/ }));
+      expect(screen.queryByRole('menuitemcheckbox', { name: 'Kollega Kollegasson' })).not.toBeInTheDocument();
+    });
+
+    it('replies on Mina sidor in the same conversation, as HTML', async () => {
+      showConversation();
+      const list = await showErrand(withOwnerOnMinaSidor(errand));
+      fireEvent.click(list.getByRole('button', { name: /supporterrand:messages.type.MINA_SIDOR/ }));
+      const panel = within(screen.getByRole('dialog', { name: /supporterrand:messages.type/ }));
+
+      fireEvent.change(panel.getByRole('textbox', { name: 'supporterrand:messages.reply' }), {
+        target: { value: 'Inget nytt\nän' },
+      });
+      fireEvent.click(panel.getByRole('button', { name: 'supporterrand:messages.send' }));
+
+      await waitFor(() => {
+        expect(sendSupportConversationMessage).toHaveBeenCalledWith(ERRAND_ID, CONVERSATION_ID, {
+          content: '<p>Inget nytt<br>än</p>',
+          attachmentIds: [],
+        });
+      });
+      expect(findOrCreateExternalConversation).not.toHaveBeenCalled();
+    });
+
+    const channels = (...types: string[]) => types.map((type) => `supporterrand:messages.via.${type}`);
+
+    it('always offers email and SMS, and Mina sidor only with a case owner with a party id, not on an errand from an internal e-service', async () => {
+      expect(await newMessageChannels()).toEqual(channels('EMAIL', 'SMS'));
+      cleanup();
+
+      expect(await newMessageChannels(withOwnerOnMinaSidor(errand))).toEqual(channels('EMAIL', 'MINA_SIDOR', 'SMS'));
+      cleanup();
+
+      const internal = withOwnerOnMinaSidor({ ...fromEService, channel: 'ESERVICE_INTERNAL' });
+      expect(await newMessageChannels(internal)).toEqual(channels('EMAIL', 'WEB_MESSAGE', 'SMS'));
+      cleanup();
+
+      expect(await newMessageChannels(withOwnerOnMinaSidor(fromEService))).toEqual(
+        channels('EMAIL', 'MINA_SIDOR', 'WEB_MESSAGE', 'SMS')
+      );
+    });
+
+    it('sends on Mina sidor without recipients to pick, in the conversation found or started, with a file', async () => {
+      vi.mocked(uploadSupportAttachment).mockResolvedValue('uploaded');
+      const modal = await openNewMessage(withOwnerOnMinaSidor(errand), 'MINA_SIDOR');
+
+      expect(modal.queryByRole('combobox', { name: /supporterrand:messages.channel/ })).not.toBeInTheDocument();
+      expect(modal.queryByRole('combobox', { name: /supporterrand:messages.add_party/ })).not.toBeInTheDocument();
+      expect(modal.queryByRole('textbox', { name: /supporterrand:messages.subject/ })).not.toBeInTheDocument();
+      fillIn(modal, /supporterrand:messages.body/, 'Hej');
+      const file = new File(['%PDF'], 'beslut.pdf', { type: 'application/pdf' });
+      fireEvent.change(modal.getByLabelText(/supporterrand:attachments.drop_title/), { target: { files: [file] } });
+      fireEvent.click(modal.getByRole('button', { name: 'supporterrand:messages.send' }));
+
+      await waitFor(() => {
+        expect(sendSupportConversationMessage).toHaveBeenCalledWith(ERRAND_ID, CONVERSATION_ID, {
+          content: '<p>Hej</p>',
+          attachmentIds: ['uploaded'],
+        });
+      });
+      expect(findOrCreateExternalConversation).toHaveBeenCalledWith(ERRAND_ID, 'Mina sidor');
+      expect(uploadSupportAttachment).toHaveBeenCalledWith(ERRAND_ID, file, { channel: 'MY_PAGES' });
+      await waitFor(() => {
+        expect(
+          screen.queryByRole('dialog', { name: 'supporterrand:messages.new_title_channel' })
+        ).not.toBeInTheDocument();
+      });
+    });
+
+    it('sends a web message to the e-service the errand came from', async () => {
+      const modal = await openNewMessage(fromEService, 'WEB_MESSAGE');
+
+      fillIn(modal, /supporterrand:messages.body/, 'Hej');
+      fireEvent.click(modal.getByRole('button', { name: 'supporterrand:messages.send' }));
+
+      await waitFor(() => {
+        expect(sendSupportWebMessage).toHaveBeenCalledWith(ERRAND_ID, { message: 'Hej', attachmentIds: [] });
+      });
+    });
+
+    it('does not offer E-tjänst on an e-service errand without the case id, such as one given the channel by hand', async () => {
+      expect(await newMessageChannels({ ...fromEService, externalTags: [] })).toEqual(channels('EMAIL', 'SMS'));
+    });
+
+    it('replies to a web message only where it reaches the e-service', async () => {
+      vi.mocked(getSupportMessages).mockResolvedValue([
+        { ...question, communicationID: 'web', communicationType: MessageType.WEB_MESSAGE, subject: undefined },
+      ]);
+      const reply = async (shown: EnrichedSupportErrand) => {
+        const list = await showErrand(shown);
+        fireEvent.click(list.getByRole('button', { name: /supporterrand:messages.type.WEB_MESSAGE/ }));
+        return within(screen.getByRole('dialog', { name: /supporterrand:messages.type/ })).queryByRole('textbox', {
+          name: 'supporterrand:messages.reply',
+        });
+      };
+
+      expect(await reply({ ...fromEService, externalTags: [] })).not.toBeInTheDocument();
+      cleanup();
+      expect(await reply(fromEService)).toBeInTheDocument();
+    });
+
+    it('says which channel failed when a message without recipients could not be sent', async () => {
+      vi.mocked(sendSupportWebMessage).mockRejectedValue(new Error('failed'));
+      const modal = await openNewMessage(fromEService, 'WEB_MESSAGE');
+      fillIn(modal, /supporterrand:messages.body/, 'Hej');
+      fireEvent.click(modal.getByRole('button', { name: 'supporterrand:messages.send' }));
+
+      await waitFor(() => {
+        expect(toast).toHaveBeenCalledWith({ status: 'error', message: 'supporterrand:messages.send_failed_channel' });
+      });
+      expect(screen.getByRole('dialog', { name: 'supporterrand:messages.new_title_channel' })).toBeInTheDocument();
+    });
   });
 });

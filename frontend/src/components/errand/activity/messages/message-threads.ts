@@ -4,13 +4,29 @@ import {
   SupportCommunicationCommunicationTypeEnum as MessageType,
   SupportCommunicationDirectionEnum,
 } from '@data-contracts/backend/data-contracts';
+import { MinaSidorConversation } from '@stores/index';
 
 import { stakeholderName } from '../../details/stakeholders/stakeholder-helpers';
+
+/** A conversation on Mina sidor, which the errand's other messages are listed with. */
+export const MINA_SIDOR = 'MINA_SIDOR';
+
+export type ThreadType = MessageType | typeof MINA_SIDOR;
+
+/** In the order the channels are offered. */
+export const THREAD_TYPES: readonly ThreadType[] = [
+  MessageType.EMAIL,
+  MessageType.SMS,
+  MessageType.WEB_MESSAGE,
+  MINA_SIDOR,
+];
 
 export interface MessageThread {
   /** The first message's id. */
   id: string;
-  type: MessageType;
+  type: ThreadType;
+  /** The conversation on Mina sidor the thread is. */
+  conversationId?: string;
   /** The first message's subject; only emails have one. */
   subject?: string;
   /** Oldest first. */
@@ -18,7 +34,7 @@ export interface MessageThread {
   latest: SupportCommunication;
   unread: number;
   attachments: number;
-  /** The email addresses and phone numbers of the other side, as written in the messages. */
+  /** The email addresses, phone numbers and party ids of the other side, as written in the messages. */
   counterparts: string[];
 }
 
@@ -65,14 +81,15 @@ const counterpartsOf = (message: SupportCommunication): string[] =>
     [message.sender ?? '']
   : [message.target ?? '', ...(message.recipients ?? [])];
 
-const toThread = (messages: SupportCommunication[]): MessageThread | undefined => {
+const toThread = (messages: SupportCommunication[], type?: ThreadType): MessageThread | undefined => {
   const sorted = [...messages].sort(bySent);
   const [first] = sorted;
   const latest = sorted.at(-1);
-  if (!first?.communicationType || !latest) return undefined;
+  const threadType = type ?? first?.communicationType;
+  if (!first || !latest || !threadType) return undefined;
   return {
     id: first.communicationID ?? '',
-    type: first.communicationType,
+    type: threadType,
     subject: first.subject,
     messages: sorted,
     latest,
@@ -83,18 +100,43 @@ const toThread = (messages: SupportCommunication[]): MessageThread | undefined =
 };
 
 /**
- * The errand's messages in threads, the latest activity first: emails by the message ids they name, each SMS on its
- * own and all web messages in one, as an errand has one e-service to write to.
+ * A conversation on Mina sidor as a thread; what a handler wrote there went to the case owners. Its parties are the
+ * owners and the people who wrote, not the other handlers.
  */
-export const toThreads = (messages: SupportCommunication[]): MessageThread[] => {
+const minaSidorThread = (
+  { id, messages, writers }: MinaSidorConversation,
+  ownerIds: string[]
+): MessageThread | undefined => {
+  const thread = toThread(
+    messages.map((message) =>
+      message.direction === SupportCommunicationDirectionEnum.OUTBOUND ? { ...message, recipients: ownerIds } : message
+    ),
+    MINA_SIDOR
+  );
+  const isParty = (address: string) => ownerIds.includes(address) || address in writers;
+  return thread && { ...thread, conversationId: id, counterparts: thread.counterparts.filter(isParty) };
+};
+
+/**
+ * The errand's messages in threads, the latest activity first: emails by the message ids they name, each SMS on its
+ * own, all web messages in one, as an errand has one e-service to write to, and each conversation on Mina sidor.
+ * `ownerIds`: the case owners' party ids, whom a handler writes to on Mina sidor.
+ */
+export const toThreads = (
+  messages: SupportCommunication[],
+  conversations: MinaSidorConversation[] = [],
+  ownerIds: string[] = []
+): MessageThread[] => {
   const ofType = (type: MessageType) => messages.filter(({ communicationType }) => communicationType === type);
   const webMessages = ofType(MessageType.WEB_MESSAGE);
   return [
-    ...groupEmails(ofType(MessageType.EMAIL)),
-    ...ofType(MessageType.SMS).map((sms) => [sms]),
-    ...(webMessages.length > 0 ? [webMessages] : []),
+    ...[
+      ...groupEmails(ofType(MessageType.EMAIL)),
+      ...ofType(MessageType.SMS).map((sms) => [sms]),
+      ...(webMessages.length > 0 ? [webMessages] : []),
+    ].map((thread) => toThread(thread)),
+    ...conversations.map((conversation) => minaSidorThread(conversation, ownerIds)),
   ]
-    .map(toThread)
     .filter((thread) => thread !== undefined)
     .sort((first, second) => bySent(second.latest, first.latest));
 };
@@ -105,27 +147,32 @@ const phoneKey = (value: string): string => value.replace(/\D/g, '').replace(/^(
 const sameAddress = (first: string, second: string): boolean =>
   first.includes('@') ? first.toLowerCase() === second.toLowerCase() : phoneKey(first) === phoneKey(second);
 
-/** The stakeholder with the address among their contact channels, when there is one. */
+/** The stakeholder with the address among their contact channels, or with it as party id, when there is one. */
 const stakeholderOf = (
   stakeholders: EnrichedSupportStakeholder[],
   address: string
 ): EnrichedSupportStakeholder | undefined =>
-  stakeholders.find(({ contactChannels }) =>
-    contactChannels?.some(({ value }) => !!value && sameAddress(value, address))
+  stakeholders.find(
+    ({ externalId, contactChannels }) =>
+      externalId === address || contactChannels?.some(({ value }) => !!value && sameAddress(value, address))
   );
 
-/** The name of the stakeholder with the address, or else the address itself. */
+/** The name of the stakeholder with the address or party id, or else the address itself. */
 export const partyName = (stakeholders: EnrichedSupportStakeholder[], address: string): string => {
   const stakeholder = stakeholderOf(stakeholders, address);
   const name = stakeholder ? stakeholderName(stakeholder) : '';
   return name === '' ? address : name;
 };
 
-/** Who wrote a received message, by first name when known, to put before its preview; none for a sent one. */
+/**
+ * Who wrote a received message, by first name when a stakeholder, else as `nameOf` names them, to put before its
+ * preview; none for a sent one.
+ */
 export const senderShortName = (
   stakeholders: EnrichedSupportStakeholder[],
-  message: SupportCommunication
+  message: SupportCommunication,
+  nameOf: (address: string) => string
 ): string | undefined => {
   if (message.direction !== SupportCommunicationDirectionEnum.INBOUND || !message.sender) return undefined;
-  return stakeholderOf(stakeholders, message.sender)?.firstName ?? partyName(stakeholders, message.sender);
+  return stakeholderOf(stakeholders, message.sender)?.firstName ?? nameOf(message.sender);
 };
