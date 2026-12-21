@@ -9,11 +9,10 @@ import { useTranslation } from 'react-i18next';
 
 import { useAttachments } from '../../attachments/use-attachments';
 import { usePendingFiles } from '../../attachments/use-pending-files';
-import { SHORT_TEXT_MAX_LENGTH } from '../../shared/text-lengths';
 import MessageFilesFields, { MAX_MESSAGE_FILES } from './message-files-fields.component';
 import { hasRecipients, MessageDraft, NewMessageType, subjectMaxLength, takesFiles } from './message-helpers';
 import { RELATED_ERRAND } from './message-threads';
-import RecipientList from './recipient-list.component';
+import RecipientFields from './recipient-fields.component';
 import { SendOutcome } from './use-message-actions';
 import { MessageableErrand } from './use-messageable-errands';
 import { useRecipients } from './use-recipients';
@@ -58,7 +57,7 @@ const NewMessageModal = ({ type, relatedErrands = [], onSend, sending, onClose }
   const stakeholders = errand?.stakeholders ?? [];
   const { state: attachmentsState } = useAttachments(errand?.id);
   const recipientState = useRecipients(stakeholders, type);
-  const { recipients, setRecipients, chosen, setChosen, typed, setTyped, add } = recipientState;
+  const { recipients, setRecipients } = recipientState;
   const {
     register,
     handleSubmit,
@@ -108,76 +107,7 @@ const NewMessageModal = ({ type, relatedErrands = [], onSend, sending, onClose }
     >
       <Modal.Content className="flex flex-col gap-24">
         {toRecipients ?
-          <>
-            <FormControl id={`${id}-chosen`} className="w-full">
-              <FormLabel>{t('supporterrand:messages.add_party')}</FormLabel>
-              <div className="flex gap-8">
-                <Select
-                  className="grow min-w-0"
-                  value={chosen}
-                  onChange={(event) => {
-                    setChosen(event.target.value);
-                  }}
-                >
-                  <Select.Option value="">{t('supporterrand:messages.choose_party')}</Select.Option>
-                  {recipientState.choices.map(({ value, label }) => (
-                    <Select.Option key={value} value={value}>
-                      {label}
-                    </Select.Option>
-                  ))}
-                </Select>
-                <Button
-                  variant="secondary"
-                  disabled={!chosen}
-                  onClick={() => {
-                    add(chosen, 'chosen');
-                  }}
-                >
-                  {t('supporterrand:messages.add')}
-                </Button>
-              </div>
-            </FormControl>
-            <FormControl id={`${id}-typed`} className="w-full">
-              <FormLabel>
-                {t(email ? 'supporterrand:messages.add_email' : 'supporterrand:messages.add_phone')}
-              </FormLabel>
-              <div className="flex gap-8">
-                <Input
-                  className="grow min-w-0"
-                  type={email ? 'email' : 'tel'}
-                  maxLength={SHORT_TEXT_MAX_LENGTH}
-                  placeholder={t(
-                    email ? 'supporterrand:messages.email_placeholder' : 'supporterrand:messages.phone_placeholder'
-                  )}
-                  value={typed}
-                  onChange={(event) => {
-                    setTyped(event.target.value);
-                  }}
-                  onKeyDown={(event) => {
-                    if (event.key !== 'Enter') return;
-                    event.preventDefault();
-                    add(typed, 'typed');
-                  }}
-                />
-                <Button
-                  variant="secondary"
-                  disabled={!typed.trim()}
-                  onClick={() => {
-                    add(typed, 'typed');
-                  }}
-                >
-                  {t('supporterrand:messages.add')}
-                </Button>
-              </div>
-            </FormControl>
-            <RecipientList
-              recipients={recipients}
-              error={recipientState.error}
-              onRemove={(recipient) => {
-                setRecipients((current) => current.filter((other) => other !== recipient));
-              }}
-            />
-          </>
+          <RecipientFields id={id} email={email} recipientState={recipientState} />
         : null}
         {toRelatedErrand ?
           <FormControl id={`${id}-related-errand`} className="w-full" required>
