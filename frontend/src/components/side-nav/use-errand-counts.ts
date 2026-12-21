@@ -14,14 +14,12 @@ import { NEW_STATUSES, ONGOING_STATUSES, SUSPENDED_STATUSES } from '../../config
 
 const POLL_INTERVAL_MS = 60_000;
 
-const countFilters = (username: string): Record<ErrandCountKey, ErrandCountFilter> => ({
-  // Closed errands included, as in the list.
-  mine: { assignedTo: [username] },
+const COUNT_FILTERS: Record<ErrandCountKey, ErrandCountFilter> = {
   all: {},
   new: { status: NEW_STATUSES },
   ongoing: { status: ONGOING_STATUSES },
   suspended: { status: SUSPENDED_STATUSES },
-});
+};
 
 const countOrNull = (filter: ErrandCountFilter): Promise<number | null> =>
   getSupportErrandCount(filter).catch((error: unknown) => {
@@ -29,10 +27,9 @@ const countOrNull = (filter: ErrandCountFilter): Promise<number | null> =>
     return null;
   });
 
-const fetchCounts = async (username: string): Promise<ErrandCounts> => {
-  const filters = countFilters(username);
+const fetchCounts = async (): Promise<ErrandCounts> => {
   const results = await Promise.all(
-    ERRAND_COUNT_KEYS.map(async (key) => ({ key, count: await countOrNull(filters[key]) }))
+    ERRAND_COUNT_KEYS.map(async (key) => ({ key, count: await countOrNull(COUNT_FILTERS[key]) }))
   );
   return results.reduce<ErrandCounts>((counts, { key, count }) => ({ ...counts, [key]: count }), {});
 };
@@ -42,19 +39,18 @@ const fetchCounts = async (username: string): Promise<ErrandCounts> => {
  * so they survive page changes.
  */
 export const useErrandCounts = (): ErrandCounts => {
-  const username = useUserStore((state) => state.user.username);
   const canReadErrands = useUserStore((state) => state.user.permissions.canEditSupportManagement);
   const counts = useUiStore((state) => state.errandCounts);
   const setErrandCounts = useUiStore((state) => state.setErrandCounts);
 
   useEffect(() => {
-    if (!username || !canReadErrands) return;
+    if (!canReadErrands) return;
 
     let cancelled = false;
     let timer: ReturnType<typeof setInterval> | undefined;
 
     const refresh = () => {
-      void fetchCounts(username).then((next) => {
+      void fetchCounts().then((next) => {
         if (!cancelled) setErrandCounts(next);
       });
     };
@@ -83,7 +79,7 @@ export const useErrandCounts = (): ErrandCounts => {
       stop();
       document.removeEventListener('visibilitychange', handleVisibilityChange);
     };
-  }, [username, canReadErrands, setErrandCounts]);
+  }, [canReadErrands, setErrandCounts]);
 
   return counts;
 };

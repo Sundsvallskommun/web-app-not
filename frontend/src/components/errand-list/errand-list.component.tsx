@@ -1,7 +1,7 @@
 'use client';
 
 import { Alert, Spinner } from '@sk-web-gui/react';
-import { useUiStore, useUserStore } from '@stores/index';
+import { useUiStore } from '@stores/index';
 import { useSearchParams } from 'next/navigation';
 import { useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -31,17 +31,12 @@ const ErrandList = () => {
   const fixedFilter = fixedFilterOf(view);
   // The user's filters without the one the view sets itself.
   const shownFilters = fixedFilter ? { ...filters, [fixedFilter]: [] } : filters;
-  const username = useUserStore((state) => state.user.username);
   const setLatestQuery = useUiStore((state) => state.setErrandListQuery);
   const adminNames = useAdminNames();
   const filterOptions = useFilterOptions(adminNames);
   const search = useUiStore((state) => state.errandSearch);
   const setSearch = useUiStore((state) => state.setErrandSearch);
-  const { status, result } = useErrandList(
-    search,
-    { ...params, filters: viewFilters(view, filters, username) },
-    fixedFilter !== 'assignee' || username !== ''
-  );
+  const { status, result } = useErrandList(search, { ...params, filters: viewFilters(view, filters) }, true);
   const errands = result?.content ?? [];
   const totalPages = result?.totalPages ?? 0;
 

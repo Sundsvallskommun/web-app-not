@@ -26,9 +26,17 @@ describe('SideNav', () => {
   it('marks the current page and links to it', () => {
     render(<SideNav />);
 
-    const overview = screen.getByRole('link', { name: /overview/ });
-    expect(overview).toHaveAttribute('href', '/oversikt');
-    expect(overview).toHaveAttribute('aria-current', 'page');
+    const myWork = screen.getByRole('link', { name: /my_work/ });
+    expect(myWork).toHaveAttribute('href', '/oversikt');
+    expect(myWork).toHaveAttribute('aria-current', 'page');
+  });
+
+  it('shows Mitt arbete on its own, without a heading', () => {
+    render(<SideNav />);
+
+    expect(screen.getAllByText(/my_work/)).toHaveLength(1);
+    expect(screen.getByText('layout:side_nav.customers')).toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: /my_errands/ })).not.toBeInTheDocument();
   });
 
   it('links each errand list to its view, keeping the latest filters', () => {
@@ -67,10 +75,10 @@ describe('SideNav', () => {
   });
 
   it('shows counters, capped at 999', () => {
-    mocks.counts = { mine: 3, all: 1200, new: 0, ongoing: 2, suspended: 1 };
+    mocks.counts = { all: 1200, new: 0, ongoing: 2, suspended: 1 };
     render(<SideNav />);
 
-    expect(screen.getByRole('link', { name: /my_errands/ })).toHaveTextContent('3');
+    expect(screen.getByRole('link', { name: /ongoing_errands/ })).toHaveTextContent('2');
     expect(screen.getByRole('link', { name: /all_errands/ })).toHaveTextContent('999+');
   });
 
@@ -81,7 +89,7 @@ describe('SideNav', () => {
 
     expect(useUiStore.getState().sideNavOpen).toBe(false);
     expect(screen.queryByText(/my_work/)).not.toBeInTheDocument();
-    expect(screen.getByRole('link', { name: /overview/ })).toHaveAttribute('aria-label');
+    expect(screen.getByRole('link', { name: /my_work/ })).toHaveAttribute('aria-label');
     expect(screen.getByRole('button', { name: /expand/ })).toHaveAttribute('aria-expanded', 'false');
   });
 });

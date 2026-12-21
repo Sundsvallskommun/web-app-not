@@ -23,10 +23,13 @@ export const SUSPENDED_STATUSES = [SUSPENDED_STATUS];
  * Statuses of an errand that is closed.
  * Keep in step with `CLOSED_ERRAND_STATUSES` in backend/src/config/supportmanagement.ts.
  */
-const CLOSED_STATUSES: ReadonlySet<string> = new Set([SOLVED_STATUS]);
+export const CLOSED_STATUSES = [SOLVED_STATUS];
+
+/** Statuses of an errand still to be worked on. NEW counts too: an errand the handler registers is NEW and theirs. */
+export const OPEN_STATUSES = [...NEW_STATUSES, ...ONGOING_STATUSES];
 
 /** Whether an errand with this status is closed: then it can only be reopened. */
-export const isClosedErrand = (status?: string): boolean => !!status && CLOSED_STATUSES.has(status);
+export const isClosedErrand = (status?: string): boolean => !!status && CLOSED_STATUSES.includes(status);
 
 export const isSuspendedErrand = (status?: string): boolean => !!status && SUSPENDED_STATUSES.includes(status);
 
