@@ -1,6 +1,6 @@
 import { ErrandListView } from '@components/errand-list/errand-list-views';
 import { ErrandCountKey } from '@services/supportmanagement/errand-count-service';
-import { Building, CirclePause, FilePen, Files, FileUser, House, Inbox, type LucideIcon, Users } from 'lucide-react';
+import { Building, CirclePause, FilePen, Files, House, Inbox, type LucideIcon, Users } from 'lucide-react';
 
 export interface SideNavItem {
   labelKey: string;
@@ -13,17 +13,14 @@ export interface SideNavItem {
 }
 
 interface SideNavGroup {
-  labelKey: string;
+  /** Shown as the group's heading; a group without one stands on its own. */
+  labelKey?: string;
   items: SideNavItem[];
 }
 
 export const sideNavGroups: SideNavGroup[] = [
   {
-    labelKey: 'my_work',
-    items: [
-      { labelKey: 'overview', icon: House, href: '/oversikt' },
-      { labelKey: 'my_errands', icon: FileUser, href: '/arenden', view: 'mina', countKey: 'mine' },
-    ],
+    items: [{ labelKey: 'my_work', icon: House, href: '/oversikt' }],
   },
   {
     labelKey: 'customers',

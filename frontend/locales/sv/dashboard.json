@@ -1,0 +1,21 @@
+{
+  "greeting": {
+    "morning": "God morgon {{name}}",
+    "day": "God dag {{name}}",
+    "evening": "God kväll {{name}}"
+  },
+  "events": {
+    "title": "Nya händelser"
+  },
+  "todos": {
+    "title": "Att göra"
+  },
+  "my_errands": {
+    "title": "Mina ärenden",
+    "tabs": {
+      "open": "Öppna",
+      "suspended": "Parkerade",
+      "closed": "Avslutade"
+    }
+  }
+}

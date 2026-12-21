@@ -96,24 +96,6 @@ describe('ErrandList', () => {
     expect(useUiStore.getState().errandListQuery).toContain('vy=oppna');
   });
 
-  it('lists the errands assigned to me, once it knows who I am', async () => {
-    mocks.query = `vy=mina&assignee=${mockSecondaryAdUsername}`;
-    useUserStore.setState({ user: { ...emptyUser, username: '', permissions: { canEditSupportManagement: true } } });
-    const { rerender } = renderList();
-    expect(mockedGet).not.toHaveBeenCalled();
-
-    useUserStore.setState({
-      user: { ...emptyUser, username: mockAdUsername, permissions: { canEditSupportManagement: true } },
-    });
-    rerender(<ErrandList />);
-    expect(await screen.findByRole('table')).toBeInTheDocument();
-    expect(mockedGet).toHaveBeenCalledWith(
-      expect.objectContaining({ filters: { ...NO_FILTERS, assignee: [mockAdUsername] } })
-    );
-    expect(screen.getByRole('heading', { level: 1, name: 'layout:side_nav.my_errands' })).toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: 'errands:column.assignee', expanded: false })).not.toBeInTheDocument();
-  });
-
   it('shows the latest errands first, with a link to each', async () => {
     renderList();
 

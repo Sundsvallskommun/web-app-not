@@ -8,8 +8,8 @@ const defaults = { page: 1, size: 12, sortKey: 'touched', direction: 'desc', fil
 
 describe('errandListHref', () => {
   it('keeps the filters and sorting, from the first page of the view', () => {
-    expect(errandListHref('vy=nya&page=4&size=30&sort=status,asc&priority=HIGH', 'mina')).toBe(
-      '/arenden?vy=mina&page=1&size=30&sort=status%2Casc&priority=HIGH'
+    expect(errandListHref('vy=nya&page=4&size=30&sort=status,asc&priority=HIGH', 'parkerade')).toBe(
+      '/arenden?vy=parkerade&page=1&size=30&sort=status%2Casc&priority=HIGH'
     );
     expect(errandListHref('', 'alla')).toBe('/arenden?page=1&size=12&sort=touched%2Cdesc');
   });

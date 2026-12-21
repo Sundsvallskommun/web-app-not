@@ -66,10 +66,13 @@ export default function SideNav() {
 
       <div className="flex flex-col gap-24">
         {sideNavGroups.map((group) => {
-          const groupLabel = t(`layout:side_nav.${group.labelKey}`);
+          const groupLabel = group.labelKey ? t(`layout:side_nav.${group.labelKey}`) : undefined;
           return (
-            <div key={group.labelKey} className={cx('flex flex-col gap-8', !open && 'items-center')}>
-              {open && (
+            <div
+              key={group.labelKey ?? group.items[0]?.labelKey}
+              className={cx('flex flex-col gap-8', !open && 'items-center')}
+            >
+              {open && groupLabel && (
                 <span aria-hidden className={cx('text-small font-bold', CONTENT_INSET)}>
                   {groupLabel}
                 </span>

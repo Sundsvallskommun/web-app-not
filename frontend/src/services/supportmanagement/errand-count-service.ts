@@ -1,7 +1,7 @@
 import { SupportErrandCountApiResponse } from '@data-contracts/backend/data-contracts';
 import { apiService } from '@services/api-service';
 
-export const ERRAND_COUNT_KEYS = ['mine', 'all', 'new', 'ongoing', 'suspended'] as const;
+export const ERRAND_COUNT_KEYS = ['all', 'new', 'ongoing', 'suspended'] as const;
 
 export type ErrandCountKey = (typeof ERRAND_COUNT_KEYS)[number];
 
