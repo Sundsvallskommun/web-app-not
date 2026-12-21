@@ -50,6 +50,8 @@ export interface MessageDraft {
   /** Emails only. */
   subject: string;
   body: string;
+  /** Emails only: the HTML part, when it is more than the body's text. */
+  htmlBody?: string;
   /** Files already on the errand; all but an SMS. */
   attachmentIds?: string[];
   /** To a related errand only: the relation the conversation is held for, and its topic should it be new. */
@@ -117,7 +119,7 @@ export const toInternationalPhone = (value: string): string => {
 // Kept in step with the backend's SupportSmsInput (backend/src/dtos/supportmanagement/support-message.input.ts).
 const SMS_NUMBER = /^\+467[02369]\d{7}$/;
 
-const escapeHtml = (text: string): string =>
+export const escapeHtml = (text: string): string =>
   text.replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;').replaceAll('"', '&quot;');
 
 /** The text as the email's HTML part, its line breaks kept. */
@@ -150,7 +152,7 @@ const BLOCK_ELEMENTS = 'p, div, li, tr, h1, h2, h3, h4, h5, h6, blockquote';
  * The text of an HTML body, its paragraphs and line breaks kept. Parsed into an inert document, so nothing in it runs or
  * loads; scripts and styles are dropped so that their code doesn't show as text.
  */
-const htmlToText = (html: string): string => {
+export const htmlToText = (html: string): string => {
   const body = new DOMParser().parseFromString(html, 'text/html').body;
   body.querySelectorAll('script, style').forEach((element) => {
     element.remove();

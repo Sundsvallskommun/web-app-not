@@ -284,10 +284,11 @@ describe('Meddelande', () => {
     expect(thread).toHaveFocus();
   });
 
-  it('replies to an email in the same thread, to the one who wrote it', async () => {
+  it('replies to an email in the same thread, to the one who wrote it, with the thread quoted below', async () => {
     const list = await showErrand();
     fireEvent.click(list.getByRole('button', { name: /Fråga om bygglov/ }));
     const panel = within(screen.getByRole('dialog', { name: 'Fråga om bygglov' }));
+    expect(panel.getByText('supporterrand:messages.reply_quote_note')).toBeInTheDocument();
 
     fireEvent.change(panel.getByRole('textbox', { name: 'supporterrand:messages.reply' }), {
       target: { value: 'Ungefär <två> veckor.' },
@@ -298,13 +299,62 @@ describe('Meddelande', () => {
       expect(sendSupportEmail).toHaveBeenCalledWith(ERRAND_ID, {
         recipients: [CUSTOMER_EMAIL],
         subject: 'Sv: Fråga om bygglov',
-        message: 'Ungefär <två> veckor.',
-        htmlMessage: '<p>Ungefär &lt;två&gt; veckor.</p>',
+        message: expect.stringMatching(
+          /^Ungefär <två> veckor\.\n\n\n-----Ursprungligt meddelande-----\nFrån: .+\n[\s\S]*Hur lång tid tar det\?$/
+        ) as string,
+        htmlMessage: expect.stringMatching(
+          /^<p>Ungefär &lt;två&gt; veckor\.<\/p><div style="border-top:[^"]*"><p><b>Från:<\/b>/
+        ) as string,
         attachmentIds: [],
         replyTo: 'question',
       });
     });
     expect(toast).toHaveBeenCalledWith({ status: 'success', message: 'supporterrand:messages.sent' });
+  });
+
+  it('folds what an email quotes, to be shown on request', async () => {
+    vi.mocked(getSupportMessages).mockResolvedValue([
+      {
+        ...question,
+        messageBody:
+          'Tack!\n\n-----Ursprungligt meddelande-----\nFrån: arende@example.com\n\nVi har tagit emot ditt ärende.',
+      },
+    ]);
+    const list = await showErrand();
+    fireEvent.click(list.getByRole('button', { name: /Fråga om bygglov/ }));
+    const panel = within(screen.getByRole('dialog', { name: 'Fråga om bygglov' }));
+    expect(panel.getByText('Tack!')).toBeInTheDocument();
+    expect(panel.queryByText(/Vi har tagit emot ditt ärende/)).not.toBeInTheDocument();
+
+    fireEvent.click(panel.getByRole('button', { name: 'supporterrand:messages.show_quote' }));
+
+    // Each quoted email its own text, apart from its header; the header line itself left out.
+    expect(panel.getByText('Vi har tagit emot ditt ärende.')).toBeInTheDocument();
+    expect(panel.getByText('Från:')).toBeInTheDocument();
+    expect(panel.queryByText(/Ursprungligt meddelande/)).not.toBeInTheDocument();
+    expect(panel.getByRole('button', { name: 'supporterrand:messages.hide_quote' })).toHaveAttribute(
+      'aria-expanded',
+      'true'
+    );
+  });
+
+  it('leaves out what a sent email quotes, as that is the thread above it', async () => {
+    vi.mocked(getSupportMessages).mockResolvedValue([
+      {
+        ...question,
+        direction: Direction.OUTBOUND,
+        sender: 'arende@example.com',
+        target: CUSTOMER_EMAIL,
+        messageBody: 'Två veckor.\n\n\n-----Ursprungligt meddelande-----\nFrån: kund@example.com\n\nHur lång tid?',
+      },
+    ]);
+    const list = await showErrand();
+    fireEvent.click(list.getByRole('button', { name: /Fråga om bygglov/ }));
+    const panel = within(screen.getByRole('dialog', { name: 'Fråga om bygglov' }));
+
+    expect(panel.getByText('Två veckor.')).toBeInTheDocument();
+    expect(panel.queryByRole('button', { name: 'supporterrand:messages.show_quote' })).not.toBeInTheDocument();
+    expect(panel.queryByText(/Hur lång tid\?/)).not.toBeInTheDocument();
   });
 
   it('says so when there are no channels to filter by', async () => {
