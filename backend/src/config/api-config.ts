@@ -13,6 +13,10 @@ export const APIS = [
     version: '3.0',
   },
   {
+    name: 'employee',
+    version: '2.0',
+  },
+  {
     name: 'estateinfo',
     version: '2.2',
   },

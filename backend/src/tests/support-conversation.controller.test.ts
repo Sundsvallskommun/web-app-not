@@ -48,6 +48,9 @@ const MESSAGE_ID = mockSupportAttachmentId;
 
 const ERRAND_URL = `${getApiBase('supportmanagement')}/${mockMunicipalityId}/${mockSupportNamespace}/errands/${mockSupportErrandId}`;
 const CONVERSATIONS_URL = `${ERRAND_URL}/communication/conversations`;
+const RELATIONS_URL = `${getApiBase('relations')}/${mockMunicipalityId}/relations`;
+// The errand's relations: any UUIDs do, as only their ids are compared.
+const errandRelations = { relations: [{ id: mockSupportAttachmentId }, { id: mockSupportNoteId }] };
 const FILE_NAME = 'Bilaga åäö.pdf';
 const FILE_CONTENT = Buffer.from('%PDF-1.4 bilaga');
 
@@ -77,6 +80,7 @@ describe('SupportConversationController', () => {
         [ERRAND_URL]: errand,
         [CONVERSATIONS_URL]: conversations,
         [`${CONVERSATIONS_URL}/${CONVERSATION_ID}`]: conversation,
+        [RELATIONS_URL]: errandRelations,
       };
       return Promise.resolve({ data: byUrl[url] ?? [], message: 'success' });
     });
@@ -144,6 +148,23 @@ describe('SupportConversationController', () => {
       expect(response.status).toBe(expected);
     });
 
+    it("answers 400 to an internal conversation with a relation the errand is not part of, as it would reach that relation's errand", async () => {
+      const response = await call('POST', '', { topic: 'Fråga', type: 'INTERNAL', relationIds: [mockOrganizationPartyId] });
+
+      expect(response.status).toBe(400);
+      expect(upstream.post).not.toHaveBeenCalled();
+      const relationsCall = (upstream.get.mock.calls as [{ url: string; params?: { filter?: string } }][]).find(
+        ([config]) => config.url === RELATIONS_URL,
+      );
+      expect(relationsCall?.[0].params?.filter).toContain(mockSupportErrandId);
+    });
+
+    it('starts an internal conversation with a relation of the errand, whatever the case of its id', async () => {
+      const response = await call('POST', '', { topic: 'Fråga', type: 'INTERNAL', relationIds: [mockSupportNoteId.toUpperCase()] });
+
+      expect(response.status).toBe(201);
+    });
+
     it.each([
       ['an unknown type', { ...newConversation, type: 'PRIVATE' }],
       ['a participant of an unknown kind', { ...newConversation, participants: [{ type: 'email', value: 'x' }] }],
@@ -187,6 +208,9 @@ describe('SupportConversationController', () => {
     const CITIZEN_URL = `${getApiBase('citizen')}/${mockMunicipalityId}/${mockCitizenPartyId}`;
     const byPerson = { id: MESSAGE_ID, createdBy: { type: 'partyId', value: mockCitizenPartyId }, content: 'Hej' };
     const byHandler = { id: CONVERSATION_ID, createdBy: { type: 'adAccount', value: mockAdUsername }, content: 'Hej' };
+    const OTHER_HANDLER = 'other01';
+    const EMPLOYEE_URL = `${getApiBase('employee')}/${mockMunicipalityId}/portalpersondata/PERSONAL/${OTHER_HANDLER}`;
+    const byOtherHandler = { id: mockSupportNoteId, createdBy: { type: 'adAccount', value: OTHER_HANDLER }, content: 'Vi tittar på det' };
     const auditLog = vi.spyOn(logger, 'info');
     const auditLines = () =>
       auditLog.mock.calls
@@ -194,10 +218,16 @@ describe('SupportConversationController', () => {
         .map(argument => (typeof argument === 'string' ? argument : JSON.stringify(argument)))
         .filter(line => line.startsWith('AUDIT'));
 
-    /** The errand, a page with the messages, and what Citizen answers for the person. */
-    const upstreamWith = (messages: object[], citizen: () => Promise<unknown>, errand: object = myErrand) => {
+    /** The errand, a page with the messages, and what Citizen answers for the person and Employee for another handler. */
+    const upstreamWith = (
+      messages: object[],
+      citizen: () => Promise<unknown>,
+      errand: object = myErrand,
+      employee: () => Promise<unknown> = () => Promise.resolve({ data: {}, message: 'success' }),
+    ) => {
       upstream.get.mockImplementation(({ url }: { url: string }) => {
         if (url === CITIZEN_URL) return citizen();
+        if (url === EMPLOYEE_URL) return employee();
         const byUrl: Record<string, unknown> = {
           [ERRAND_URL]: errand,
           [`${CONVERSATIONS_URL}/${CONVERSATION_ID}/messages`]: { content: messages, last: true },
@@ -239,6 +269,32 @@ describe('SupportConversationController', () => {
       await call('GET', `/${CONVERSATION_ID}/messages`);
 
       expect(upstream.get).not.toHaveBeenCalledWith(expect.objectContaining({ url: ERRAND_URL }));
+    });
+
+    it('names another handler, such as one of a related errand, from Employee, but not the signed-in one', async () => {
+      const employee = vi.fn().mockResolvedValue({ data: { givenname: mockFirstName, lastname: mockLastName }, message: 'success' });
+      upstreamWith([byOtherHandler, byHandler, byOtherHandler], vi.fn(), myErrand, employee);
+
+      const response = await call('GET', `/${CONVERSATION_ID}/messages`);
+
+      const named = { ...byOtherHandler, senderName: `${mockFirstName} ${mockLastName}` };
+      expect(await messagesOf(response)).toEqual([named, byHandler, named]);
+      expect(employee).toHaveBeenCalledTimes(1);
+      expect(upstream.get).not.toHaveBeenCalledWith(expect.objectContaining({ url: ERRAND_URL }));
+    });
+
+    it.each([
+      ['a handler Employee does not know', new HttpException(404, 'Not found'), false],
+      ['a lookup that fails, which is logged', new HttpException(500, 'Failed'), true],
+    ])('leaves the name out for %s, and still lists the messages', async (_label, error, logged) => {
+      const errorLog = vi.spyOn(logger, 'error').mockClear();
+      upstreamWith([byOtherHandler], vi.fn(), myErrand, vi.fn().mockRejectedValue(error));
+
+      const response = await call('GET', `/${CONVERSATION_ID}/messages`);
+
+      expect(response.status).toBe(200);
+      expect(await messagesOf(response)).toEqual([byOtherHandler]);
+      expect(JSON.stringify(errorLog.mock.calls).includes(OTHER_HANDLER)).toBe(logged);
     });
 
     it.each([

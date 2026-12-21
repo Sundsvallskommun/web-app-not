@@ -27,10 +27,11 @@ export const reachesEService = ({ channel, externalTags }: ErrandChannels): bool
 export const reachesMinaSidor = (errand: ErrandChannels): boolean =>
   errand.channel !== 'ESERVICE_INTERNAL' && ownerPartyIds(errand.stakeholders).length > 0;
 
-/** The channels a new message can go through on the errand, in the order offered. */
-export const newMessageTypes = (errand: ErrandChannels): NewMessageType[] => [
+/** The channels a new message can go through on the errand, in the order offered; a related errand only when it has one. */
+export const newMessageTypes = (errand: ErrandChannels, hasRelatedErrands = false): NewMessageType[] => [
   'EMAIL',
   ...(reachesMinaSidor(errand) ? (['MINA_SIDOR'] as const) : []),
   ...(reachesEService(errand) ? (['WEB_MESSAGE'] as const) : []),
   'SMS',
+  ...(hasRelatedErrands ? (['RELATED_ERRAND'] as const) : []),
 ];

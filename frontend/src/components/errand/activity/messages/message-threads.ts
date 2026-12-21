@@ -3,15 +3,19 @@ import {
   SupportCommunication,
   SupportCommunicationCommunicationTypeEnum as MessageType,
   SupportCommunicationDirectionEnum,
+  SupportConversationTypeEnum,
 } from '@data-contracts/backend/data-contracts';
-import { MinaSidorConversation } from '@stores/index';
+import { ErrandConversation } from '@stores/index';
 
 import { stakeholderName } from '../../details/stakeholders/stakeholder-helpers';
 
 /** A conversation on Mina sidor, which the errand's other messages are listed with. */
 export const MINA_SIDOR = 'MINA_SIDOR';
 
-export type ThreadType = MessageType | typeof MINA_SIDOR;
+/** A conversation with the handlers of a related errand, such as an uppdrag. */
+export const RELATED_ERRAND = 'RELATED_ERRAND';
+
+export type ThreadType = MessageType | typeof MINA_SIDOR | typeof RELATED_ERRAND;
 
 /** In the order the channels are offered. */
 export const THREAD_TYPES: readonly ThreadType[] = [
@@ -19,15 +23,16 @@ export const THREAD_TYPES: readonly ThreadType[] = [
   MessageType.SMS,
   MessageType.WEB_MESSAGE,
   MINA_SIDOR,
+  RELATED_ERRAND,
 ];
 
 export interface MessageThread {
   /** The first message's id. */
   id: string;
   type: ThreadType;
-  /** The conversation on Mina sidor the thread is. */
+  /** The conversation the thread is, on Mina sidor or with a related errand. */
   conversationId?: string;
-  /** The first message's subject; only emails have one. */
+  /** The first message's subject, which only emails have; for a related errand, the errand. */
   subject?: string;
   /** Oldest first. */
   messages: SupportCommunication[];
@@ -104,7 +109,7 @@ const toThread = (messages: SupportCommunication[], type?: ThreadType): MessageT
  * owners and the people who wrote, not the other handlers.
  */
 const minaSidorThread = (
-  { id, messages, writers }: MinaSidorConversation,
+  { id, messages, writers }: ErrandConversation,
   ownerIds: string[]
 ): MessageThread | undefined => {
   const thread = toThread(
@@ -117,14 +122,31 @@ const minaSidorThread = (
   return thread && { ...thread, conversationId: id, counterparts: thread.counterparts.filter(isParty) };
 };
 
+/** "AOT-26120045 – Nytt ärende"; the conversation's topic when the errand isn't known. */
+const relatedErrandLabel = ({ relatedErrand, topic }: ErrandConversation): string | undefined => {
+  if (!relatedErrand) return topic;
+  return relatedErrand.title ? `${relatedErrand.errandNumber} – ${relatedErrand.title}` : relatedErrand.errandNumber;
+};
+
+/** A conversation with the handlers of a related errand as a thread; its parties are those who wrote from there. */
+const relatedErrandThread = (conversation: ErrandConversation): MessageThread | undefined => {
+  const thread = toThread(conversation.messages, RELATED_ERRAND);
+  return thread && { ...thread, conversationId: conversation.id, subject: relatedErrandLabel(conversation) };
+};
+
+const toConversationThread = (conversation: ErrandConversation, ownerIds: string[]): MessageThread | undefined =>
+  conversation.type === SupportConversationTypeEnum.INTERNAL ?
+    relatedErrandThread(conversation)
+  : minaSidorThread(conversation, ownerIds);
+
 /**
  * The errand's messages in threads, the latest activity first: emails by the message ids they name, each SMS on its
- * own, all web messages in one, as an errand has one e-service to write to, and each conversation on Mina sidor.
- * `ownerIds`: the case owners' party ids, whom a handler writes to on Mina sidor.
+ * own, all web messages in one, as an errand has one e-service to write to, and each conversation, on Mina sidor or
+ * with a related errand. `ownerIds`: the case owners' party ids, whom a handler writes to on Mina sidor.
  */
 export const toThreads = (
   messages: SupportCommunication[],
-  conversations: MinaSidorConversation[] = [],
+  conversations: ErrandConversation[] = [],
   ownerIds: string[] = []
 ): MessageThread[] => {
   const ofType = (type: MessageType) => messages.filter(({ communicationType }) => communicationType === type);
@@ -135,7 +157,7 @@ export const toThreads = (
       ...ofType(MessageType.SMS).map((sms) => [sms]),
       ...(webMessages.length > 0 ? [webMessages] : []),
     ].map((thread) => toThread(thread)),
-    ...conversations.map((conversation) => minaSidorThread(conversation, ownerIds)),
+    ...conversations.map((conversation) => toConversationThread(conversation, ownerIds)),
   ]
     .filter((thread) => thread !== undefined)
     .sort((first, second) => bySent(second.latest, first.latest));

@@ -12,19 +12,28 @@ import { usePendingFiles } from '../../attachments/use-pending-files';
 import { SHORT_TEXT_MAX_LENGTH } from '../../shared/text-lengths';
 import MessageFilesFields, { MAX_MESSAGE_FILES } from './message-files-fields.component';
 import { hasRecipients, MessageDraft, NewMessageType, subjectMaxLength, takesFiles } from './message-helpers';
+import { RELATED_ERRAND } from './message-threads';
 import RecipientList from './recipient-list.component';
 import { SendOutcome } from './use-message-actions';
+import { MessageableErrand } from './use-messageable-errands';
 import { useRecipients } from './use-recipients';
 
 interface NewMessageForm {
   subject: string;
   body: string;
   attachmentIds: string[];
+  relationId: string;
 }
+
+/** "AOT-26120045 – Nytt ärende (Verksamheten)". */
+const relatedErrandLabel = ({ errandNumber, title, department }: MessageableErrand) =>
+  `${[errandNumber, title].filter(Boolean).join(' – ')} (${department})`;
 
 interface NewMessageModalProps {
   /** The channel chosen before the dialog opened. */
   type: NewMessageType;
+  /** The related errands a message can go to. */
+  relatedErrands?: MessageableErrand[];
   /** Sends what the handler entered; the dialog stays open meanwhile, and is closed by the caller when all went. */
   onSend: (draft: MessageDraft, files: File[]) => Promise<SendOutcome>;
   sending: boolean;
@@ -33,9 +42,9 @@ interface NewMessageModalProps {
 
 /**
  * "Nytt meddelande: <channel>": an email or SMS to the errand's stakeholders and anyone typed in, one message each, or a
- * message to the e-service the errand came from or to the case owners on Mina sidor.
+ * message to the e-service the errand came from, to the case owners on Mina sidor or to the handlers of a related errand.
  */
-const NewMessageModal = ({ type, onSend, sending, onClose }: NewMessageModalProps) => {
+const NewMessageModal = ({ type, relatedErrands = [], onSend, sending, onClose }: NewMessageModalProps) => {
   const { t } = useTranslation();
   const id = useId();
   const errand = useErrandStore((store) => store.errand);
@@ -47,13 +56,24 @@ const NewMessageModal = ({ type, onSend, sending, onClose }: NewMessageModalProp
     register,
     handleSubmit,
     formState: { errors },
-  } = useForm<NewMessageForm>({ defaultValues: { attachmentIds: [] } });
+  } = useForm<NewMessageForm>({
+    defaultValues: { attachmentIds: [], relationId: relatedErrands[0]?.relationId ?? '' },
+  });
   const { fieldProps, files } = usePendingFiles();
   const errandFiles = attachmentsState.status === 'loaded' ? attachmentsState.attachments : [];
   const email = type === 'EMAIL';
   const toRecipients = hasRecipients(type);
   const withFiles = takesFiles(type);
   const tooManyFiles = withFiles && files.added.length > MAX_MESSAGE_FILES;
+  const toRelatedErrand = type === RELATED_ERRAND;
+
+  /** As Draken names the conversation: "<this errand> - <the other>". */
+  const relationOf = (relationId: string) => {
+    const related = relatedErrands.find((candidate) => candidate.relationId === relationId);
+    if (!related) return undefined;
+    const topic = [errand?.errandNumber, related.errandNumber].filter(Boolean).join(' - ');
+    return { id: related.relationId, topic };
+  };
 
   const required = (message: string) => (value: string) => !!value.trim() || message;
 
@@ -70,6 +90,7 @@ const NewMessageModal = ({ type, onSend, sending, onClose }: NewMessageModalProp
         subject: form.subject,
         body: form.body,
         attachmentIds: withFiles ? form.attachmentIds : [],
+        ...(toRelatedErrand && { relation: relationOf(form.relationId) }),
       },
       withFiles ? files.added : []
     );
@@ -158,6 +179,18 @@ const NewMessageModal = ({ type, onSend, sending, onClose }: NewMessageModalProp
               }}
             />
           </>
+        : null}
+        {toRelatedErrand ?
+          <FormControl id={`${id}-related-errand`} className="w-full" required>
+            <FormLabel>{t('supporterrand:messages.related_errand')}</FormLabel>
+            <Select className="w-full" {...register('relationId', { shouldUnregister: true })}>
+              {relatedErrands.map((related) => (
+                <Select.Option key={related.relationId} value={related.relationId}>
+                  {relatedErrandLabel(related)}
+                </Select.Option>
+              ))}
+            </Select>
+          </FormControl>
         : null}
         {email ?
           <FormControl id={`${id}-subject`} className="w-full" required invalid={!!errors.subject}>
