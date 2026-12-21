@@ -1,9 +1,7 @@
-import { isUUID } from 'class-validator';
 import { Body, Controller, Get, HttpCode, Param, Post, Req, UseBefore } from 'routing-controllers';
 import { OpenAPI, ResponseSchema } from 'routing-controllers-openapi';
 
 import { SupportHandoverInput, SupportHandoverPreviewInput } from '@/dtos/supportmanagement/support-handover.input';
-import { HttpException } from '@/exceptions/HttpException';
 import { RequestWithUser } from '@/interfaces/auth.interface';
 import authMiddleware from '@/middlewares/auth.middleware';
 import { hasPermissions } from '@/middlewares/permissions.middleware';
@@ -14,17 +12,10 @@ import {
 } from '@/responses/supportmanagement/support-handover.response';
 import ApiService from '@/services/api.service';
 import { handOverErrand, listHandoverTargets, previewHandover } from '@/services/supportmanagement/support-handover.service';
+import { assertIdempotencyKey } from '@/utils/assert-idempotency-key';
 import { assertIfMatch } from '@/utils/assert-if-match';
 import { assertUuid } from '@/utils/assert-uuid';
 import { STRICT_VALIDATION } from '@/utils/strict-validation';
-
-/** The client makes the key once per handover it means to make, and sends it again on every retry of it. */
-const assertIdempotencyKey = (key: string | undefined): string => {
-  if (!key || !isUUID(key)) {
-    throw new HttpException(400, 'Idempotency-Key must be a UUID');
-  }
-  return key;
-};
 
 @Controller('/supportmanagement')
 @UseBefore(authMiddleware, hasPermissions(['canEditSupportManagement']))

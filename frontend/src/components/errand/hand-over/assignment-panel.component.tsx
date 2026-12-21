@@ -1,29 +1,31 @@
 'use client';
 
 import {
-  Button,
-  Checkbox,
-  FormControl,
-  FormHelperText,
-  FormLabel,
-  Input,
-  Textarea,
-  useSnackbar,
-} from '@sk-web-gui/react';
+  SupportRequestInput,
+  SupportRequestResult,
+  SupportRequestTarget,
+} from '@data-contracts/backend/data-contracts';
+import { getSupportRequestTargets, sendSupportRequest } from '@services/supportmanagement/support-request-service';
+import { Button, FormControl, FormHelperText, FormLabel, Input, Textarea, useSnackbar } from '@sk-web-gui/react';
 import { useErrandStore } from '@stores/index';
-import { useId, useState } from 'react';
+import { randomUuid } from '@utils/random-uuid';
+import { useEffect, useId, useRef, useState } from 'react';
 import { useFormState } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 
+import { useAttachments } from '../attachments/use-attachments';
 import { ErrandFormValues } from '../form/errand-form-values';
 import { StoredErrand } from '../save/stored-errand';
+import { isConflict } from '../save/use-save-errand';
 import SidePanel from '../shared/side-panel.component';
+import AssignmentContents from './assignment-contents.component';
+import ContactReasonSelect from './contact-reason-select.component';
 import { Notice } from './hand-over-layout.component';
-import HandOverRegistration from './hand-over-registration.component';
+import HandOverMessage from './hand-over-message.component';
 import HandOverTargetSelect from './hand-over-target-select.component';
-import { useHandOver } from './use-hand-over';
+import { Loading } from './loading';
 
-// Kept in step with the backend's SupportHandoverInput (backend/src/dtos/supportmanagement/support-handover.input.ts).
+// Kept in step with the backend's SupportRequestInput (backend/src/dtos/supportmanagement/support-request.input.ts).
 const TITLE_MAX_LENGTH = 255;
 
 interface AssignmentPanelProps {
@@ -34,36 +36,114 @@ interface AssignmentPanelProps {
 }
 
 /**
- * "Skicka uppdrag till verksamhet": hands the errand over to another namespace, which makes an errand of its own from
- * it, while the errand stays open here with its status. The handler names and describes what the verksamhet should do,
- * and may choose the new errand's categorization and contact reason, and whether the attachments go with it. A namespace
- * gets one errand per errand, so one already sent to cannot be chosen again.
+ * What did not go with a sent uppdrag, as translation keys. The backend has logged each; the handler is told so they can
+ * finish it by hand.
+ */
+const missingParts = (result: SupportRequestResult, message: string): string[] => [
+  ...(result.relationId ? [] : ['supporterrand:assignment.missing_relation']),
+  ...(result.failedAttachmentIds.length > 0 ? ['supporterrand:assignment.missing_attachments'] : []),
+  ...(message && !result.messageSent ? ['supporterrand:assignment.missing_message'] : []),
+];
+
+/**
+ * "Skicka uppdrag till verksamhet": sends a support request, an errand of the verksamhet's own made from the handler's
+ * choices, while the errand stays open here with its status. The handler names and describes what the verksamhet should
+ * do, chooses which stakeholders and attachments go with it, may choose a contact reason and write a message to the
+ * receiving handler. The verksamhet's categorization is fixed ("Förfrågan från NOT"), so only those that have it are
+ * offered. Any number of uppdrag may go to the same verksamhet.
  */
 const AssignmentPanel = ({ errand, onSent, onClose }: AssignmentPanelProps) => {
   const { t } = useTranslation();
   const toast = useSnackbar();
   const id = useId();
-  const handover = useHandOver(errand, { closeErrand: false });
+  const [targets, setTargets] = useState<Loading<SupportRequestTarget[]>>({ state: 'loading' });
+  const [namespace, setNamespace] = useState('');
+  const [contactReason, setContactReason] = useState('');
+  const [message, setMessage] = useState('');
+  const { state: attachments } = useAttachments(errand.id);
   const { isDirty } = useFormState<ErrandFormValues>();
   const saving = useErrandStore((store) => store.pendingSaves > 0);
   const [title, setTitle] = useState('');
   const [description, setDescription] = useState('');
-  const [shareAttachments, setShareAttachments] = useState(true);
+  const [stakeholderIndexes, setStakeholderIndexes] = useState<number[]>([]);
+  const [attachmentIds, setAttachmentIds] = useState<string[]>([]);
+  const [sending, setSending] = useState(false);
+  const [failed, setFailed] = useState(false);
+  // One key per request while the panel is open: a retry of the same request finishes the errand a lost answer left
+  // behind, while a changed request is a new uppdrag with a key of its own.
+  const idempotencyKeys = useRef(new Map<string, string>());
 
-  const ready = handover.preview?.state === 'loaded' && !!title.trim() && !isDirty && !saving;
+  useEffect(() => {
+    getSupportRequestTargets().then(
+      (value) => {
+        setTargets({ state: 'loaded', value });
+      },
+      () => {
+        setTargets({ state: 'failed' });
+      }
+    );
+  }, []);
+
+  const loadedTargets = targets.state === 'loaded' ? targets.value : [];
+  const target = loadedTargets.find((candidate) => candidate.namespace === namespace);
+  const ready = !!target && !!title.trim() && !isDirty && !saving && !sending;
+
+  const chooseNamespace = (chosen: string) => {
+    setNamespace(chosen);
+    setContactReason('');
+    setFailed(false);
+  };
 
   const onSend = async () => {
-    const handed = await handover.handOver({ shareAttachments, title, description });
-    if (handed.outcome !== 'done') return;
-    toast({
-      status: 'success',
-      message: t('supporterrand:assignment.sent', {
-        target: handover.targetName(handed.result.namespace),
-        errandNumber: handed.result.errandNumber,
-      }),
-    });
-    onSent();
-    onClose();
+    const trimmedMessage = message.trim();
+    const input: SupportRequestInput = {
+      targetNamespace: namespace,
+      title: title.trim(),
+      ...(description.trim() && { description: description.trim() }),
+      ...(contactReason && { contactReason }),
+      stakeholderIndexes: [...stakeholderIndexes].sort((first, second) => first - second),
+      attachmentIds,
+      ...(trimmedMessage && { message: trimmedMessage }),
+    };
+    const request = JSON.stringify(input);
+    const key = idempotencyKeys.current.get(request) ?? randomUuid();
+    idempotencyKeys.current.set(request, key);
+    setSending(true);
+    setFailed(false);
+    try {
+      const result = await sendSupportRequest(errand.id, input, key, errand.version);
+      const sent = t(
+        result.errandNumber ? 'supporterrand:assignment.sent' : 'supporterrand:assignment.sent_without_number',
+        {
+          target: target?.displayName ?? result.namespace,
+          errandNumber: result.errandNumber,
+        }
+      );
+      const missing = missingParts(result, trimmedMessage);
+      toast(
+        missing.length === 0 ?
+          { status: 'success', message: sent }
+          // Stays until closed: the handler has something left to do.
+        : {
+            status: 'warning',
+            message: [sent, ...missing.map((part) => t(part))].join(' '),
+            duration: null,
+            closeable: true,
+          }
+      );
+      onSent();
+      onClose();
+    } catch (error) {
+      // The stakeholders were chosen from the errand as read; the view asks the handler to read it again.
+      if (isConflict(error)) {
+        useErrandStore.getState().markStale();
+        onClose();
+        return;
+      }
+      setFailed(true);
+    } finally {
+      setSending(false);
+    }
   };
 
   return (
@@ -72,7 +152,7 @@ const AssignmentPanel = ({ errand, onSent, onClose }: AssignmentPanelProps) => {
       onClose={onClose}
       footer={
         <>
-          <Button variant="secondary" onClick={onClose} disabled={handover.sending}>
+          <Button variant="secondary" onClick={onClose} disabled={sending}>
             {t('common:cancel')}
           </Button>
           <Button
@@ -80,7 +160,7 @@ const AssignmentPanel = ({ errand, onSent, onClose }: AssignmentPanelProps) => {
             color="vattjom"
             onClick={() => void onSend()}
             disabled={!ready}
-            loading={handover.sending}
+            loading={sending}
             loadingText={t('supporterrand:assignment.sending')}
           >
             {t('supporterrand:assignment.submit')}
@@ -93,7 +173,7 @@ const AssignmentPanel = ({ errand, onSent, onClose }: AssignmentPanelProps) => {
         <Notice type="warning">{t('supporterrand:hand_over.unsaved')}</Notice>
       : null}
 
-      <HandOverTargetSelect handover={handover} allowEarlier={false} />
+      <HandOverTargetSelect targets={targets} value={namespace} onChange={chooseNamespace} />
 
       <FormControl id={`${id}-title`} className="w-full" required>
         <FormLabel>{t('supporterrand:assignment.title_label')}</FormLabel>
@@ -122,21 +202,20 @@ const AssignmentPanel = ({ errand, onSent, onClose }: AssignmentPanelProps) => {
         <FormHelperText>{t('supporterrand:assignment.description_hint')}</FormHelperText>
       </FormControl>
 
-      <HandOverRegistration handover={handover} />
+      <ContactReasonSelect reasons={target?.contactReasons ?? []} value={contactReason} onChange={setContactReason} />
 
-      <FormControl id={`${id}-attachments`} className="w-full">
-        <Checkbox
-          checked={shareAttachments}
-          onChange={(event) => {
-            setShareAttachments(event.target.checked);
-          }}
-        >
-          {t('supporterrand:assignment.share_attachments')}
-        </Checkbox>
-        <FormHelperText>{t('supporterrand:assignment.share_attachments_hint')}</FormHelperText>
-      </FormControl>
+      <AssignmentContents
+        stakeholders={errand.stakeholders ?? []}
+        stakeholderIndexes={stakeholderIndexes}
+        onStakeholdersChange={setStakeholderIndexes}
+        attachments={attachments}
+        attachmentIds={attachmentIds}
+        onAttachmentsChange={setAttachmentIds}
+      />
 
-      {handover.failed ?
+      <HandOverMessage value={message} onChange={setMessage} />
+
+      {failed ?
         <Notice type="error">{t('supporterrand:assignment.failed')}</Notice>
       : null}
     </SidePanel>

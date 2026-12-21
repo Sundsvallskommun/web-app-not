@@ -280,18 +280,19 @@
     "card_title": "Åtgärder",
     "title": "Åtgärder för kunden",
     "visible": "Syns för kunden på Mina sidor",
-    "empty": "Inga åtgärder för kunden.",
+    "empty": "Inga åtgärder har skickats till kunden.",
     "add": "Lägg till",
     "add_title": "Ny åtgärd för kunden",
     "edit_title": "Redigera åtgärd för kunden",
-    "created": "Skapad {{date}}",
     "remove_title": "Ta bort åtgärd för kunden",
     "remove_question": "Vill du ta bort {{title}}?",
     "added": "Åtgärden lades till",
     "saved": "Åtgärden sparades",
     "removed": "Åtgärden togs bort",
     "failed": "Kunde inte spara åtgärden.",
-    "remove_failed": "Kunde inte ta bort åtgärden."
+    "remove_failed": "Kunde inte ta bort åtgärden.",
+    "sent_on": "Skickad {{date}}",
+    "done": "Klar"
   },
   "notes": {
     "empty": "Inga anteckningar.",
@@ -477,6 +478,7 @@
     "earlier": "Ärendet finns redan hos {{target}}. Inget nytt ärende skapas där, men ärendet avslutas här.",
     "earlier_with_number": "Ärendet finns redan hos {{target}} som {{errandNumber}}. Inget nytt ärende skapas där, men ärendet avslutas här.",
     "loading_preview": "Hämtar förslag…",
+    "loading_targets": "Hämtar valbara verksamheter",
     "preview_failed": "Kunde inte hämta hur ärendet registreras hos mottagaren.",
     "registration": "Så ska ärendet registreras hos mottagaren",
     "no_categorization": "Mottagaren kategoriserar inte sina ärenden.",
@@ -503,30 +505,39 @@
     "sending": "Överlämnar",
     "done": "Ärendet överlämnades till {{target}} som {{errandNumber}} och avslutades",
     "done_without_message": "Ärendet överlämnades till {{target}} som {{errandNumber}} och avslutades, men meddelandet kunde inte skickas",
-    "failed": "Kunde inte överlämna ärendet. Försök igen.",
-    "sent_before": "{{target}} – uppdrag redan skickat",
-    "sent_before_with_number": "{{target}} – redan skickat som {{errandNumber}}"
+    "failed": "Kunde inte överlämna ärendet. Försök igen."
   },
   "measures": {
     "new": "Nytt",
     "new_assignment": "Skicka uppdrag till verksamhet",
-    "new_add": "Skapa åtgärd för kund"
+    "new_add": "Skapa åtgärd för kund",
+    "empty_title": "Inga åtgärder än",
+    "empty_text": "Skicka uppdrag till andra verksamheter eller skapa åtgärder som kunden ska göra. Du följer upp status för allt härifrån."
   },
   "assignment": {
     "title": "Skicka uppdrag till verksamhet",
-    "info": "Ett ärende skapas hos verksamheten. Ärendet finns kvar hos er med samma status.",
+    "info": "Ett ärende skapas hos verksamheten, kategoriserat som Förfrågan från NOT, med de parter och bilagor du väljer. Ärendet finns kvar hos er med samma status.",
     "title_label": "Rubrik",
     "title_placeholder": "Vad ska verksamheten göra?",
     "description": "Beskrivning",
     "description_placeholder": "Beskriv behovet, plats och tider",
     "description_hint": "Lämnas den tom följer ärendets beskrivning med.",
-    "share_attachments": "Dela ärendets bilagor",
-    "share_attachments_hint": "Alla bilagor följer med, eller ingen.",
+    "contents": "Det här följer med uppdraget",
+    "stakeholders": "Parter",
+    "no_stakeholders": "Ärendet har inga parter.",
+    "attachments": "Bilagor",
+    "no_attachments": "Ärendet har inga bilagor.",
+    "attachments_failed": "Kunde inte hämta ärendets bilagor.",
     "submit": "Skicka uppdrag",
     "sending": "Skickar uppdrag",
-    "sent": "Uppdraget skickades till {{target}} som {{errandNumber}}",
+    "sent": "Uppdraget skickades till {{target}} som {{errandNumber}}.",
+    "sent_without_number": "Uppdraget skickades till {{target}}, men ärendenumret kunde inte hämtas.",
+    "missing_relation": "Det kunde inte kopplas till det här ärendet och visas därför inte bland uppdragen här.",
+    "missing_attachments": "Alla bilagor kom inte med. Bifoga dem i ärendet hos verksamheten.",
+    "missing_message": "Meddelandet kunde inte skickas.",
     "failed": "Kunde inte skicka uppdraget. Försök igen.",
     "list_title": "Uppdrag till verksamheter",
-    "list_empty": "Inga uppdrag har skickats."
+    "list_empty": "Inga uppdrag har skickats.",
+    "sent_on": "Skickad {{date}}"
   }
 }

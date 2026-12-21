@@ -21,11 +21,13 @@ import { useTranslation } from 'react-i18next';
 
 import { StoredErrand } from '../save/stored-errand';
 import { useSaveErrand } from '../save/use-save-errand';
+import { Loading } from './loading';
 
 /** The relation SupportManagement makes from the errand to the one it hands it over to. */
 export const HANDOVER_RELATION_TYPE = 'HANDOVER';
 
-type Loading<T> = { state: 'loading' } | { state: 'failed' } | { state: 'loaded'; value: T };
+/** The relation from the errand to one an uppdrag created; kept in step with backend/src/config/support-request.ts. */
+export const SUPPORT_REQUEST_RELATION_TYPE = 'SUPPORT_REQUEST';
 
 /** The handover from this errand to the namespace, if it has been handed over there before. */
 const earlierHandover = (relations: ErrandRelation[], namespace: string): ErrandRelation | undefined =>
@@ -48,22 +50,15 @@ export const targetDisplayName = (targets: SupportHandoverTarget[], namespace: s
  */
 export type HandOverOutcome = { outcome: 'done'; result: SupportHandoverResult } | { outcome: 'conflict' | 'failed' };
 
-/** What the handler decides besides the namespace and the categorization: an uppdrag also names and describes the errand. */
-export interface HandOverDetails {
-  shareAttachments: boolean;
-  title?: string;
-  description?: string;
-}
-
 /**
  * The state of handing an errand over: the namespaces to choose from, how the errand would be registered in the one
  * chosen, the handler's choices for the new errand and the handover itself. Each namespace keeps its preview while the
  * dialog is open, and its idempotency key, so a retry after a failure never makes a second errand.
  *
- * With `closeErrand` the errand is closed too, as from the Mer menu: that is a write to the errand, so it waits for the
- * errand's other saves, is checked against the version they leave, and the closed errand replaces the one held.
+ * The errand is closed too, as from the Mer menu: that is a write to the errand, so it waits for the errand's other
+ * saves, is checked against the version they leave, and the closed errand replaces the one held.
  */
-export const useHandOver = (errand: StoredErrand, { closeErrand }: { closeErrand: boolean }) => {
+export const useHandOver = (errand: StoredErrand) => {
   const { t } = useTranslation();
   const { write } = useSaveErrand();
   const errandId = errand.id;
@@ -126,18 +121,16 @@ export const useHandOver = (errand: StoredErrand, { closeErrand }: { closeErrand
     );
   };
 
-  /** Hands the errand over with the handler's choices, and closes it with `closeErrand`. */
-  const handOver = async ({ shareAttachments, title, description }: HandOverDetails): Promise<HandOverOutcome> => {
+  /** Hands the errand over with the handler's choices, and closes it. */
+  const handOver = async (): Promise<HandOverOutcome> => {
     if (!namespace) return { outcome: 'failed' };
     const key = idempotencyKeys.current.get(namespace) ?? randomUuid();
     idempotencyKeys.current.set(namespace, key);
     const deepest = labelPath.at(-1)?.id;
     const input = {
       targetNamespace: namespace,
-      closeErrand,
-      shareAttachments,
-      ...(title?.trim() && { title: title.trim() }),
-      ...(description?.trim() && { description: description.trim() }),
+      closeErrand: true,
+      shareAttachments: true,
       labelIds: deepest ? [deepest] : [],
       ...(contactReason && { contactReason }),
       ...(message.trim() && { message: message.trim() }),
@@ -145,9 +138,6 @@ export const useHandOver = (errand: StoredErrand, { closeErrand }: { closeErrand
     setSending(true);
     setFailed(false);
     try {
-      if (!closeErrand) {
-        return { outcome: 'done', result: await handOverErrand(errandId, input, key) };
-      }
       let result: SupportHandoverResult | undefined;
       const outcome = await write(
         errand,

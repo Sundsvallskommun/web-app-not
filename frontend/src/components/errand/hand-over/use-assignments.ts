@@ -9,7 +9,10 @@ import { getHandoverTargets } from '@services/supportmanagement/support-handover
 import { getErrandRelations } from '@services/supportmanagement/support-relation-service';
 import { useCallback, useEffect, useState } from 'react';
 
-import { HANDOVER_RELATION_TYPE, targetDisplayName } from './use-hand-over';
+import { HANDOVER_RELATION_TYPE, SUPPORT_REQUEST_RELATION_TYPE, targetDisplayName } from './use-hand-over';
+
+/** An uppdrag is a support request; one sent before those, and a handover from the Mer menu, show as handovers. */
+const ASSIGNMENT_RELATION_TYPES = new Set([SUPPORT_REQUEST_RELATION_TYPE, HANDOVER_RELATION_TYPE]);
 
 /** An uppdrag: the errand handed over to a verksamhet, as far as NOT can read it. */
 export interface Assignment {
@@ -18,7 +21,13 @@ export interface Assignment {
   target: string;
   title?: string;
   errandNumber?: string;
+  /** When it was sent: when the relation was made. */
+  sent?: string;
+  /** The status as CaseStatus words it, e.g. "Inskickat". */
   status?: string;
+  /** The status code in the target namespace, e.g. NEW, which picks the label's colour. */
+  statusCode?: string;
+  caseType?: string;
 }
 
 const toAssignment = (relation: ErrandRelation, targets: SupportHandoverTarget[]): Assignment => {
@@ -27,12 +36,15 @@ const toAssignment = (relation: ErrandRelation, targets: SupportHandoverTarget[]
     target: targetDisplayName(targets, relation.related.namespace ?? ''),
     ...(relation.relatedTitle && { title: relation.relatedTitle }),
     ...(relation.relatedErrand?.errandNumber && { errandNumber: relation.relatedErrand.errandNumber }),
+    ...(relation.created && { sent: relation.created }),
     ...(relation.relatedErrand?.status && { status: relation.relatedErrand.status }),
+    ...(relation.relatedStatus && { statusCode: relation.relatedStatus }),
+    ...(relation.relatedErrand?.caseType && { caseType: relation.relatedErrand.caseType }),
   };
 };
 
 /**
- * The uppdrag sent from the errand: the errands it was handed over to, read from its relations. One handed over from
+ * The uppdrag sent from the errand: the errands it sent support requests to or was handed over to, read from its relations. One handed over from
  * the Mer menu is among them too. `undefined` while they are read, and when they cannot be.
  */
 export const useAssignments = (errandId: string | undefined) => {
@@ -46,7 +58,8 @@ export const useAssignments = (errandId: string | undefined) => {
           relations
             .filter(
               (relation) =>
-                relation.type === HANDOVER_RELATION_TYPE && relation.direction === ErrandRelationDirectionEnum.OUTGOING
+                ASSIGNMENT_RELATION_TYPES.has(relation.type) &&
+                relation.direction === ErrandRelationDirectionEnum.OUTGOING
             )
             .map((relation) => toAssignment(relation, targets))
         );

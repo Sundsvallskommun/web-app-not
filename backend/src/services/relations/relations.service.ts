@@ -11,6 +11,7 @@ import {
   relationsPath,
   SUPPORTMANAGEMENT_RELATION_SERVICE,
 } from '@/config/relations';
+import { SUPPORT_REQUEST_RELATION_TYPE } from '@/config/support-request';
 import { namespaceErrandsPath, supportErrandsPath } from '@/config/supportmanagement';
 import { CaseStatusResponse } from '@/data-contracts/casestatus/data-contracts';
 import { Direction, Relation, RelationPagedResponse, ResourceIdentifier } from '@/data-contracts/relations/data-contracts';
@@ -35,6 +36,14 @@ const directionOf = (relation: Relation, errandId: string): RelationDirection =>
 const otherEnd = (relation: Relation, errandId: string): ResourceIdentifier =>
   directionOf(relation, errandId) === RelationDirection.OUTGOING ? relation.target : relation.source;
 
+/** An errand in a SupportManagement namespace, as a resource in Relations. */
+const supportManagementErrand = (errandId: string, namespace: string): ResourceIdentifier => ({
+  resourceId: errandId,
+  type: ERRAND_RESOURCE_TYPE,
+  service: SUPPORTMANAGEMENT_RELATION_SERVICE,
+  namespace,
+});
+
 const isRemovable = (relation: Relation, errandId: string): boolean =>
   relation.type === LINK_RELATION_TYPE && relation.source.resourceId === errandId;
 
@@ -45,10 +54,11 @@ const findRelations = async (apiService: ApiService, errandId: string, user: Use
   return res.data.relations ?? [];
 };
 
-/** The other errand as CaseStatus shows it, and its title, as SupportManagement has it. */
+/** The other errand as CaseStatus shows it, and its title and status code, as SupportManagement has them. */
 interface ResolvedErrand {
   caseStatus?: CaseStatusResponse;
   title?: string;
+  status?: string;
 }
 
 /**
@@ -64,14 +74,22 @@ const resolveRelatedErrand = async (apiService: ApiService, related: ResourceIde
   try {
     const { data: errand } = await apiService.get<Errand>({ url: namespaceErrandsPath(namespace, related.resourceId), sentBy: user });
     const caseStatus = errand.errandNumber ? await findLinkableErrand(apiService, errand.errandNumber, related.resourceId, user) : undefined;
-    return { ...(caseStatus && { caseStatus }), ...(errand.title && { title: errand.title }) };
+    return {
+      ...(caseStatus && { caseStatus }),
+      ...(errand.title && { title: errand.title }),
+      ...(errand.status && { status: errand.status }),
+    };
   } catch (error) {
     logger.warn(`Related errand ${namespace}/${related.resourceId} left unresolved`, error);
     return {};
   }
 };
 
-const toErrandRelation = (relation: Relation & { id: string }, errandId: string, { caseStatus, title }: ResolvedErrand = {}): ErrandRelation => ({
+const toErrandRelation = (
+  relation: Relation & { id: string },
+  errandId: string,
+  { caseStatus, title, status }: ResolvedErrand = {},
+): ErrandRelation => ({
   id: relation.id,
   type: relation.type,
   direction: directionOf(relation, errandId),
@@ -80,6 +98,7 @@ const toErrandRelation = (relation: Relation & { id: string }, errandId: string,
   related: otherEnd(relation, errandId),
   ...(caseStatus && { relatedErrand: caseStatus }),
   ...(title && { relatedTitle: title }),
+  ...(status && { relatedStatus: status }),
 });
 
 /** The errand's relations in both directions, each with the errand at the other end resolved where it can be. */
@@ -116,7 +135,7 @@ export const createErrandRelation = async (
 
   const relation: Relation = {
     type: LINK_RELATION_TYPE,
-    source: { resourceId: errandId, type: ERRAND_RESOURCE_TYPE, service: SUPPORTMANAGEMENT_RELATION_SERVICE, namespace: SUPPORTMANAGEMENT_NAMESPACE },
+    source: supportManagementErrand(errandId, SUPPORTMANAGEMENT_NAMESPACE),
     target: {
       resourceId: caseId,
       type: ERRAND_RESOURCE_TYPE,
@@ -131,6 +150,39 @@ export const createErrandRelation = async (
     throw new HttpException(502, 'Relations did not say where the relation was saved');
   }
   return toErrandRelation({ ...relation, id }, errandId, { caseStatus: relatedErrand });
+};
+
+/**
+ * Relates NOT's errand to the errand an uppdrag created in another namespace, unless an earlier try of the same uppdrag
+ * already did; returns the relation's id. No errand is read here: the caller has just read or created both.
+ */
+export const ensureSupportRequestRelation = async (
+  apiService: ApiService,
+  errandId: string,
+  { namespace, errandId: createdErrandId }: { namespace: string; errandId: string },
+  user: User,
+): Promise<string> => {
+  // Asked for by both ends, so the one relation it can be is found however many the errand has.
+  const filter = `type:'${SUPPORT_REQUEST_RELATION_TYPE}' and source.resourceId:'${errandId}' and target.resourceId:'${createdErrandId}'`;
+  const { data } = await apiService.get<RelationPagedResponse>({ url: relationsPath(), params: { filter }, sentBy: user });
+  const existing = data.relations?.find(
+    relation =>
+      relation.type === SUPPORT_REQUEST_RELATION_TYPE && relation.source.resourceId === errandId && relation.target.resourceId === createdErrandId,
+  );
+  if (existing?.id) {
+    return existing.id;
+  }
+  const relation: Relation = {
+    type: SUPPORT_REQUEST_RELATION_TYPE,
+    source: supportManagementErrand(errandId, SUPPORTMANAGEMENT_NAMESPACE),
+    target: supportManagementErrand(createdErrandId, namespace),
+  };
+  const res = await apiService.post<unknown>({ url: relationsPath(), data: relation, sentBy: user });
+  const id = idFromLocation(res.location);
+  if (!id) {
+    throw new HttpException(502, 'Relations did not say where the relation was saved');
+  }
+  return id;
 };
 
 /** Removes a link the errand made. A relation it is not part of answers 404; one it did not make itself, 403. */

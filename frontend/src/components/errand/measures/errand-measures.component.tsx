@@ -13,6 +13,7 @@ import AssignmentPanel from '../hand-over/assignment-panel.component';
 import { useAssignments } from '../hand-over/use-assignments';
 import { isStoredErrand } from '../save/stored-errand';
 import RemoveModal from '../shared/remove-modal.component';
+import ActionGroup from './action-group.component';
 import CustomerActionItem from './customer-action-item.component';
 import { customerActionsOf, StoredMeasure } from './measure-helpers';
 import MeasureModal from './measure-modal.component';
@@ -108,16 +109,21 @@ const ErrandMeasures = ({ errand }: { errand?: EnrichedSupportErrand }) => {
         </>
       }
     >
-      {errand?.id ?
-        <AssignmentList assignments={assignments} />
-      : null}
-      <section className="flex flex-col gap-8">
-        <div className="flex flex-wrap items-baseline gap-x-12">
-          <h3 className="text-label-medium mb-0">{t('supporterrand:customer_actions.title')}</h3>
-          <span className="text-small text-dark-secondary">{t('supporterrand:customer_actions.visible')}</span>
+      {assignments?.length === 0 && customerActions.length === 0 ?
+        <div className="flex flex-col gap-4">
+          <p className="m-0 text-label-medium">{t('supporterrand:measures.empty_title')}</p>
+          <p className="m-0 text-small text-dark-secondary max-w-[42rem]">{t('supporterrand:measures.empty_text')}</p>
         </div>
-        {customerActions.length > 0 ?
-          <ul aria-label={t('supporterrand:customer_actions.title')} className="list-none m-0 p-0">
+      : <>
+          {errand?.id ?
+            <AssignmentList assignments={assignments} />
+          : null}
+          <ActionGroup
+            title={t('supporterrand:customer_actions.title')}
+            count={customerActions.length}
+            note={t('supporterrand:customer_actions.visible')}
+            empty={t('supporterrand:customer_actions.empty')}
+          >
             {customerActions.map((measure) => (
               <CustomerActionItem
                 key={measure.id}
@@ -125,9 +131,9 @@ const ErrandMeasures = ({ errand }: { errand?: EnrichedSupportErrand }) => {
                 {...(editable && { onEdit: edit, onRemove: remove })}
               />
             ))}
-          </ul>
-        : <p className="m-0 italic text-dark-secondary">{t('supporterrand:customer_actions.empty')}</p>}
-      </section>
+          </ActionGroup>
+        </>
+      }
     </ErrandCard>
   );
 };

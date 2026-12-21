@@ -3,38 +3,47 @@
 import { Label } from '@sk-web-gui/react';
 import { useTranslation } from 'react-i18next';
 
+import { NEW_STATUS, ONGOING_STATUS } from '../../../config/supportmanagement';
+import ActionCard from '../measures/action-card.component';
+import ActionGroup from '../measures/action-group.component';
+import { formatMeasureDate } from '../measures/measure-helpers';
 import { Assignment } from './use-assignments';
+
+/** The target errand's status code picks the colour: new is blue, ongoing green and any other grey. */
+const statusColor = (statusCode?: string) => {
+  if (statusCode === NEW_STATUS) return { color: 'vattjom', inverted: false } as const;
+  if (statusCode === ONGOING_STATUS) return { color: 'gronsta', inverted: false } as const;
+  return { color: 'tertiary', inverted: true } as const;
+};
 
 /** "Uppdrag till verksamheter": what the verksamheter were asked to do, with their errands' status there. */
 const AssignmentList = ({ assignments }: { assignments?: Assignment[] }) => {
   const { t } = useTranslation();
 
   return (
-    <section className="flex flex-col gap-8">
-      <h3 className="text-label-medium mb-0">{t('supporterrand:assignment.list_title')}</h3>
-      {assignments?.length ?
-        <ul aria-label={t('supporterrand:assignment.list_title')} className="list-none m-0 p-0">
-          {assignments.map((assignment) => (
-            <li
-              key={assignment.relationId}
-              className="flex items-start gap-8 py-12 border-b-1 border-divider last:border-b-0"
-            >
-              <div className="grow min-w-0 flex flex-col gap-4 break-words">
-                <span>{assignment.title ?? assignment.errandNumber ?? assignment.target}</span>
-                <span className="text-small text-dark-secondary">
-                  {[assignment.target, assignment.errandNumber].filter(Boolean).join(' · ')}
-                </span>
-              </div>
-              {assignment.status ?
-                <Label rounded inverted>
-                  {assignment.status}
-                </Label>
-              : null}
-            </li>
-          ))}
-        </ul>
-      : <p className="m-0 italic text-dark-secondary">{t('supporterrand:assignment.list_empty')}</p>}
-    </section>
+    <ActionGroup
+      title={t('supporterrand:assignment.list_title')}
+      count={assignments?.length}
+      empty={t('supporterrand:assignment.list_empty')}
+    >
+      {assignments?.map((assignment) => (
+        <ActionCard
+          key={assignment.relationId}
+          title={assignment.title ?? assignment.errandNumber ?? assignment.target}
+          facts={[
+            [assignment.target, assignment.errandNumber, assignment.caseType].filter(Boolean).join(' '),
+            assignment.sent && t('supporterrand:assignment.sent_on', { date: formatMeasureDate(assignment.sent) }),
+          ]}
+          status={
+            assignment.status ?
+              <Label rounded {...statusColor(assignment.statusCode)} className="whitespace-nowrap">
+                {assignment.status}
+              </Label>
+            : null
+          }
+        />
+      ))}
+    </ActionGroup>
   );
 };
 
