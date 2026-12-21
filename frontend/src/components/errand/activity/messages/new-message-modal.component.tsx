@@ -29,6 +29,13 @@ interface NewMessageForm {
 const relatedErrandLabel = ({ errandNumber, title, department }: MessageableErrand) =>
   `${[errandNumber, title].filter(Boolean).join(' – ')} (${department})`;
 
+/** The relation chosen, and the topic as Draken names the conversation: "<this errand> - <the other>". */
+const relationOf = (relatedErrands: MessageableErrand[], relationId: string, errandNumber?: string) => {
+  const related = relatedErrands.find((candidate) => candidate.relationId === relationId);
+  if (!related) return undefined;
+  return { id: related.relationId, topic: [errandNumber, related.errandNumber].filter(Boolean).join(' - ') };
+};
+
 interface NewMessageModalProps {
   /** The channel chosen before the dialog opened. */
   type: NewMessageType;
@@ -67,14 +74,6 @@ const NewMessageModal = ({ type, relatedErrands = [], onSend, sending, onClose }
   const tooManyFiles = withFiles && files.added.length > MAX_MESSAGE_FILES;
   const toRelatedErrand = type === RELATED_ERRAND;
 
-  /** As Draken names the conversation: "<this errand> - <the other>". */
-  const relationOf = (relationId: string) => {
-    const related = relatedErrands.find((candidate) => candidate.relationId === relationId);
-    if (!related) return undefined;
-    const topic = [errand?.errandNumber, related.errandNumber].filter(Boolean).join(' - ');
-    return { id: related.relationId, topic };
-  };
-
   const required = (message: string) => (value: string) => !!value.trim() || message;
 
   const submit = handleSubmit(async (form) => {
@@ -90,7 +89,7 @@ const NewMessageModal = ({ type, relatedErrands = [], onSend, sending, onClose }
         subject: form.subject,
         body: form.body,
         attachmentIds: withFiles ? form.attachmentIds : [],
-        ...(toRelatedErrand && { relation: relationOf(form.relationId) }),
+        ...(toRelatedErrand && { relation: relationOf(relatedErrands, form.relationId, errand?.errandNumber) }),
       },
       withFiles ? files.added : []
     );
