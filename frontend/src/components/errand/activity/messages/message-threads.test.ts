@@ -3,11 +3,12 @@ import {
   SupportCommunication,
   SupportCommunicationCommunicationTypeEnum as MessageType,
   SupportCommunicationDirectionEnum as Direction,
+  SupportConversationTypeEnum,
 } from '@data-contracts/backend/data-contracts';
 import { describe, expect, it } from 'vitest';
 
 import { messageText, recipientProblem, replySubject, subjectMaxLength } from './message-helpers';
-import { partyName, toThreads } from './message-threads';
+import { MessageThread, partyName, toThreads } from './message-threads';
 
 const email = (
   id: string,
@@ -89,6 +90,31 @@ describe('toThreads', () => {
     expect(thread?.attachments).toBe(1);
     expect(thread?.counterparts).toEqual(['kund@example.com']);
     expect(thread?.latest.communicationID).toBe('answer');
+  });
+
+  it('sends what a handler wrote to a related errand to its number once known, not counted as a party', () => {
+    const conversation = (relatedErrand?: { errandNumber: string }) => ({
+      id: 'internal',
+      type: SupportConversationTypeEnum.INTERNAL,
+      topic: 'KC-2020-000002 - KC-2020-000001',
+      relationIds: ['relation'],
+      ...(relatedErrand && { relatedErrand }),
+      messages: [
+        { communicationID: 'theirs', direction: Direction.INBOUND, sender: 'other-handler', sent: '2026-01-01' },
+        { communicationID: 'mine', direction: Direction.OUTBOUND, sent: '2026-01-02' },
+      ],
+      writers: {},
+      handlers: {},
+    });
+    const sentTo = (thread?: MessageThread) =>
+      thread?.messages.find(({ communicationID }) => communicationID === 'mine')?.recipients;
+
+    const [known] = toThreads([], [conversation({ errandNumber: 'KC-2020-000001' })]);
+    expect(sentTo(known)).toEqual(['KC-2020-000001']);
+    expect(known?.counterparts).toEqual(['other-handler']);
+
+    const [unknown] = toThreads([], [conversation()]);
+    expect(sentTo(unknown)).toBeUndefined();
   });
 });
 

@@ -128,10 +128,28 @@ const relatedErrandLabel = ({ relatedErrand, topic }: ErrandConversation): strin
   return relatedErrand.title ? `${relatedErrand.errandNumber} – ${relatedErrand.title}` : relatedErrand.errandNumber;
 };
 
-/** A conversation with the handlers of a related errand as a thread; its parties are those who wrote from there. */
+/**
+ * A conversation with the handlers of a related errand as a thread; what a handler wrote there went to that errand, by
+ * its number once known. Its parties are those who wrote from there.
+ */
 const relatedErrandThread = (conversation: ErrandConversation): MessageThread | undefined => {
-  const thread = toThread(conversation.messages, RELATED_ERRAND);
-  return thread && { ...thread, conversationId: conversation.id, subject: relatedErrandLabel(conversation) };
+  const errandNumber = conversation.relatedErrand?.errandNumber;
+  const thread = toThread(
+    conversation.messages.map((message) =>
+      message.direction === SupportCommunicationDirectionEnum.OUTBOUND && errandNumber ?
+        { ...message, recipients: [errandNumber] }
+      : message
+    ),
+    RELATED_ERRAND
+  );
+  return (
+    thread && {
+      ...thread,
+      conversationId: conversation.id,
+      subject: relatedErrandLabel(conversation),
+      counterparts: thread.counterparts.filter((address) => address !== errandNumber),
+    }
+  );
 };
 
 const toConversationThread = (conversation: ErrandConversation, ownerIds: string[]): MessageThread | undefined =>
