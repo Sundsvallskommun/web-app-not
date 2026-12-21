@@ -27,13 +27,12 @@ describe('useErrandCounts', () => {
     useUiStore.setState({ errandCounts: {} });
   });
 
-  it('counts my errands, all errands and every status group', async () => {
+  it('counts all errands and every status group', async () => {
     const { result } = renderHook(() => useErrandCounts());
 
     await waitFor(() => {
-      expect(result.current).toEqual({ mine: 4, all: 4, new: 4, ongoing: 4, suspended: 4 });
+      expect(result.current).toEqual({ all: 4, new: 4, ongoing: 4, suspended: 4 });
     });
-    expect(mockedCount).toHaveBeenCalledWith({ assignedTo: [mockAdUsername] });
     expect(mockedCount).toHaveBeenCalledWith({});
     expect(mockedCount).toHaveBeenCalledWith({ status: ['ONGOING', 'PENDING'] });
     expect(mockedCount).toHaveBeenCalledWith({ status: ['SUSPENDED'] });
@@ -67,13 +66,13 @@ describe('useErrandCounts', () => {
   it('polls every minute', async () => {
     vi.useFakeTimers();
     renderHook(() => useErrandCounts());
-    expect(mockedCount).toHaveBeenCalledTimes(5);
+    expect(mockedCount).toHaveBeenCalledTimes(4);
 
     await act(async () => {
       await vi.advanceTimersByTimeAsync(60_000);
     });
 
-    expect(mockedCount).toHaveBeenCalledTimes(10);
+    expect(mockedCount).toHaveBeenCalledTimes(8);
   });
 
   it('fetches nothing without the handler permission', () => {

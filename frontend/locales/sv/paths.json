@@ -4,7 +4,7 @@
     "description": "Beskrivning utav inloggningssidan"
   },
   "/oversikt": {
-    "title": "Översikt"
+    "title": "Mitt arbete"
   },
   "/arenden": {
     "title": "Ärenden"

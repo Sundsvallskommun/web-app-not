@@ -1,7 +1,7 @@
 import { NEW_STATUSES, ONGOING_STATUSES, SUSPENDED_STATUSES } from '../../config/supportmanagement';
 import { ErrandFilters, ListFilterKey } from './errand-filters';
 
-const ERRAND_LIST_VIEWS = ['alla', 'mina', 'nya', 'oppna', 'parkerade'] as const;
+const ERRAND_LIST_VIEWS = ['alla', 'nya', 'oppna', 'parkerade'] as const;
 
 /** The lists in the side nav, all shown on /arenden. */
 export type ErrandListView = (typeof ERRAND_LIST_VIEWS)[number];
@@ -16,7 +16,6 @@ interface ViewSetup {
 
 const VIEWS: Record<ErrandListView, ViewSetup> = {
   alla: { labelKey: 'all_errands' },
-  mina: { labelKey: 'my_errands', fixedFilter: 'assignee' },
   nya: { labelKey: 'new_errands', fixedFilter: 'status', statuses: NEW_STATUSES },
   oppna: { labelKey: 'ongoing_errands', fixedFilter: 'status', statuses: ONGOING_STATUSES },
   parkerade: { labelKey: 'suspended_errands', fixedFilter: 'status', statuses: SUSPENDED_STATUSES },
@@ -30,9 +29,7 @@ export const viewLabelKey = (view: ErrandListView): string => `layout:side_nav.$
 export const fixedFilterOf = (view: ErrandListView): ListFilterKey | undefined => VIEWS[view].fixedFilter;
 
 /** The filters the view lists by: the user's, with the view's own in place of its fixed filter. */
-export const viewFilters = (view: ErrandListView, filters: ErrandFilters, username: string): ErrandFilters => {
+export const viewFilters = (view: ErrandListView, filters: ErrandFilters): ErrandFilters => {
   const { fixedFilter, statuses } = VIEWS[view];
-  if (fixedFilter === 'status') return { ...filters, status: statuses ?? [] };
-  if (fixedFilter === 'assignee') return { ...filters, assignee: [username] };
-  return filters;
+  return fixedFilter === 'status' ? { ...filters, status: statuses ?? [] } : filters;
 };
