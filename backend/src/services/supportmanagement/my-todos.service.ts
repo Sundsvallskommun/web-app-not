@@ -24,11 +24,15 @@ const isMyOpenTodo =
     !DONE_STATUSES.includes(measure.status ?? '');
 
 /** Open errands with an open to-do the user is responsible for. */
-const myTodosFilter = (username: string): string =>
-  [
-    `exists(measures.type:'${SupportMeasureType.INTERNAL}' and measures.responsibleUser:'${username}' and ${DONE_STATUSES.map(status => `measures.status!'${status}'`).join(' and ')})`,
-    ...[...CLOSED_ERRAND_STATUSES].map(status => `status!'${status}'`),
-  ].join(' and ');
+const myTodosFilter = (username: string): string => {
+  const todoConditions = [
+    `measures.type:'${SupportMeasureType.INTERNAL}'`,
+    `measures.responsibleUser:'${username}'`,
+    ...DONE_STATUSES.map(status => `measures.status!'${status}'`),
+  ];
+  const openErrandConditions = [...CLOSED_ERRAND_STATUSES].map(status => `status!'${status}'`);
+  return [`exists(${todoConditions.join(' and ')})`, ...openErrandConditions].join(' and ');
+};
 
 const todosOf = (errand: Errand, username: string): SupportTodo[] => {
   if (!errand.id || errand.version === undefined) return [];
