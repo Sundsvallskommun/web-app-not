@@ -133,6 +133,7 @@ const AssignmentPanel = ({ errand, onSent, onClose }: AssignmentPanelProps) => {
             closeable: true,
           }
       );
+      if (result.relationId) useErrandStore.getState().relationsChanged();
       onSent();
       onClose();
     } catch (error) {

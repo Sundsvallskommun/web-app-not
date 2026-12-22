@@ -7,7 +7,7 @@ import {
 } from '@data-contracts/backend/data-contracts';
 import { getHandoverTargets } from '@services/supportmanagement/support-handover-service';
 import { getErrandRelations } from '@services/supportmanagement/support-relation-service';
-import { ErrandConversation } from '@stores/index';
+import { ErrandConversation, useErrandStore } from '@stores/index';
 import { useEffect, useState } from 'react';
 
 import { targetDisplayName } from '../../hand-over/use-hand-over';
@@ -60,20 +60,27 @@ export const toMessageableErrands = (
   });
 };
 
-/** The related errands a message can go to; none while they are read, or when they can't be. */
+/**
+ * The related errands a message can go to; none while they are first read, or when they can't be. Read again when NOT
+ * makes a relation from the errand, such as an uppdrag, keeping the ones read before meanwhile.
+ */
 export const useMessageableErrands = (
   errandId: string | undefined,
   conversations: ErrandConversation[]
 ): MessageableErrand[] => {
-  const [read, setRead] = useState<{ relations: ErrandRelation[]; targets: SupportHandoverTarget[] }>();
+  const relationsVersion = useErrandStore((store) => store.relationsVersion);
+  const [read, setRead] = useState<{
+    errandId: string;
+    relations: ErrandRelation[];
+    targets: SupportHandoverTarget[];
+  }>();
 
   useEffect(() => {
-    setRead(undefined);
     if (!errandId) return;
     let current = true;
     Promise.all([getErrandRelations(errandId), getHandoverTargets().catch(() => [])]).then(
       ([relations, targets]) => {
-        if (current) setRead({ relations, targets });
+        if (current) setRead({ errandId, relations, targets });
       },
       (error: unknown) => {
         console.error('Failed to fetch the related errands a message can go to.', error);
@@ -82,7 +89,7 @@ export const useMessageableErrands = (
     return () => {
       current = false;
     };
-  }, [errandId]);
+  }, [errandId, relationsVersion]);
 
-  return read ? toMessageableErrands(read.relations, conversations, read.targets) : [];
+  return read && read.errandId === errandId ? toMessageableErrands(read.relations, conversations, read.targets) : [];
 };

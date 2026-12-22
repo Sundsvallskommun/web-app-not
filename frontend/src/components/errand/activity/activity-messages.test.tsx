@@ -31,7 +31,17 @@ import { getErrandRelations } from '@services/supportmanagement/support-relation
 import { getAdmins } from '@services/user-service/admin-service';
 import { emptyUser } from '@services/user-service/defaults';
 import { useErrandStore, useUserStore } from '@stores/index';
-import { BoundFunctions, cleanup, fireEvent, queries, render, screen, waitFor, within } from '@testing-library/react';
+import {
+  act,
+  BoundFunctions,
+  cleanup,
+  fireEvent,
+  queries,
+  render,
+  screen,
+  waitFor,
+  within,
+} from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import ErrandActivity from './errand-activity.component';
@@ -703,6 +713,19 @@ describe('Meddelande', () => {
 
         showUppdrag();
         await showErrand();
+        fireEvent.click(screen.getByRole('button', { name: 'supporterrand:messages.new_title' }));
+        expect(
+          await screen.findByRole('menuitem', { name: 'supporterrand:messages.via.RELATED_ERRAND' })
+        ).toBeVisible();
+      });
+
+      it('offers a new message to an uppdrag sent while the errand is open, without reading it again', async () => {
+        await showErrand();
+        showUppdrag();
+        act(() => {
+          useErrandStore.getState().relationsChanged();
+        });
+
         fireEvent.click(screen.getByRole('button', { name: 'supporterrand:messages.new_title' }));
         expect(
           await screen.findByRole('menuitem', { name: 'supporterrand:messages.via.RELATED_ERRAND' })
