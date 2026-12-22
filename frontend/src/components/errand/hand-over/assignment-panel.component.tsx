@@ -4,7 +4,6 @@ import {
   SupportRequestInput,
   SupportRequestResult,
   SupportRequestTarget,
-  SupportRequestTargetSystemEnum,
 } from '@data-contracts/backend/data-contracts';
 import { getSupportRequestTargets, sendSupportRequest } from '@services/supportmanagement/support-request-service';
 import { Button, FormControl, FormHelperText, FormLabel, Input, Textarea, useSnackbar } from '@sk-web-gui/react';
@@ -53,8 +52,7 @@ const missingParts = (result: SupportRequestResult, message: string): string[] =
  * receiving handler. The verksamhet's categorization is fixed ("Förfrågan från NOT"), so only those that have it are
  * offered. Any number of uppdrag may go to the same verksamhet.
  *
- * A Casedata verksamhet (MEX) takes no contact reason or message yet: those fields stay in view, locked, and a notice
- * names the gaps.
+ * A Casedata verksamhet (MEX) takes the same, except a contact reason: Casedata has none, so none are offered for it.
  */
 const AssignmentPanel = ({ errand, onSent, onClose }: AssignmentPanelProps) => {
   const { t } = useTranslation();
@@ -91,7 +89,6 @@ const AssignmentPanel = ({ errand, onSent, onClose }: AssignmentPanelProps) => {
 
   const loadedTargets = targets.state === 'loaded' ? targets.value : [];
   const target = loadedTargets.find((candidate) => candidate.namespace === namespace);
-  const toCasedata = target?.system === SupportRequestTargetSystemEnum.CASE_DATA;
   const ready = !!target && !!title.trim() && !isDirty && !saving && !sending;
 
   const chooseNamespace = (chosen: string) => {
@@ -101,13 +98,12 @@ const AssignmentPanel = ({ errand, onSent, onClose }: AssignmentPanelProps) => {
   };
 
   const onSend = async () => {
-    // Casedata takes no contact reason or message yet: whatever was chosen for another verksamhet stays behind.
-    const trimmedMessage = toCasedata ? '' : message.trim();
+    const trimmedMessage = message.trim();
     const input: SupportRequestInput = {
       targetNamespace: namespace,
       title: title.trim(),
       ...(description.trim() && { description: description.trim() }),
-      ...(contactReason && !toCasedata && { contactReason }),
+      ...(contactReason && { contactReason }),
       stakeholderKeys: [...stakeholderKeys].sort(),
       includePlaces: includePlaces && (errand.places?.length ?? 0) > 0,
       attachmentIds,
@@ -184,10 +180,6 @@ const AssignmentPanel = ({ errand, onSent, onClose }: AssignmentPanelProps) => {
 
       <HandOverTargetSelect targets={targets} value={namespace} onChange={chooseNamespace} />
 
-      {toCasedata ?
-        <Notice type="warning">{t('supporterrand:assignment.casedata_gaps', { target: target.displayName })}</Notice>
-      : null}
-
       <FormControl id={`${id}-title`} className="w-full" required>
         <FormLabel>{t('supporterrand:assignment.title_label')}</FormLabel>
         <Input
@@ -215,10 +207,7 @@ const AssignmentPanel = ({ errand, onSent, onClose }: AssignmentPanelProps) => {
         <FormHelperText>{t('supporterrand:assignment.description_hint')}</FormHelperText>
       </FormControl>
 
-      {/* Casedata cannot take these yet: shown locked, the notice above says why, rather than hidden. */}
-      <fieldset disabled={toCasedata} className="contents">
-        <ContactReasonSelect reasons={target?.contactReasons ?? []} value={contactReason} onChange={setContactReason} />
-      </fieldset>
+      <ContactReasonSelect reasons={target?.contactReasons ?? []} value={contactReason} onChange={setContactReason} />
 
       <AssignmentContents
         stakeholders={errand.stakeholders ?? []}
@@ -232,9 +221,7 @@ const AssignmentPanel = ({ errand, onSent, onClose }: AssignmentPanelProps) => {
         onAttachmentsChange={setAttachmentIds}
       />
 
-      <fieldset disabled={toCasedata} className="contents">
-        <HandOverMessage value={message} onChange={setMessage} />
-      </fieldset>
+      <HandOverMessage value={message} onChange={setMessage} />
 
       {failed ?
         <Notice type="error">{t('supporterrand:assignment.failed')}</Notice>

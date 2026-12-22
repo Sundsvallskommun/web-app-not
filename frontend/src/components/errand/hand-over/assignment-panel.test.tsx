@@ -149,24 +149,16 @@ describe('AssignmentPanel', () => {
     expect(useErrandStore.getState().relationsVersion).toBe(relationsVersion + 1);
   });
 
-  it('sends stakeholders, places and attachments to Casedata, but no contact reason or message, which it shows locked', async () => {
+  it('sends an uppdrag to Casedata as to any verksamhet, offering no contact reason as Casedata has none', async () => {
     const { onClose } = renderPanel();
-    await chooseTarget();
-    typeTitle('Dra fram el');
-    fireEvent.change(screen.getByLabelText('supporterrand:hand_over.contact_reason'), { target: { value: 'Fråga' } });
-    fireEvent.change(screen.getByLabelText('supporterrand:hand_over.message'), { target: { value: 'Ring kunden' } });
     await chooseTarget(CASEDATA_TARGET);
+    typeTitle('Dra fram el');
     fireEvent.click(screen.getByLabelText('Bolaget AB (CONTACT)'));
     fireEvent.click(screen.getByLabelText('Granlovägen 1, SUNDSVALL BALDER 4'));
     fireEvent.click(await screen.findByLabelText('karta.pdf'));
-    fireEvent.change(screen.getByLabelText('supporterrand:assignment.description'), {
-      target: { value: 'Till scenen' },
-    });
+    fireEvent.change(screen.getByLabelText('supporterrand:hand_over.message'), { target: { value: 'Ring kunden' } });
 
-    expect(screen.getByText('supporterrand:assignment.casedata_gaps')).toBeInTheDocument();
-    expect(screen.getByLabelText(/supporterrand:assignment.title_label/)).toBeEnabled();
-    expect(screen.getByLabelText('Bolaget AB (CONTACT)')).toBeEnabled();
-    expect(screen.getByLabelText('supporterrand:hand_over.message')).toBeDisabled();
+    expect(screen.queryByLabelText('supporterrand:hand_over.contact_reason')).not.toBeInTheDocument();
 
     fireEvent.click(submit());
 
@@ -178,10 +170,10 @@ describe('AssignmentPanel', () => {
       {
         targetNamespace: CASEDATA_TARGET,
         title: 'Dra fram el',
-        description: 'Till scenen',
         stakeholderKeys: ['contact-key'],
         includePlaces: true,
         attachmentIds: [ATTACHMENT_ID],
+        message: 'Ring kunden',
       },
       expect.stringMatching(/^[0-9a-f-]{36}$/),
       3

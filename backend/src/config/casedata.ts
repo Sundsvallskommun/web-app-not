@@ -31,6 +31,9 @@ export const casedataRequestTarget = (namespace: string): CasedataRequestTarget 
 /** The status a Casedata errand starts with, as Draken's forward sets it. */
 export const CASEDATA_NEW_STATUS = 'Ärende inkommit';
 
+/** How a Casedata conversation message names a handler as its writer, as Draken names them. */
+export const AD_ACCOUNT_IDENTIFIER = 'adAccount';
+
 /** Extra parameter MEX shows as the errand's meaning: the uppdrag's title, as Casedata errands have none. */
 export const CASE_MEANING_PARAMETER = 'caseMeaning';
 

@@ -67,6 +67,7 @@ const CONFIGS_URL = `${SUPPORTMANAGEMENT}/namespace-configs`;
 const CASEDATA_ERRANDS_URL = `${getApiBase('case-data')}/${mockMunicipalityId}/${mockCasedataRequestNamespace}/errands`;
 const CASEDATA_CREATED_URL = `${CASEDATA_ERRANDS_URL}/${mockCaseDataErrandId}`;
 const CASEDATA_ATTACHMENTS_URL = `${CASEDATA_CREATED_URL}/attachments`;
+const CASEDATA_CONVERSATIONS_URL = `${CASEDATA_CREATED_URL}/communication/conversations`;
 const ORGANIZATION_NUMBER_URL = `${getApiBase('legalentity')}/${mockMunicipalityId}/${mockOrganizationPartyId}/organizationnumber`;
 const metadataUrl = (namespace: string) => `${SUPPORTMANAGEMENT}/${mockMunicipalityId}/${namespace}/metadata`;
 
@@ -130,6 +131,8 @@ interface UpstreamWorld {
   metadataFails?: boolean;
   /** What Casedata's search for an earlier try answers. */
   casedataFound?: object[];
+  /** The conversations the Casedata errand holds already. */
+  casedataConversations?: object[];
   /** The files the Casedata errand holds already. */
   casedataAttachments?: object[];
   /** What LegalEntity answers for the company's organization number: a sole trader's is a personal number. */
@@ -151,6 +154,7 @@ const upstreamHas = ({
   metadataFails = false,
   casedataFound = [],
   casedataAttachments = [],
+  casedataConversations = [],
   organizationNumber = mockOrganizationNumberDigits,
 }: UpstreamWorld = {}) => {
   upstream.get.mockImplementation(({ url }: { url: string }) => {
@@ -188,6 +192,7 @@ const upstreamHas = ({
     if (url === CONVERSATIONS_URL) return ok(conversations);
     if (url === CASEDATA_ERRANDS_URL) return ok({ content: casedataFound });
     if (url === CASEDATA_ATTACHMENTS_URL) return ok(casedataAttachments);
+    if (url === CASEDATA_CONVERSATIONS_URL) return ok(casedataConversations);
     if (url === ORGANIZATION_NUMBER_URL) return ok(organizationNumber);
     if (url === CASEDATA_CREATED_URL) return ok({ id: Number(mockCaseDataErrandId), errandNumber: mockCaseDataErrandNumber });
     return Promise.reject(new Error(`unexpected GET ${url}`));
@@ -203,6 +208,8 @@ const upstreamHas = ({
     if (url === CONVERSATIONS_URL) return ok(undefined, `/conversations/${mockHandoverConversationId}`);
     if (url === `${CONVERSATIONS_URL}/${mockHandoverConversationId}/messages`) return ok(undefined);
     if (url === CASEDATA_ATTACHMENTS_URL) return ok(undefined, '/attachments/1');
+    if (url === CASEDATA_CONVERSATIONS_URL) return ok(undefined, `/conversations/${mockHandoverConversationId}`);
+    if (url === `${CASEDATA_CONVERSATIONS_URL}/${mockHandoverConversationId}/messages`) return ok(undefined);
     if (url === CASEDATA_ERRANDS_URL) return ok(undefined, `/${mockMunicipalityId}/${mockCasedataRequestNamespace}/errands/${mockCaseDataErrandId}`);
     return Promise.reject(new Error(`unexpected POST ${url}`));
   });
@@ -523,14 +530,52 @@ describe('SupportRequestController', () => {
       expect(postedTo(CASEDATA_ERRANDS_URL)[0]?.data).toMatchObject({ description: 'Titta på lampan' });
     });
 
-    it.each([
-      ['a contact reason', { contactReason: 'Fråga' }],
-      ['a message', { message: 'Hej' }],
-    ])('refuses %s, which it cannot take yet, creating nothing', async (_case, body) => {
-      const response = await sendToCasedata(body);
+    it('refuses a contact reason, which Casedata has none of, creating nothing', async () => {
+      const response = await sendToCasedata({ contactReason: 'Fråga' });
 
       expect(response.status).toBe(400);
       expect(upstream.post).not.toHaveBeenCalled();
+    });
+
+    it('writes the message in an internal Uppdrag conversation held with the relation, naming the handler as its writer', async () => {
+      const response = await sendToCasedata({ message: 'Ring kunden' });
+
+      expect(response.status).toBe(201);
+      expect(postedTo(CASEDATA_CONVERSATIONS_URL).map(({ data }) => data)).toEqual([
+        { topic: 'Uppdrag', type: 'INTERNAL', relationIds: [mockRelationId] },
+      ]);
+      const [posted] = postedTo(`${CASEDATA_CONVERSATIONS_URL}/${mockHandoverConversationId}/messages`);
+      expect(JSON.parse((posted?.data as FormData).get('message') as string)).toEqual({
+        content: 'Ring kunden',
+        attachmentIds: [],
+        createdBy: { type: 'adAccount', value: mockUser.username },
+      });
+      expect(((await response.json()) as { data: { messageSent: boolean } }).data.messageSent).toBe(true);
+    });
+
+    it('on a retry, leaves out the message when its conversation was started', async () => {
+      upstreamHas({
+        casedataFound: [
+          {
+            id: Number(mockCaseDataErrandId),
+            extraParameters: [{ key: 'supportRequestKey', values: [mockIdempotencyKey] }],
+          },
+        ],
+        relations: [
+          {
+            id: mockRelationId,
+            type: 'SUPPORT_REQUEST',
+            source: { resourceId: mockSupportErrandId },
+            target: { resourceId: mockCaseDataErrandId },
+          },
+        ],
+        casedataConversations: [{ id: mockHandoverConversationId, type: 'INTERNAL', topic: 'Uppdrag', relationIds: [mockRelationId] }],
+      });
+
+      const response = await sendToCasedata({ message: 'Ring kunden' });
+
+      expect(response.status).toBe(201);
+      expect(postedTo(`${CASEDATA_CONVERSATIONS_URL}/${mockHandoverConversationId}/messages`)).toEqual([]);
     });
 
     it('sends the chosen stakeholders, the company with its organization number and the person by party id', async () => {
