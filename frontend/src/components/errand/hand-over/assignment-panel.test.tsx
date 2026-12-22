@@ -149,20 +149,23 @@ describe('AssignmentPanel', () => {
     expect(useErrandStore.getState().relationsVersion).toBe(relationsVersion + 1);
   });
 
-  it('sends only the title and description to Casedata, showing what it cannot take locked and naming the gaps', async () => {
+  it('sends stakeholders, places and attachments to Casedata, but no contact reason or message, which it shows locked', async () => {
     const { onClose } = renderPanel();
     await chooseTarget();
     typeTitle('Dra fram el');
-    fireEvent.click(screen.getByLabelText('Bolaget AB (CONTACT)'));
+    fireEvent.change(screen.getByLabelText('supporterrand:hand_over.contact_reason'), { target: { value: 'Fråga' } });
     fireEvent.change(screen.getByLabelText('supporterrand:hand_over.message'), { target: { value: 'Ring kunden' } });
     await chooseTarget(CASEDATA_TARGET);
+    fireEvent.click(screen.getByLabelText('Bolaget AB (CONTACT)'));
+    fireEvent.click(screen.getByLabelText('Granlovägen 1, SUNDSVALL BALDER 4'));
+    fireEvent.click(await screen.findByLabelText('karta.pdf'));
     fireEvent.change(screen.getByLabelText('supporterrand:assignment.description'), {
       target: { value: 'Till scenen' },
     });
 
     expect(screen.getByText('supporterrand:assignment.casedata_gaps')).toBeInTheDocument();
     expect(screen.getByLabelText(/supporterrand:assignment.title_label/)).toBeEnabled();
-    expect(screen.getByLabelText('Bolaget AB (CONTACT)')).toBeDisabled();
+    expect(screen.getByLabelText('Bolaget AB (CONTACT)')).toBeEnabled();
     expect(screen.getByLabelText('supporterrand:hand_over.message')).toBeDisabled();
 
     fireEvent.click(submit());
@@ -176,9 +179,9 @@ describe('AssignmentPanel', () => {
         targetNamespace: CASEDATA_TARGET,
         title: 'Dra fram el',
         description: 'Till scenen',
-        stakeholderKeys: [],
-        includePlaces: false,
-        attachmentIds: [],
+        stakeholderKeys: ['contact-key'],
+        includePlaces: true,
+        attachmentIds: [ATTACHMENT_ID],
       },
       expect.stringMatching(/^[0-9a-f-]{36}$/),
       3

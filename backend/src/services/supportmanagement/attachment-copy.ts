@@ -17,19 +17,20 @@ export type StoredAttachment = ErrandAttachment & { id: string };
 const isSameFile = (first: ErrandAttachment, second: ErrandAttachment): boolean =>
   !!first.hash && first.hash === second.hash && first.fileName === second.fileName;
 
-const copyAttachment = async (apiService: ApiService, errandId: string, attachment: StoredAttachment, target: AttachmentCopyTarget, user: User) => {
+/** The file of one of NOT's attachments, ready to upload elsewhere. */
+export const downloadAttachment = async (apiService: ApiService, errandId: string, attachment: StoredAttachment, user: User): Promise<Blob> => {
   const file = await apiService.get<ArrayBuffer>({
     url: supportErrandsPath(errandId, 'attachments', attachment.id),
     responseType: 'arraybuffer',
     timeout: ATTACHMENT_STALL_TIMEOUT_MS,
     sentBy: user,
   });
+  return new Blob([new Uint8Array(file.data)], { type: attachment.mimeType ?? 'application/octet-stream' });
+};
+
+const copyAttachment = async (apiService: ApiService, errandId: string, attachment: StoredAttachment, target: AttachmentCopyTarget, user: User) => {
   const form = new FormData();
-  form.append(
-    'errandAttachment',
-    new Blob([new Uint8Array(file.data)], { type: attachment.mimeType ?? 'application/octet-stream' }),
-    attachment.fileName ?? attachment.id,
-  );
+  form.append('errandAttachment', await downloadAttachment(apiService, errandId, attachment, user), attachment.fileName ?? attachment.id);
   // Its purpose is left behind: purposes are registered per namespace.
   if (attachment.channel) form.append('channel', attachment.channel);
   // An explicit multipart type: with ApiService's default application/json, axios would turn the form into JSON.

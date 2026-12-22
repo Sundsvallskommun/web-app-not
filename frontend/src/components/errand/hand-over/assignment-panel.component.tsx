@@ -53,8 +53,8 @@ const missingParts = (result: SupportRequestResult, message: string): string[] =
  * receiving handler. The verksamhet's categorization is fixed ("Förfrågan från NOT"), so only those that have it are
  * offered. Any number of uppdrag may go to the same verksamhet.
  *
- * A Casedata verksamhet (MEX) takes only the title and description for now: stakeholders, places, attachments and the
- * message come in later steps. Those fields stay in view, locked, and a notice names the gaps.
+ * A Casedata verksamhet (MEX) takes no contact reason or message yet: those fields stay in view, locked, and a notice
+ * names the gaps.
  */
 const AssignmentPanel = ({ errand, onSent, onClose }: AssignmentPanelProps) => {
   const { t } = useTranslation();
@@ -101,27 +101,18 @@ const AssignmentPanel = ({ errand, onSent, onClose }: AssignmentPanelProps) => {
   };
 
   const onSend = async () => {
+    // Casedata takes no contact reason or message yet: whatever was chosen for another verksamhet stays behind.
     const trimmedMessage = toCasedata ? '' : message.trim();
-    const input: SupportRequestInput =
-      toCasedata ?
-        {
-          targetNamespace: namespace,
-          title: title.trim(),
-          ...(description.trim() && { description: description.trim() }),
-          stakeholderKeys: [],
-          includePlaces: false,
-          attachmentIds: [],
-        }
-      : {
-          targetNamespace: namespace,
-          title: title.trim(),
-          ...(description.trim() && { description: description.trim() }),
-          ...(contactReason && { contactReason }),
-          stakeholderKeys: [...stakeholderKeys].sort(),
-          includePlaces: includePlaces && (errand.places?.length ?? 0) > 0,
-          attachmentIds,
-          ...(trimmedMessage && { message: trimmedMessage }),
-        };
+    const input: SupportRequestInput = {
+      targetNamespace: namespace,
+      title: title.trim(),
+      ...(description.trim() && { description: description.trim() }),
+      ...(contactReason && !toCasedata && { contactReason }),
+      stakeholderKeys: [...stakeholderKeys].sort(),
+      includePlaces: includePlaces && (errand.places?.length ?? 0) > 0,
+      attachmentIds,
+      ...(trimmedMessage && { message: trimmedMessage }),
+    };
     const request = JSON.stringify(input);
     const key = idempotencyKeys.current.get(request) ?? randomUuid();
     idempotencyKeys.current.set(request, key);
@@ -227,19 +218,21 @@ const AssignmentPanel = ({ errand, onSent, onClose }: AssignmentPanelProps) => {
       {/* Casedata cannot take these yet: shown locked, the notice above says why, rather than hidden. */}
       <fieldset disabled={toCasedata} className="contents">
         <ContactReasonSelect reasons={target?.contactReasons ?? []} value={contactReason} onChange={setContactReason} />
+      </fieldset>
 
-        <AssignmentContents
-          stakeholders={errand.stakeholders ?? []}
-          stakeholderKeys={stakeholderKeys}
-          onStakeholdersChange={setStakeholderKeys}
-          places={errand.places ?? []}
-          includePlaces={includePlaces}
-          onIncludePlacesChange={setIncludePlaces}
-          attachments={attachments}
-          attachmentIds={attachmentIds}
-          onAttachmentsChange={setAttachmentIds}
-        />
+      <AssignmentContents
+        stakeholders={errand.stakeholders ?? []}
+        stakeholderKeys={stakeholderKeys}
+        onStakeholdersChange={setStakeholderKeys}
+        places={errand.places ?? []}
+        includePlaces={includePlaces}
+        onIncludePlacesChange={setIncludePlaces}
+        attachments={attachments}
+        attachmentIds={attachmentIds}
+        onAttachmentsChange={setAttachmentIds}
+      />
 
+      <fieldset disabled={toCasedata} className="contents">
         <HandOverMessage value={message} onChange={setMessage} />
       </fieldset>
 

@@ -9,7 +9,9 @@ import { HttpException } from '@/exceptions/HttpException';
 import { User } from '@/interfaces/users.interface';
 import { SupportRequestResult } from '@/responses/supportmanagement/support-request.response';
 import ApiService from '@/services/api.service';
+import { copyAttachmentsToCasedata } from '@/services/casedata/casedata-attachment-copy';
 import { createCasedataRequestErrand, findCasedataRequestErrand } from '@/services/casedata/casedata-request.service';
+import { toCasedataStakeholders } from '@/services/casedata/casedata-stakeholders';
 import { casedataErrand, ensureSupportRequestRelation, supportManagementErrand } from '@/services/relations/relations.service';
 import { idFromLocation } from '@/utils/location-id';
 import { logger } from '@/utils/logger';
@@ -50,6 +52,10 @@ const chosenAttachments = (attachments: ErrandAttachment[], ids: string[]): Stor
     }
     return { ...attachment, id };
   });
+
+/** The errand's attachments, read only when some are chosen. */
+const readAttachments = async (apiService: ApiService, errandId: string, attachmentIds: string[], user: User): Promise<ErrandAttachment[]> =>
+  attachmentIds.length > 0 ? (await apiService.get<ErrandAttachment[]>({ url: supportErrandsPath(errandId, 'attachments'), sentBy: user })).data : [];
 
 /** The errand an earlier try of the same request created, found by the key it was tagged with. */
 const findCreatedErrand = async (apiService: ApiService, namespace: string, idempotencyKey: string, user: User): Promise<Errand | undefined> => {
@@ -154,12 +160,10 @@ const sendToSupportManagement = async (
 ): Promise<SupportRequestResult> => {
   const { targetNamespace, stakeholderKeys, attachmentIds, message } = input;
 
-  const [{ labelIds }, errand, { data: attachments }] = await Promise.all([
+  const [{ labelIds }, errand, attachments] = await Promise.all([
     supportRequestRegistration(apiService, targetNamespace, user),
     readOpenErrand(apiService, errandId, ifMatch, user),
-    attachmentIds.length > 0
-      ? apiService.get<ErrandAttachment[]>({ url: supportErrandsPath(errandId, 'attachments'), sentBy: user })
-      : Promise.resolve({ data: [] }),
+    readAttachments(apiService, errandId, attachmentIds, user),
   ]);
   const stakeholders = chosenStakeholders(errand, stakeholderKeys);
   const files = chosenAttachments(attachments, attachmentIds);
@@ -195,14 +199,8 @@ const sendToSupportManagement = async (
 };
 
 /** What a Casedata uppdrag cannot take yet; sent anyway, it answers 400 rather than being dropped unseen. */
-const assertCasedataRequest = ({ contactReason, stakeholderKeys, includePlaces, attachmentIds, message }: SupportRequestInput): void => {
-  const unsupported = [
-    ...(contactReason ? ['contactReason'] : []),
-    ...(stakeholderKeys.length > 0 ? ['stakeholderKeys'] : []),
-    ...(includePlaces ? ['includePlaces'] : []),
-    ...(attachmentIds.length > 0 ? ['attachmentIds'] : []),
-    ...(message ? ['message'] : []),
-  ];
+const assertCasedataRequest = ({ contactReason, message }: SupportRequestInput): void => {
+  const unsupported = [...(contactReason ? ['contactReason'] : []), ...(message ? ['message'] : [])];
   if (unsupported.length > 0) {
     throw new HttpException(400, `An uppdrag to Casedata does not take ${unsupported.join(', ')} yet`);
   }
@@ -210,9 +208,9 @@ const assertCasedataRequest = ({ contactReason, stakeholderKeys, includePlaces, 
 
 /**
  * An uppdrag to a Casedata namespace (in practice MEX): creates an errand there of the target's case type, with the
- * title (as `caseMeaning`, Casedata errands have no title), the description (NOT's own when none is given) and NOT's
- * priority and errand number, and relates NOT's errand to it (SUPPORT_REQUEST). Stakeholders, places, attachments and the
- * message come in later steps.
+ * title (as `caseMeaning`, Casedata errands have no title), the description (NOT's own when none is given), NOT's
+ * priority and errand number, the chosen stakeholders and its places when asked, relates NOT's errand to it
+ * (SUPPORT_REQUEST) and copies the chosen attachments. A contact reason and the message are not taken yet.
  */
 const sendToCasedata = async (
   apiService: ApiService,
@@ -223,8 +221,13 @@ const sendToCasedata = async (
   user: User,
 ): Promise<SupportRequestResult> => {
   assertCasedataRequest(input);
-  const errand = await readOpenErrand(apiService, errandId, ifMatch, user);
+  const [errand, attachments] = await Promise.all([
+    readOpenErrand(apiService, errandId, ifMatch, user),
+    readAttachments(apiService, errandId, input.attachmentIds, user),
+  ]);
   const description = input.description ?? errand.description;
+  const stakeholders = chosenStakeholders(errand, input.stakeholderKeys);
+  const files = chosenAttachments(attachments, input.attachmentIds);
 
   const earlier = await findCasedataRequestErrand(apiService, target.namespace, idempotencyKey, user);
   const created =
@@ -237,20 +240,29 @@ const sendToCasedata = async (
         ...(errand.priority && { priority: errand.priority }),
         ...(errand.errandNumber && { supportErrandNumber: errand.errandNumber }),
         title: input.title,
+        stakeholders: await toCasedataStakeholders(apiService, stakeholders, user),
+        places: input.includePlaces ? placesFromParameters(errand.parameters ?? []) : [],
         idempotencyKey,
       },
       user,
     ));
 
-  // The errand exists from here: a relation that fails is reported and logged, never thrown.
+  // The errand exists from here: what fails is reported and logged, never thrown.
   const relationId = await relateCreatedErrand(apiService, errandId, casedataErrand(created.id, target.namespace), user);
+  const failedAttachmentIds = await copyAttachmentsToCasedata(
+    apiService,
+    errandId,
+    files,
+    { namespace: target.namespace, errandId: created.id },
+    user,
+  );
 
   const result: SupportRequestResult = {
     errandId: String(created.id),
     ...(created.errandNumber && { errandNumber: created.errandNumber }),
     namespace: target.namespace,
     ...(relationId && { relationId }),
-    failedAttachmentIds: [],
+    failedAttachmentIds,
     messageSent: false,
   };
   logIncomplete(errandId, result, false, idempotencyKey);
