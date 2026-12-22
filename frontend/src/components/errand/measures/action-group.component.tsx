@@ -1,3 +1,4 @@
+import { Badge } from '@sk-web-gui/react';
 import { ReactNode } from 'react';
 
 interface ActionGroupProps {
@@ -16,9 +17,7 @@ const ActionGroup = ({ title, count, note, empty, children }: ActionGroupProps) 
     <div className="flex flex-wrap items-baseline gap-x-14">
       <h3 className="text-label-medium mb-0">{title}</h3>
       {count !== undefined ?
-        <span className="inline-grid place-items-center min-w-22 h-22 px-6 rounded-utility-sm bg-tertiary-surface text-label-small">
-          {count}
-        </span>
+        <Badge size="sm" color="tertiary" inverted counter={count} />
       : null}
       {note ?
         <span className="text-small text-dark-secondary">{note}</span>

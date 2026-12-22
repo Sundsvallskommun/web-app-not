@@ -268,7 +268,7 @@ describe('StakeholderSection', () => {
     const { personNumber: _shown, stakeholderKey: _readOnly, ...savedOwner } = owner;
     await waitFor(() => {
       expect(saved()).toEqual([expect.objectContaining({ ...savedOwner, address: mockSecondaryStreet })]);
-      expect(saved()[0]).not.toHaveProperty('stakeholderKey');
+      expect(saved()?.[0]).not.toHaveProperty('stakeholderKey');
     });
   });
 
