@@ -7,6 +7,7 @@ import {
   isSupportManagementService,
   LINK_RELATION_TYPE,
   RelationDirection,
+  RELATIONS_PAGE_LIMIT,
   relationServiceOf,
   relationsPath,
   SUPPORTMANAGEMENT_RELATION_SERVICE,
@@ -47,11 +48,16 @@ const supportManagementErrand = (errandId: string, namespace: string): ResourceI
 const isRemovable = (relation: Relation, errandId: string): boolean =>
   relation.type === LINK_RELATION_TYPE && relation.source.resourceId === errandId;
 
-/** Every relation the errand is at either end of. */
+/** Every relation the errand is at either end of, up to RELATIONS_PAGE_LIMIT; past that the oldest are listed and the rest logged. */
 const findRelations = async (apiService: ApiService, errandId: string, user: User): Promise<Relation[]> => {
   const filter = `source.resourceId:'${errandId}' or target.resourceId:'${errandId}'`;
-  const res = await apiService.get<RelationPagedResponse>({ url: relationsPath(), params: { filter, sortDirection: Direction.ASC }, sentBy: user });
-  return res.data.relations ?? [];
+  const res = await apiService.get<RelationPagedResponse>({
+    url: relationsPath(),
+    params: { filter, sortDirection: Direction.ASC, limit: RELATIONS_PAGE_LIMIT },
+    sentBy: user,
+  });
+  const relations = res.data.relations ?? [];
+  return relations;
 };
 
 /** The other errand as CaseStatus shows it, and its title and status code, as SupportManagement has them. */

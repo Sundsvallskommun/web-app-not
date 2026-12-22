@@ -79,6 +79,8 @@ const gatewayError = () => Promise.reject(new HttpException(500, 'Internal serve
 interface UpstreamWorld {
   ownErrandExists?: boolean;
   relations?: object[];
+  /** All the relations Relations holds, when more than the page it answers. */
+  totalRecords?: number;
   relation?: object;
   mexErrand?: object | 'removed' | 'failing';
   cases?: object[] | 'failing';
@@ -88,6 +90,7 @@ interface UpstreamWorld {
 const upstreamHas = ({
   ownErrandExists = true,
   relations = [],
+  totalRecords,
   relation,
   mexErrand = { errandNumber: mockMexErrandNumber, title: 'Markupplåtelse', status: 'ONGOING' },
   cases = [],
@@ -98,7 +101,7 @@ const upstreamHas = ({
       if (mexErrand === 'removed') return notFound();
       return mexErrand === 'failing' ? gatewayError() : Promise.resolve({ data: mexErrand, message: 'success' });
     }
-    if (url === RELATIONS_URL) return Promise.resolve({ data: { relations }, message: 'success' });
+    if (url === RELATIONS_URL) return Promise.resolve({ data: { relations, ...(totalRecords && { _meta: { totalRecords } }) }, message: 'success' });
     if (url.startsWith(`${RELATIONS_URL}/`)) return relation ? Promise.resolve({ data: relation, message: 'success' }) : notFound();
     if (url === CASE_STATUS_URL) return cases === 'failing' ? gatewayError() : Promise.resolve({ data: cases, message: 'success' });
     return Promise.reject(new Error(`unexpected GET ${url}`));
@@ -156,7 +159,11 @@ describe('ErrandRelationController', () => {
       expect(upstream.get).toHaveBeenCalledWith(
         expect.objectContaining({
           url: RELATIONS_URL,
-          params: { filter: `source.resourceId:'${mockSupportErrandId}' or target.resourceId:'${mockSupportErrandId}'`, sortDirection: 'ASC' },
+          params: {
+            filter: `source.resourceId:'${mockSupportErrandId}' or target.resourceId:'${mockSupportErrandId}'`,
+            sortDirection: 'ASC',
+            limit: 100,
+          },
         }),
       );
       expect(upstream.get).toHaveBeenCalledWith(expect.objectContaining({ url: CASE_STATUS_URL, params: { errandNumber: mockMexErrandNumber } }));
