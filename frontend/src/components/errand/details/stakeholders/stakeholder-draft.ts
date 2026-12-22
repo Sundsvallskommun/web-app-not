@@ -1,10 +1,7 @@
-import {
-  EnrichedSupportStakeholder,
-  LegalEntityProfile,
-  PersonSearchResult,
-} from '@data-contracts/backend/data-contracts';
+import { LegalEntityProfile, PersonSearchResult } from '@data-contracts/backend/data-contracts';
 
 import { isContactType } from './stakeholder-helpers';
+import { EditableStakeholder } from './stakeholder-input';
 
 export const PRIVATE = 'PRIVATE';
 export const COMPANY = 'COMPANY';
@@ -52,12 +49,12 @@ export const emptyDraft = (externalIdType: SearchType): StakeholderDraft => ({
   phoneNumbers: [],
 });
 
-const valuesOf = (stakeholder: EnrichedSupportStakeholder, type: string) =>
+const valuesOf = (stakeholder: EditableStakeholder, type: string) =>
   (stakeholder.contactChannels ?? [])
     .filter((channel) => isContactType(channel.type, type) && channel.value)
     .map(({ value }) => ({ value: value ?? '' }));
 
-export const toDraft = (stakeholder: EnrichedSupportStakeholder): StakeholderDraft => ({
+export const toDraft = (stakeholder: EditableStakeholder): StakeholderDraft => ({
   externalIdType: stakeholder.externalIdType,
   partyId: stakeholder.externalId,
   number: (isCompany(stakeholder) ? stakeholder.organizationNumber : stakeholder.personNumber) ?? undefined,
@@ -107,7 +104,7 @@ const normalizePhoneNumber = (value: string): string => value.replace(/[\s-]/g, 
  * The stakeholder the draft describes, on top of the one it edits, or of `{ role }` for a new one. What the draft does
  * not cover, such as the role and the parameters, is kept from it.
  */
-export const fromDraft = (draft: StakeholderDraft, base: EnrichedSupportStakeholder): EnrichedSupportStakeholder => {
+export const fromDraft = (draft: StakeholderDraft, base: EditableStakeholder): EditableStakeholder => {
   const person = !isCompany(draft);
   return {
     ...base,

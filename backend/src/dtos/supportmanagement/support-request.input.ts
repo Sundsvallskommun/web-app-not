@@ -1,5 +1,7 @@
-import { ArrayUnique, IsArray, IsBoolean, IsInt, IsOptional, IsString, IsUUID, Matches, MaxLength, Min } from 'class-validator';
+import { ArrayUnique, IsArray, IsBoolean, IsOptional, IsString, IsUUID, Matches, MaxLength } from 'class-validator';
 import { JSONSchema } from 'class-validator-jsonschema';
+
+import { STAKEHOLDER_KEY_PATTERN } from '@/utils/stakeholder-key';
 
 import { SupportHandoverPreviewInput } from './support-handover.input';
 import { SHORT_TEXT_MAX_LENGTH } from './text-lengths';
@@ -29,13 +31,9 @@ export class SupportRequestInput extends SupportHandoverPreviewInput {
 
   @IsArray()
   @ArrayUnique()
-  @IsInt({ each: true })
-  @Min(0, { each: true })
-  @JSONSchema({
-    description:
-      "Positions in the errand's stakeholders of those copied to the new errand. The positions are those of the errand version sent in If-Match",
-  })
-  stakeholderIndexes!: number[];
+  @Matches(STAKEHOLDER_KEY_PATTERN, { each: true, message: 'each value in stakeholderKeys must be a stakeholderKey from the errand' })
+  @JSONSchema({ description: "The stakeholderKey of each of the errand's stakeholders copied to the new errand" })
+  stakeholderKeys!: string[];
 
   @IsBoolean()
   @JSONSchema({ description: "Whether the errand's places go with it, as they are in the errand version sent in If-Match" })

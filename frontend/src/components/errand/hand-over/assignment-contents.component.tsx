@@ -16,9 +16,9 @@ import { Notice, Section } from './hand-over-layout.component';
 
 interface AssignmentContentsProps {
   stakeholders: EnrichedSupportStakeholder[];
-  /** Positions in `stakeholders` of those chosen. */
-  stakeholderIndexes: number[];
-  onStakeholdersChange: (indexes: number[]) => void;
+  /** The stakeholderKey of each one chosen. */
+  stakeholderKeys: string[];
+  onStakeholdersChange: (keys: string[]) => void;
   places: SupportPlace[];
   includePlaces: boolean;
   onIncludePlacesChange: (include: boolean) => void;
@@ -30,13 +30,20 @@ interface AssignmentContentsProps {
 const toggled = <Value,>(values: Value[], value: Value, checked: boolean): Value[] =>
   checked ? [...values, value] : values.filter((existing) => existing !== value);
 
+/** Identical stakeholders share a key, and copying either gives the same, so each is offered once. */
+const uniqueByKey = (stakeholders: EnrichedSupportStakeholder[]): EnrichedSupportStakeholder[] =>
+  stakeholders.filter(
+    (stakeholder, index) =>
+      stakeholders.findIndex(({ stakeholderKey }) => stakeholderKey === stakeholder.stakeholderKey) === index
+  );
+
 /**
  * "Det här följer med uppdraget": the errand's stakeholders and attachments, each chosen to go with it or not, and its
  * places, which go all together or not at all.
  */
 const AssignmentContents = ({
   stakeholders,
-  stakeholderIndexes,
+  stakeholderKeys,
   onStakeholdersChange,
   places,
   includePlaces,
@@ -55,16 +62,15 @@ const AssignmentContents = ({
         <legend className="mb-8 font-bold">{t('supporterrand:assignment.stakeholders')}</legend>
         {stakeholders.length === 0 ?
           <p className="m-0">{t('supporterrand:assignment.no_stakeholders')}</p>
-        : stakeholders.map((stakeholder, index) => {
+        : uniqueByKey(stakeholders).map((stakeholder) => {
             const role = roleName(stakeholder.role);
             const name = stakeholderName(stakeholder) || t('supporterrand:details.unnamed_stakeholder');
             return (
               <Checkbox
-                // The position is what is sent: stakeholders have no id of their own.
-                key={index}
-                checked={stakeholderIndexes.includes(index)}
+                key={stakeholder.stakeholderKey}
+                checked={stakeholderKeys.includes(stakeholder.stakeholderKey)}
                 onChange={(event) => {
-                  onStakeholdersChange(toggled(stakeholderIndexes, index, event.target.checked));
+                  onStakeholdersChange(toggled(stakeholderKeys, stakeholder.stakeholderKey, event.target.checked));
                 }}
               >
                 {role ? `${name} (${role})` : name}

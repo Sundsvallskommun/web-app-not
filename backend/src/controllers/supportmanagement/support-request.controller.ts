@@ -36,7 +36,8 @@ export class SupportRequestController {
     description:
       "The new errand is categorized with the target's REQUEST_FROM_NOT label (400 for a namespace without one), is related to this one (SUPPORT_REQUEST) and gets the message in an internal conversation. Takes an " +
       'Idempotency-Key header (a UUID): a retry with the same key finishes and returns the errand already created. Takes ' +
-      'If-Match (428 without, 412 when the errand has changed), as stakeholders are chosen by their positions in it. A ' +
+      'If-Match (428 without, 412 when the errand has changed), so what is copied is what the handler saw; stakeholders are ' +
+      'chosen by their stakeholderKey (400 for one the errand does not have). A ' +
       'closed errand answers 403. Attachments that could not be copied are listed in failedAttachmentIds.',
   })
   @ResponseSchema(SupportRequestResultApiResponse, { statusCode: 201 })

@@ -9,6 +9,7 @@ import { BASE_URL_PREFIX } from '@/config';
 import { getApiBase } from '@/config/api-config';
 import { CONTROLLERS } from '@/controllers';
 import { HttpException } from '@/exceptions/HttpException';
+import { stakeholderKey } from '@/utils/stakeholder-key';
 
 import {
   mockHandoverConversationId,
@@ -185,7 +186,7 @@ describe('SupportRequestController', () => {
       body: JSON.stringify({
         targetNamespace: mockHandoverTargetNamespace,
         title: 'Laga gatlampan',
-        stakeholderIndexes: [],
+        stakeholderKeys: [],
         attachmentIds: [],
         includePlaces: false,
         ...body,
@@ -215,7 +216,8 @@ describe('SupportRequestController', () => {
     ['a blank title', { title: ' ' }],
     ['labels of its own choosing', { labelIds: [mockTargetCategoryLabelId] }],
     ['a namespace without the uppdrag label', { targetNamespace: mockSecondaryHandoverTargetNamespace }],
-    ['a stakeholder position the errand does not have', { stakeholderIndexes: [2] }],
+    ['a stakeholder key the errand does not have', { stakeholderKeys: ['0a1b2c3d456789def'] }],
+    ['a stakeholder key that is no key', { stakeholderKeys: ['1'] }],
     ['an attachment the errand does not have', { attachmentIds: [mockHandoverConversationId] }],
   ])('refuses %s, creating nothing', async (_case, body) => {
     const response = await send(body);
@@ -276,7 +278,7 @@ describe('SupportRequestController', () => {
     const response = await send({
       description: 'Lampan vid busshållplatsen är trasig',
       contactReason: 'Fråga',
-      stakeholderIndexes: [1],
+      stakeholderKeys: [stakeholderKey(contact)],
       attachmentIds: [mockSupportAttachmentId],
       message: 'Hör av er till kunden',
     });

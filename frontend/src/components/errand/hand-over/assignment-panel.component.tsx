@@ -65,7 +65,7 @@ const AssignmentPanel = ({ errand, onSent, onClose }: AssignmentPanelProps) => {
   const saving = useErrandStore((store) => store.pendingSaves > 0);
   const [title, setTitle] = useState('');
   const [description, setDescription] = useState('');
-  const [stakeholderIndexes, setStakeholderIndexes] = useState<number[]>([]);
+  const [stakeholderKeys, setStakeholderKeys] = useState<string[]>([]);
   const [includePlaces, setIncludePlaces] = useState(false);
   const [attachmentIds, setAttachmentIds] = useState<string[]>([]);
   const [sending, setSending] = useState(false);
@@ -102,7 +102,7 @@ const AssignmentPanel = ({ errand, onSent, onClose }: AssignmentPanelProps) => {
       title: title.trim(),
       ...(description.trim() && { description: description.trim() }),
       ...(contactReason && { contactReason }),
-      stakeholderIndexes: [...stakeholderIndexes].sort((first, second) => first - second),
+      stakeholderKeys: [...stakeholderKeys].sort(),
       includePlaces: includePlaces && (errand.places?.length ?? 0) > 0,
       attachmentIds,
       ...(trimmedMessage && { message: trimmedMessage }),
@@ -208,8 +208,8 @@ const AssignmentPanel = ({ errand, onSent, onClose }: AssignmentPanelProps) => {
 
       <AssignmentContents
         stakeholders={errand.stakeholders ?? []}
-        stakeholderIndexes={stakeholderIndexes}
-        onStakeholdersChange={setStakeholderIndexes}
+        stakeholderKeys={stakeholderKeys}
+        onStakeholdersChange={setStakeholderKeys}
         places={errand.places ?? []}
         includePlaces={includePlaces}
         onIncludePlacesChange={setIncludePlaces}

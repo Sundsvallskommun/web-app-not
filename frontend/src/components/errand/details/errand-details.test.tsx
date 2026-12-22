@@ -57,12 +57,18 @@ const errand: EnrichedSupportErrand = {
   ],
   stakeholders: [
     {
+      stakeholderKey: 'customer-key',
       role: 'PRIMARY',
       externalIdType: 'COMPANY',
       organizationName: mockOrganizationName,
       organizationNumber: 'orgnummer',
     },
-    { role: 'CONTACT', firstName: mockSecondaryFirstName, lastName: mockSecondaryLastName },
+    {
+      stakeholderKey: 'contact-key',
+      role: 'CONTACT',
+      firstName: mockSecondaryFirstName,
+      lastName: mockSecondaryLastName,
+    },
   ],
 };
 

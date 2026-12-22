@@ -34,8 +34,8 @@ const errand: StoredErrand = {
   version: 3,
   status: 'ONGOING',
   stakeholders: [
-    { role: 'PRIMARY', firstName: 'Kim', lastName: 'Kund' },
-    { role: 'CONTACT', organizationName: 'Bolaget AB' },
+    { stakeholderKey: 'customer-key', role: 'PRIMARY', firstName: 'Kim', lastName: 'Kund' },
+    { stakeholderKey: 'contact-key', role: 'CONTACT', organizationName: 'Bolaget AB' },
   ],
   places: [
     { propertyDesignation: 'SUNDSVALL GRANLO 1:53', street: 'Granlovägen 1' },
@@ -115,7 +115,7 @@ describe('AssignmentPanel', () => {
         title: 'Dra fram el',
         description: 'Till scenen',
         contactReason: 'Fråga',
-        stakeholderIndexes: [1],
+        stakeholderKeys: ['contact-key'],
         includePlaces: true,
         attachmentIds: [ATTACHMENT_ID],
         message: 'Ring kunden',
@@ -139,10 +139,18 @@ describe('AssignmentPanel', () => {
       expect(mockedSend).toHaveBeenCalled();
     });
     expect(mockedSend.mock.calls[0]?.[1]).toMatchObject({
-      stakeholderIndexes: [],
+      stakeholderKeys: [],
       includePlaces: false,
       attachmentIds: [],
     });
+  });
+
+  it('offers identical stakeholders once, as they share a key', async () => {
+    const [customer] = errand.stakeholders ?? [];
+    renderPanel({ ...errand, stakeholders: customer ? [customer, customer] : [] });
+    await chooseTarget();
+
+    expect(screen.getAllByLabelText('Kim Kund (PRIMARY)')).toHaveLength(1);
   });
 
   it('says so, and sends no places, when the errand has none', async () => {

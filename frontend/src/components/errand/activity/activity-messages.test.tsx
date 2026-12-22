@@ -92,6 +92,7 @@ const errand: EnrichedSupportErrand = {
   status: 'ONGOING',
   stakeholders: [
     {
+      stakeholderKey: 'customer-key',
       role: 'PRIMARY',
       organizationName: 'Företaget AB',
       contactChannels: [
@@ -100,6 +101,7 @@ const errand: EnrichedSupportErrand = {
       ],
     },
     {
+      stakeholderKey: 'contact-key',
       role: 'CONTACT',
       firstName: 'Per',
       lastName: 'Hallqvist',
@@ -413,6 +415,7 @@ describe('Meddelande', () => {
         ...errand,
         stakeholders: [
           {
+            stakeholderKey: 'customer-key',
             role: 'PRIMARY',
             organizationName: 'Företaget AB',
             contactChannels: [{ type: 'Phone', value: '031-390 06 00' }],

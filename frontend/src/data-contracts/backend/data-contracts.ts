@@ -945,6 +945,8 @@ export interface EnrichedSupportStakeholder {
   personNumber?: string;
   /** COMPANY and ENTERPRISE stakeholders: looked up in LegalEntity by party id on every read, and never saved. A sole trader's is the owner's personal number. Missing for one without party id, or when the lookup fails */
   organizationNumber?: string;
+  /** Identifies the stakeholder across reads of the errand, as SupportManagement gives stakeholders no id: made from the stakeholder as stored, so it changes when the stakeholder does. Identical stakeholders share a key */
+  stakeholderKey: string;
   externalId?: string;
   externalIdType?: string;
   role?: string;
@@ -1541,10 +1543,10 @@ export interface SupportRequestInput {
    */
   contactReason?: string;
   /**
-   * Positions in the errand's stakeholders of those copied to the new errand. The positions are those of the errand version sent in If-Match
+   * The stakeholderKey of each of the errand's stakeholders copied to the new errand
    * @uniqueItems true
    */
-  stakeholderIndexes: number[];
+  stakeholderKeys: string[];
   /** Whether the errand's places go with it, as they are in the errand version sent in If-Match */
   includePlaces: boolean;
   /**

@@ -10,6 +10,7 @@ import ApiService from '@/services/api.service';
 import { ensureSupportRequestRelation } from '@/services/relations/relations.service';
 import { idFromLocation } from '@/utils/location-id';
 import { logger } from '@/utils/logger';
+import { stakeholderKey } from '@/utils/stakeholder-key';
 
 import { copyAttachments, StoredAttachment } from './attachment-copy';
 import { withoutOrganizationNumberParameters } from './organization-number-parameters';
@@ -21,19 +22,21 @@ import { supportRequestRegistration } from './support-request-targets';
 /** What a support request needs besides the handler's choices. */
 export interface SupportRequestHeaders {
   idempotencyKey: string;
-  /** The errand version the client read, e.g. `"3"`: the stakeholders are chosen by their positions in it. */
+  /** The errand version the client read, e.g. `"3"`: what is copied from the errand is what the handler saw. */
   ifMatch: string;
 }
 
-/** The stakeholders at the chosen positions; a position the errand does not have answers 400. */
-const chosenStakeholders = (errand: Errand, indexes: number[]): Stakeholder[] =>
-  indexes.map(index => {
-    const stakeholder = errand.stakeholders?.[index];
+/** The stakeholders with the chosen keys, in the order chosen; a key the errand does not have answers 400. */
+const chosenStakeholders = (errand: Errand, keys: string[]): Stakeholder[] => {
+  const stakeholders = errand.stakeholders ?? [];
+  return keys.map(key => {
+    const stakeholder = stakeholders.find(candidate => stakeholderKey(candidate) === key);
     if (!stakeholder) {
-      throw new HttpException(400, `The errand has no stakeholder at position ${String(index)}`);
+      throw new HttpException(400, `The errand has no stakeholder with key ${key}`);
     }
     return stakeholder;
   });
+};
 
 /** The chosen attachments, in the order chosen; one the errand does not have answers 400. */
 const chosenAttachments = (attachments: ErrandAttachment[], ids: string[]): StoredAttachment[] =>
@@ -147,7 +150,7 @@ export const sendSupportRequest = async (
   { idempotencyKey, ifMatch }: SupportRequestHeaders,
   user: User,
 ): Promise<SupportRequestResult> => {
-  const { targetNamespace, stakeholderIndexes, attachmentIds, message } = input;
+  const { targetNamespace, stakeholderKeys, attachmentIds, message } = input;
 
   const [{ labelIds }, { data: errand }, { data: attachments }] = await Promise.all([
     supportRequestRegistration(apiService, targetNamespace, user),
@@ -160,7 +163,7 @@ export const sendSupportRequest = async (
     throw new HttpException(403, 'No uppdrag can be sent from a closed errand');
   }
   assertVersion(errand, ifMatch);
-  const stakeholders = chosenStakeholders(errand, stakeholderIndexes);
+  const stakeholders = chosenStakeholders(errand, stakeholderKeys);
   const files = chosenAttachments(attachments, attachmentIds);
 
   const earlier = await findCreatedErrand(apiService, targetNamespace, idempotencyKey, user);
