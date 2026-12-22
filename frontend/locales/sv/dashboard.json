@@ -8,7 +8,24 @@
     "title": "Nya händelser"
   },
   "todos": {
-    "title": "Att göra"
+    "title": "Att göra",
+    "groups": {
+      "today": "Idag",
+      "tomorrow": "Imorgon",
+      "later": "Senare"
+    },
+    "empty": {
+      "today": "Du har inget att göra idag.",
+      "tomorrow": "Du har inget att göra imorgon.",
+      "later": "Du har inget att göra senare."
+    },
+    "overdue": "Försenad {{date}}",
+    "errand": "Ärende",
+    "show_all": "Visa alla ({{count}})",
+    "failed": "Kunde inte hämta det du har att göra.",
+    "completed": "{{title}} är klar.",
+    "complete_failed": "Kunde inte markera {{title}} som klar.",
+    "changed_meanwhile": "Ärendet har ändrats av någon annan. Listan har lästs om, försök igen."
   },
   "my_errands": {
     "title": "Mina ärenden",

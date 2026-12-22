@@ -262,6 +262,7 @@
     "due_date_kept": "Förfallodatumet kan ändras men inte tas bort.",
     "due": "Förfaller {{date}}",
     "completed": "Klar {{date}}",
+    "open_errand": "Öppna ärende",
     "responsible": "Ansvarig",
     "no_responsible": "Ingen",
     "attachments": "Bilagor",

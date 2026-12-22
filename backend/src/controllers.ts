@@ -16,6 +16,7 @@ import { SupportMetadataController } from './controllers/supportmanagement/suppo
 import { SupportNoteController } from './controllers/supportmanagement/support-note.controller';
 import { SupportPlaceController } from './controllers/supportmanagement/support-place.controller';
 import { SupportRequestController } from './controllers/supportmanagement/support-request.controller';
+import { SupportTodoController } from './controllers/supportmanagement/support-todo.controller';
 import { UserController } from './controllers/user.controller';
 
 export const CONTROLLERS = [
@@ -31,6 +32,7 @@ export const CONTROLLERS = [
   SupportMessageController,
   SupportConversationController,
   SupportMeasureController,
+  SupportTodoController,
   SupportPlaceController,
   PropertyController,
   ActiveDirectoryController,

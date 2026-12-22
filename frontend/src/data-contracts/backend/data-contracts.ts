@@ -1599,6 +1599,20 @@ export interface SupportRequestResultApiResponse {
   message: string;
 }
 
+export interface SupportTodo {
+  measure: SupportMeasure;
+  errandId: string;
+  errandNumber?: string;
+  errandTitle?: string;
+  /** The errand's version as read, for If-Match on a write to the to-do */
+  errandVersion: number;
+}
+
+export interface SupportTodoListApiResponse {
+  data: SupportTodo[];
+  message: string;
+}
+
 export interface Permissions {
   canEditSupportManagement: boolean;
 }

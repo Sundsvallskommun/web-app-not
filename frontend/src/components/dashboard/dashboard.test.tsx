@@ -19,6 +19,7 @@ vi.mock('next/navigation', () => ({
 vi.mock('@services/supportmanagement/errand-list-service', () => ({ getSupportErrands: vi.fn() }));
 vi.mock('@services/supportmanagement/errand-count-service', () => ({ getSupportErrandCount: vi.fn() }));
 vi.mock('@services/user-service/admin-service', () => ({ getAdmins: vi.fn() }));
+vi.mock('@services/supportmanagement/my-todos-service', () => ({ getMyTodos: () => Promise.resolve([]) }));
 
 const mockedGet = vi.mocked(getSupportErrands);
 const mockedCount = vi.mocked(getSupportErrandCount);
@@ -47,7 +48,7 @@ describe('Dashboard', () => {
     expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent(/^dashboard:greeting\./);
     expect(screen.getByRole('heading', { name: 'dashboard:events.title' })).toBeInTheDocument();
     expect(screen.getByRole('heading', { name: 'dashboard:todos.title' })).toBeInTheDocument();
-    expect(screen.getAllByText('supporterrand:placeholder')).toHaveLength(2);
+    expect(screen.getAllByText('supporterrand:placeholder')).toHaveLength(1);
   });
 
   it('lists my open errands, new ones included, with a count per tab', async () => {

@@ -187,6 +187,7 @@ const ROUTES: MockRoute[] = [
     pattern: /^supportmanagement\/support-requests\/targets$/,
     handle: () => ok([]),
   },
+  { method: 'GET', pattern: /^supportmanagement\/todos$/, handle: () => ok([]) },
 ];
 
 const answer = (mock: BackendMock, method: string, path: string, request: Request): MockResponse | undefined => {
