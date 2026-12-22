@@ -125,6 +125,9 @@ export const mockRelatedErrandSystems = 'BYGGR';
 export const mockHandoverTargetNamespace = 'TARGET_NAMESPACE';
 export const mockSecondaryHandoverTargetNamespace = 'OTHER_TARGET_NAMESPACE';
 export const mockHandoverTargets = `${mockHandoverTargetNamespace}, ${mockSupportNamespace}, ${mockSecondaryHandoverTargetNamespace}`;
+// SBK_MEX is the Casedata namespace NOT knows; the other is listed to show that an unknown one is not offered.
+export const mockCasedataRequestNamespace = 'SBK_MEX';
+export const mockCasedataRequestTargets = `${mockCasedataRequestNamespace}, UNKNOWN_CASEDATA_NAMESPACE`;
 export const MOCK_ADMIN_GROUP = 'not_admins';
 export const MOCK_AD_DOMAIN = 'personal';
 export const MOCK_AUTHORIZED_GROUPS = 'not_users,not_admins';

@@ -4,6 +4,7 @@ import {
   MOCK_AD_DOMAIN,
   MOCK_ADMIN_GROUP,
   MOCK_AUTHORIZED_GROUPS,
+  mockCasedataRequestTargets,
   mockHandoverTargets,
   mockMunicipalityId,
   mockRelatedErrandNamespaces,
@@ -45,3 +46,4 @@ process.env.SUPPORTMANAGEMENT_SENDER_SMS = mockSenderSms;
 process.env.RELATED_ERRAND_NAMESPACES = mockRelatedErrandNamespaces;
 process.env.RELATED_ERRAND_SYSTEMS = mockRelatedErrandSystems;
 process.env.HANDOVER_TARGETS = mockHandoverTargets;
+process.env.CASEDATA_REQUEST_TARGETS = mockCasedataRequestTargets;

@@ -1,13 +1,16 @@
+import { CasedataRequestTarget, casedataRequestTarget } from '@/config/casedata';
 import { HANDOVER_TARGET_CHANNEL, HANDOVER_TARGET_STATUS } from '@/config/handover';
 import { SUPPORT_REQUEST_CONVERSATION_TOPIC, SUPPORT_REQUEST_KEY_TAG } from '@/config/support-request';
 import { namespaceErrandsPath, supportErrandsPath } from '@/config/supportmanagement';
+import { ResourceIdentifier } from '@/data-contracts/relations/data-contracts';
 import { Errand, ErrandAttachment, PageErrand, Stakeholder } from '@/data-contracts/supportmanagement/data-contracts';
 import { SupportRequestInput } from '@/dtos/supportmanagement/support-request.input';
 import { HttpException } from '@/exceptions/HttpException';
 import { User } from '@/interfaces/users.interface';
 import { SupportRequestResult } from '@/responses/supportmanagement/support-request.response';
 import ApiService from '@/services/api.service';
-import { ensureSupportRequestRelation } from '@/services/relations/relations.service';
+import { createCasedataRequestErrand, findCasedataRequestErrand } from '@/services/casedata/casedata-request.service';
+import { casedataErrand, ensureSupportRequestRelation, supportManagementErrand } from '@/services/relations/relations.service';
 import { idFromLocation } from '@/utils/location-id';
 import { logger } from '@/utils/logger';
 import { stakeholderKey } from '@/utils/stakeholder-key';
@@ -103,18 +106,23 @@ const createErrand = async (
 };
 
 /** The relation's id, or undefined when it could not be made: the errand exists all the same. */
-const relateCreatedErrand = async (
-  apiService: ApiService,
-  errandId: string,
-  target: { namespace: string; errandId: string },
-  user: User,
-): Promise<string | undefined> => {
+const relateCreatedErrand = async (apiService: ApiService, errandId: string, target: ResourceIdentifier, user: User): Promise<string | undefined> => {
   try {
     return await ensureSupportRequestRelation(apiService, errandId, target, user);
   } catch (error) {
-    logger.error(`The uppdrag errand ${target.namespace}/${target.errandId} could not be related to ${errandId}`, error);
+    logger.error(`The uppdrag errand ${target.namespace ?? ''}/${target.resourceId} could not be related to ${errandId}`, error);
     return undefined;
   }
+};
+
+/** NOT's errand as the handler saw it: a closed one answers 403, one changed since the version in If-Match 412. */
+const readOpenErrand = async (apiService: ApiService, errandId: string, ifMatch: string, user: User): Promise<Errand> => {
+  const { data: errand } = await apiService.get<Errand>({ url: supportErrandsPath(errandId), sentBy: user });
+  if (isClosed(errand)) {
+    throw new HttpException(403, 'No uppdrag can be sent from a closed errand');
+  }
+  assertVersion(errand, ifMatch);
+  return errand;
 };
 
 /** One line for whoever later asks where an uppdrag went: what was created, and what did not go with it. */
@@ -133,17 +141,11 @@ const logIncomplete = (errandId: string, result: SupportRequestResult, messageWa
 };
 
 /**
- * Sends an uppdrag: creates an errand in another namespace, categorized with its uppdrag label (SUPPORT_REQUEST_LABEL)
- * and holding the chosen stakeholders and attachments, and its places when asked, relates NOT's
- * errand to it (SUPPORT_REQUEST) and writes the handler's message there. NOT's errand stays open and unchanged, and any
- * number of uppdrag may go to the same namespace.
- *
- * Once the errand is created nothing is undone or thrown: a missing number, relation, file or message is reported in
- * the result and logged. A retry with the same Idempotency-Key (after a lost response) finds the errand made before and
- * finishes what the first try left undone: the relation, the attachments not copied yet, and the message unless its
- * conversation was started.
+ * An uppdrag to a SupportManagement namespace: creates an errand there, categorized with its uppdrag label
+ * (SUPPORT_REQUEST_LABEL) and holding the chosen stakeholders and attachments, and its places when asked, relates NOT's
+ * errand to it (SUPPORT_REQUEST) and writes the handler's message there.
  */
-export const sendSupportRequest = async (
+const sendToSupportManagement = async (
   apiService: ApiService,
   errandId: string,
   input: SupportRequestInput,
@@ -152,17 +154,13 @@ export const sendSupportRequest = async (
 ): Promise<SupportRequestResult> => {
   const { targetNamespace, stakeholderKeys, attachmentIds, message } = input;
 
-  const [{ labelIds }, { data: errand }, { data: attachments }] = await Promise.all([
+  const [{ labelIds }, errand, { data: attachments }] = await Promise.all([
     supportRequestRegistration(apiService, targetNamespace, user),
-    apiService.get<Errand>({ url: supportErrandsPath(errandId), sentBy: user }),
+    readOpenErrand(apiService, errandId, ifMatch, user),
     attachmentIds.length > 0
       ? apiService.get<ErrandAttachment[]>({ url: supportErrandsPath(errandId, 'attachments'), sentBy: user })
       : Promise.resolve({ data: [] }),
   ]);
-  if (isClosed(errand)) {
-    throw new HttpException(403, 'No uppdrag can be sent from a closed errand');
-  }
-  assertVersion(errand, ifMatch);
   const stakeholders = chosenStakeholders(errand, stakeholderKeys);
   const files = chosenAttachments(attachments, attachmentIds);
 
@@ -174,7 +172,7 @@ export const sendSupportRequest = async (
   const target = { namespace: targetNamespace, errandId: created.id };
 
   // The errand exists from here: what fails is reported and logged, never thrown, so the handler learns what to do by hand.
-  const relationId = await relateCreatedErrand(apiService, errandId, target, user);
+  const relationId = await relateCreatedErrand(apiService, errandId, supportManagementErrand(created.id, targetNamespace), user);
   const failedAttachmentIds = await copyAttachments(apiService, errandId, files, target, user);
   const messageSent = message
     ? await writeRelatedErrandMessage(
@@ -194,4 +192,89 @@ export const sendSupportRequest = async (
   };
   logIncomplete(errandId, result, !!message, idempotencyKey);
   return result;
+};
+
+/** What a Casedata uppdrag cannot take yet; sent anyway, it answers 400 rather than being dropped unseen. */
+const assertCasedataRequest = ({ contactReason, stakeholderKeys, includePlaces, attachmentIds, message }: SupportRequestInput): void => {
+  const unsupported = [
+    ...(contactReason ? ['contactReason'] : []),
+    ...(stakeholderKeys.length > 0 ? ['stakeholderKeys'] : []),
+    ...(includePlaces ? ['includePlaces'] : []),
+    ...(attachmentIds.length > 0 ? ['attachmentIds'] : []),
+    ...(message ? ['message'] : []),
+  ];
+  if (unsupported.length > 0) {
+    throw new HttpException(400, `An uppdrag to Casedata does not take ${unsupported.join(', ')} yet`);
+  }
+};
+
+/**
+ * An uppdrag to a Casedata namespace (in practice MEX): creates an errand there of the target's case type, with the
+ * title (as `caseMeaning`, Casedata errands have no title), the description (NOT's own when none is given) and NOT's
+ * priority and errand number, and relates NOT's errand to it (SUPPORT_REQUEST). Stakeholders, places, attachments and the
+ * message come in later steps.
+ */
+const sendToCasedata = async (
+  apiService: ApiService,
+  errandId: string,
+  target: CasedataRequestTarget,
+  input: SupportRequestInput,
+  { idempotencyKey, ifMatch }: SupportRequestHeaders,
+  user: User,
+): Promise<SupportRequestResult> => {
+  assertCasedataRequest(input);
+  const errand = await readOpenErrand(apiService, errandId, ifMatch, user);
+  const description = input.description ?? errand.description;
+
+  const earlier = await findCasedataRequestErrand(apiService, target.namespace, idempotencyKey, user);
+  const created =
+    earlier ??
+    (await createCasedataRequestErrand(
+      apiService,
+      target,
+      {
+        ...(description && { description }),
+        ...(errand.priority && { priority: errand.priority }),
+        ...(errand.errandNumber && { supportErrandNumber: errand.errandNumber }),
+        title: input.title,
+        idempotencyKey,
+      },
+      user,
+    ));
+
+  // The errand exists from here: a relation that fails is reported and logged, never thrown.
+  const relationId = await relateCreatedErrand(apiService, errandId, casedataErrand(created.id, target.namespace), user);
+
+  const result: SupportRequestResult = {
+    errandId: String(created.id),
+    ...(created.errandNumber && { errandNumber: created.errandNumber }),
+    namespace: target.namespace,
+    ...(relationId && { relationId }),
+    failedAttachmentIds: [],
+    messageSent: false,
+  };
+  logIncomplete(errandId, result, false, idempotencyKey);
+  return result;
+};
+
+/**
+ * Sends an uppdrag: creates an errand in another namespace, in SupportManagement or Casedata, and relates NOT's errand to
+ * it. NOT's errand stays open and unchanged, and any number of uppdrag may go to the same namespace.
+ *
+ * Once the errand is created nothing is undone or thrown: a missing number, relation, file or message is reported in
+ * the result and logged. A retry with the same Idempotency-Key (after a lost response) finds the errand made before and
+ * finishes what the first try left undone: the relation, the attachments not copied yet, and the message unless its
+ * conversation was started.
+ */
+export const sendSupportRequest = async (
+  apiService: ApiService,
+  errandId: string,
+  input: SupportRequestInput,
+  headers: SupportRequestHeaders,
+  user: User,
+): Promise<SupportRequestResult> => {
+  const casedataTarget = casedataRequestTarget(input.targetNamespace);
+  return casedataTarget
+    ? sendToCasedata(apiService, errandId, casedataTarget, input, headers, user)
+    : sendToSupportManagement(apiService, errandId, input, headers, user);
 };

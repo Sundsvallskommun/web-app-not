@@ -39,6 +39,8 @@ services:
       RELATED_ERRAND_SYSTEMS: ${RELATED_ERRAND_SYSTEMS-}
       # Optional, comma-separated: SupportManagement namespaces errands can be handed over to
       HANDOVER_TARGETS: ${HANDOVER_TARGETS-}
+      # Optional, comma-separated: Casedata namespaces an uppdrag can be sent to, e.g. SBK_MEX
+      CASEDATA_REQUEST_TARGETS: ${CASEDATA_REQUEST_TARGETS-}
       # Optionals
       NODE_ENV: ${NODE_ENV-production}
       # Set to LOCAL only when serving over plain http; it turns off the Secure session cookie.
