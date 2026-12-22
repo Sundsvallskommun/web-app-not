@@ -9,22 +9,37 @@ import { useTranslation } from 'react-i18next';
 
 import { useAttachments } from '../../attachments/use-attachments';
 import { usePendingFiles } from '../../attachments/use-pending-files';
-import { SHORT_TEXT_MAX_LENGTH } from '../../shared/text-lengths';
 import MessageFilesFields, { MAX_MESSAGE_FILES } from './message-files-fields.component';
 import { hasRecipients, MessageDraft, NewMessageType, subjectMaxLength, takesFiles } from './message-helpers';
-import RecipientList from './recipient-list.component';
+import { RELATED_ERRAND } from './message-threads';
+import RecipientFields from './recipient-fields.component';
 import { SendOutcome } from './use-message-actions';
+import { MessageableErrand } from './use-messageable-errands';
 import { useRecipients } from './use-recipients';
 
 interface NewMessageForm {
   subject: string;
   body: string;
   attachmentIds: string[];
+  relationId: string;
 }
+
+/** "AOT-26120045 – Nytt ärende (Verksamheten)". */
+const relatedErrandLabel = ({ errandNumber, title, department }: MessageableErrand) =>
+  `${[errandNumber, title].filter(Boolean).join(' – ')} (${department})`;
+
+/** The relation chosen, and the topic as Draken names the conversation: "<this errand> - <the other>". */
+const relationOf = (relatedErrands: MessageableErrand[], relationId: string, errandNumber?: string) => {
+  const related = relatedErrands.find((candidate) => candidate.relationId === relationId);
+  if (!related) return undefined;
+  return { id: related.relationId, topic: [errandNumber, related.errandNumber].filter(Boolean).join(' - ') };
+};
 
 interface NewMessageModalProps {
   /** The channel chosen before the dialog opened. */
   type: NewMessageType;
+  /** The related errands a message can go to. */
+  relatedErrands?: MessageableErrand[];
   /** Sends what the handler entered; the dialog stays open meanwhile, and is closed by the caller when all went. */
   onSend: (draft: MessageDraft, files: File[]) => Promise<SendOutcome>;
   sending: boolean;
@@ -33,27 +48,30 @@ interface NewMessageModalProps {
 
 /**
  * "Nytt meddelande: <channel>": an email or SMS to the errand's stakeholders and anyone typed in, one message each, or a
- * message to the e-service the errand came from or to the case owners on Mina sidor.
+ * message to the e-service the errand came from, to the case owners on Mina sidor or to the handlers of a related errand.
  */
-const NewMessageModal = ({ type, onSend, sending, onClose }: NewMessageModalProps) => {
+const NewMessageModal = ({ type, relatedErrands = [], onSend, sending, onClose }: NewMessageModalProps) => {
   const { t } = useTranslation();
   const id = useId();
   const errand = useErrandStore((store) => store.errand);
   const stakeholders = errand?.stakeholders ?? [];
   const { state: attachmentsState } = useAttachments(errand?.id);
   const recipientState = useRecipients(stakeholders, type);
-  const { recipients, setRecipients, chosen, setChosen, typed, setTyped, add } = recipientState;
+  const { recipients, setRecipients } = recipientState;
   const {
     register,
     handleSubmit,
     formState: { errors },
-  } = useForm<NewMessageForm>({ defaultValues: { attachmentIds: [] } });
+  } = useForm<NewMessageForm>({
+    defaultValues: { attachmentIds: [], relationId: relatedErrands[0]?.relationId ?? '' },
+  });
   const { fieldProps, files } = usePendingFiles();
   const errandFiles = attachmentsState.status === 'loaded' ? attachmentsState.attachments : [];
   const email = type === 'EMAIL';
   const toRecipients = hasRecipients(type);
   const withFiles = takesFiles(type);
   const tooManyFiles = withFiles && files.added.length > MAX_MESSAGE_FILES;
+  const toRelatedErrand = type === RELATED_ERRAND;
 
   const required = (message: string) => (value: string) => !!value.trim() || message;
 
@@ -70,6 +88,7 @@ const NewMessageModal = ({ type, onSend, sending, onClose }: NewMessageModalProp
         subject: form.subject,
         body: form.body,
         attachmentIds: withFiles ? form.attachmentIds : [],
+        ...(toRelatedErrand && { relation: relationOf(relatedErrands, form.relationId, errand?.errandNumber) }),
       },
       withFiles ? files.added : []
     );
@@ -88,76 +107,19 @@ const NewMessageModal = ({ type, onSend, sending, onClose }: NewMessageModalProp
     >
       <Modal.Content className="flex flex-col gap-24">
         {toRecipients ?
-          <>
-            <FormControl id={`${id}-chosen`} className="w-full">
-              <FormLabel>{t('supporterrand:messages.add_party')}</FormLabel>
-              <div className="flex gap-8">
-                <Select
-                  className="grow min-w-0"
-                  value={chosen}
-                  onChange={(event) => {
-                    setChosen(event.target.value);
-                  }}
-                >
-                  <Select.Option value="">{t('supporterrand:messages.choose_party')}</Select.Option>
-                  {recipientState.choices.map(({ value, label }) => (
-                    <Select.Option key={value} value={value}>
-                      {label}
-                    </Select.Option>
-                  ))}
-                </Select>
-                <Button
-                  variant="secondary"
-                  disabled={!chosen}
-                  onClick={() => {
-                    add(chosen, 'chosen');
-                  }}
-                >
-                  {t('supporterrand:messages.add')}
-                </Button>
-              </div>
-            </FormControl>
-            <FormControl id={`${id}-typed`} className="w-full">
-              <FormLabel>
-                {t(email ? 'supporterrand:messages.add_email' : 'supporterrand:messages.add_phone')}
-              </FormLabel>
-              <div className="flex gap-8">
-                <Input
-                  className="grow min-w-0"
-                  type={email ? 'email' : 'tel'}
-                  maxLength={SHORT_TEXT_MAX_LENGTH}
-                  placeholder={t(
-                    email ? 'supporterrand:messages.email_placeholder' : 'supporterrand:messages.phone_placeholder'
-                  )}
-                  value={typed}
-                  onChange={(event) => {
-                    setTyped(event.target.value);
-                  }}
-                  onKeyDown={(event) => {
-                    if (event.key !== 'Enter') return;
-                    event.preventDefault();
-                    add(typed, 'typed');
-                  }}
-                />
-                <Button
-                  variant="secondary"
-                  disabled={!typed.trim()}
-                  onClick={() => {
-                    add(typed, 'typed');
-                  }}
-                >
-                  {t('supporterrand:messages.add')}
-                </Button>
-              </div>
-            </FormControl>
-            <RecipientList
-              recipients={recipients}
-              error={recipientState.error}
-              onRemove={(recipient) => {
-                setRecipients((current) => current.filter((other) => other !== recipient));
-              }}
-            />
-          </>
+          <RecipientFields id={id} email={email} recipientState={recipientState} />
+        : null}
+        {toRelatedErrand ?
+          <FormControl id={`${id}-related-errand`} className="w-full" required>
+            <FormLabel>{t('supporterrand:messages.related_errand')}</FormLabel>
+            <Select className="w-full" {...register('relationId', { shouldUnregister: true })}>
+              {relatedErrands.map((related) => (
+                <Select.Option key={related.relationId} value={related.relationId}>
+                  {relatedErrandLabel(related)}
+                </Select.Option>
+              ))}
+            </Select>
+          </FormControl>
         : null}
         {email ?
           <FormControl id={`${id}-subject`} className="w-full" required invalid={!!errors.subject}>

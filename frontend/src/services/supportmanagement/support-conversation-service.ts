@@ -48,6 +48,16 @@ export const findOrCreateExternalConversation = (errandId: string, topic: string
     } satisfies SupportConversationInput)
     .then((res) => res.data.data.id);
 
+/** The conversation with the handlers of a related errand: the one held for the relation, or a new one. */
+export const findOrCreateRelatedConversation = (errandId: string, relationId: string, topic: string): Promise<string> =>
+  apiService
+    .post<SupportConversationCreatedApiResponse>(conversationsPath(errandId), {
+      topic,
+      type: SupportConversationInputTypeEnum.INTERNAL,
+      relationIds: [relationId],
+    } satisfies SupportConversationInput)
+    .then((res) => res.data.data.id);
+
 /** Lists are sent as repeated fields, as the backend reads them. */
 export const sendSupportConversationMessage = (
   errandId: string,

@@ -1,7 +1,15 @@
+import {
+  ErrandRelation,
+  SupportConversationIdentifierTypeEnum,
+  SupportConversationInput,
+  SupportConversationInputTypeEnum,
+  SupportConversationMessageTypeEnum,
+  SupportConversationTypeEnum,
+} from '@data-contracts/backend/data-contracts';
 import type { Page, Request, Route } from '@playwright/test';
 
 import { API_URL } from '../test-env';
-import { sampleErrand, sampleMetadata, sampleUser, type StoredErrand } from './sample-data';
+import { sampleErrand, sampleMetadata, sampleUser, type StoredConversation, type StoredErrand } from './sample-data';
 
 /**
  * The NOT backend as the browser sees it, answered in the browser so no backend has to run. It holds one errand and
@@ -10,6 +18,10 @@ import { sampleErrand, sampleMetadata, sampleUser, type StoredErrand } from './s
 export interface BackendMock {
   /** The errand as the backend holds it now. Replace it to play someone else's change. */
   errand: StoredErrand;
+  /** The errand's relations, none unless a spec gives some. */
+  relations: ErrandRelation[];
+  /** The errand's conversations and their messages; those sent are added, as the backend would. */
+  conversations: StoredConversation[];
   /** Calls no mock answers, as `METHOD path`. A spec should leave it empty, so new calls get mocked on purpose. */
   unhandled: string[];
 }
@@ -56,6 +68,48 @@ const saveErrand: MockRoute['handle'] = (mock, _match, request) => {
   return ok(mock.errand);
 };
 
+const noContent: MockResponse = { status: 204 };
+
+/** The internal conversation held for the relation, or a new one, as the backend keeps one per relation. */
+const findOrCreateConversation: MockRoute['handle'] = (mock, _match, request) => {
+  const input = request.postDataJSON() as SupportConversationInput;
+  const relationId = input.relationIds?.[0];
+  const held = mock.conversations.find(
+    ({ type, relationIds }) => type === SupportConversationTypeEnum.INTERNAL && relationIds?.[0] === relationId
+  );
+  if (held) return ok({ id: held.id });
+  const created: StoredConversation = {
+    id: `conversation-${String(mock.conversations.length + 1)}`,
+    type:
+      input.type === SupportConversationInputTypeEnum.INTERNAL ?
+        SupportConversationTypeEnum.INTERNAL
+      : SupportConversationTypeEnum.EXTERNAL,
+    topic: input.topic,
+    relationIds: input.relationIds ?? [],
+    messages: [],
+  };
+  mock.conversations.push(created);
+  return { status: 201, body: { data: { id: created.id }, message: 'success' } };
+};
+
+/** The message's content from the form the browser sends: the backend reads it as a multipart field. */
+const contentOf = (request: Request): string =>
+  /name="content"\r\n\r\n([\s\S]*?)\r\n--/.exec(request.postData() ?? '')?.[1] ?? '';
+
+/** Adds the message to its conversation, written by the signed-in handler. */
+const sendMessage: MockRoute['handle'] = (mock, match, request) => {
+  const conversation = mock.conversations.find(({ id }) => id === match[2]);
+  if (!conversation) return notFound;
+  conversation.messages.push({
+    id: `message-${String(conversation.messages.length + 1)}`,
+    type: SupportConversationMessageTypeEnum.USER_CREATED,
+    createdBy: { type: SupportConversationIdentifierTypeEnum.AdAccount, value: sampleUser.username },
+    created: new Date().toISOString(),
+    content: contentOf(request),
+  });
+  return noContent;
+};
+
 /** The first route that matches answers; `count` and `errandnumber` come before the errand id they would match. */
 const ROUTES: MockRoute[] = [
   { method: 'GET', pattern: /^me$/, handle: () => ok(sampleUser) },
@@ -82,16 +136,46 @@ const ROUTES: MockRoute[] = [
   },
   {
     method: 'GET',
-    // No files, to-dos, messages or conversations on Mina sidor.
-    pattern: /^supportmanagement\/errands\/([^/]+)\/(?:attachments|measures|messages|conversations)$/,
+    // No files, to-dos, emails, SMS or web messages.
+    pattern: /^supportmanagement\/errands\/([^/]+)\/(?:attachments|measures|messages)$/,
     handle: forHeldErrand(() => ok([])),
+  },
+  {
+    method: 'GET',
+    pattern: /^supportmanagement\/errands\/([^/]+)\/conversations$/,
+    handle: forHeldErrand((mock) =>
+      ok(mock.conversations.map(({ messages: _messages, ...conversation }) => conversation))
+    ),
+  },
+  {
+    method: 'POST',
+    pattern: /^supportmanagement\/errands\/([^/]+)\/conversations$/,
+    handle: forHeldErrand(findOrCreateConversation),
+  },
+  {
+    method: 'GET',
+    pattern: /^supportmanagement\/errands\/([^/]+)\/conversations\/([^/]+)\/messages$/,
+    handle: forHeldErrand((mock, match) => {
+      const conversation = mock.conversations.find(({ id }) => id === match[2]);
+      return conversation ? ok({ content: conversation.messages, last: true }) : notFound;
+    }),
+  },
+  {
+    method: 'POST',
+    pattern: /^supportmanagement\/errands\/([^/]+)\/conversations\/([^/]+)\/messages$/,
+    handle: forHeldErrand(sendMessage),
+  },
+  {
+    method: 'POST',
+    pattern: /^supportmanagement\/errands\/([^/]+)\/conversations\/([^/]+)\/messages\/mark-as-read$/,
+    handle: forHeldErrand(() => noContent),
   },
   { method: 'GET', pattern: /^supportmanagement\/errands\/([^/]+)$/, handle: forHeldErrand((mock) => ok(mock.errand)) },
   { method: 'PATCH', pattern: /^supportmanagement\/errands\/([^/]+)$/, handle: forHeldErrand(saveErrand) },
   {
     method: 'GET',
     pattern: /^supportmanagement\/errands\/([^/]+)\/relations$/,
-    handle: forHeldErrand(() => ok([])),
+    handle: forHeldErrand((mock) => ok(mock.relations)),
   },
   {
     method: 'GET',
@@ -110,7 +194,7 @@ const answer = (mock: BackendMock, method: string, path: string, request: Reques
 
 /** Answers the page's calls to the backend from now on, and returns the mock to arrange and inspect them with. */
 export const mockBackend = async (page: Page): Promise<BackendMock> => {
-  const mock: BackendMock = { errand: sampleErrand(), unhandled: [] };
+  const mock: BackendMock = { errand: sampleErrand(), relations: [], conversations: [], unhandled: [] };
 
   await page.route(`${API_URL}/**`, async (route: Route) => {
     const request = route.request();

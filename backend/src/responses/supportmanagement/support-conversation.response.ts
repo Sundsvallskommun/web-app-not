@@ -158,7 +158,8 @@ export class SupportConversationMessage implements Message {
   @JSONSchema({
     description:
       "The writer's name from Citizen, when written by a person (partyId) who is not a stakeholder, such as one writing for an " +
-      'organization; left out for a stakeholder, a protected identity, and when not found',
+      'organization, or from Employee, when written by another handler (adAccount) than the signed-in one; left out for a ' +
+      'stakeholder, the signed-in handler, a protected identity, and when not found',
   })
   senderName?: string;
 }

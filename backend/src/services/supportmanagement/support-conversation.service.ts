@@ -4,6 +4,7 @@ import { SupportConversationInput, SupportConversationMessageInput } from '@/dto
 import { HttpException } from '@/exceptions/HttpException';
 import { User } from '@/interfaces/users.interface';
 import ApiService from '@/services/api.service';
+import { assertErrandRelations } from '@/services/relations/relations.service';
 import { idFromLocation } from '@/utils/location-id';
 
 import { assertConversationAllowed } from './support-message-rules';
@@ -62,6 +63,7 @@ export const findOrCreateSupportConversation = async (
     return { id: existingId, created: false };
   }
 
+  if (input.relationIds) await assertErrandRelations(apiService, errandId, input.relationIds, user);
   const res = await apiService.post<unknown>({ url: conversationsPath(errandId), data: toConversationRequest(input), sentBy: user });
 
   const conversationId = idFromLocation(res.location);

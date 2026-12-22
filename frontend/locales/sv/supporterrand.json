@@ -339,14 +339,19 @@
       "EMAIL": "E-post",
       "SMS": "SMS",
       "WEB_MESSAGE": "E-tjänst",
-      "MINA_SIDOR": "Mina sidor"
+      "MINA_SIDOR": "Mina sidor",
+      "RELATED_ERRAND": "Kopplat ärende"
     },
     "via": {
       "EMAIL": "Via e-post",
       "SMS": "Via sms",
       "WEB_MESSAGE": "Via e-tjänst",
-      "MINA_SIDOR": "Via Mina sidor"
+      "MINA_SIDOR": "Via Mina sidor",
+      "RELATED_ERRAND": "Till ett kopplat ärende"
     },
+    "related_errand": "Kopplat ärende",
+    "external": "Externt",
+    "internal": "Internt",
     "channel": "Kanal",
     "party": "Part",
     "new_title": "Nytt meddelande",

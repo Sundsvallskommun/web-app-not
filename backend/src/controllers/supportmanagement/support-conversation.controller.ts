@@ -80,7 +80,8 @@ export class SupportConversationController {
     summary: "The errand's conversation of this kind, started if there is none yet",
     description:
       'An errand holds one EXTERNAL conversation, and one INTERNAL conversation per set of relationIds, as in Draken; ' +
-      'an INTERNAL conversation needs at least one relation, such as one to a linked errand. ' +
+      'an INTERNAL conversation needs at least one relation, such as one to a linked errand; a new one only relations ' +
+      'of the errand (else 400). ' +
       `200 with the one already there, 201 with a new one. ${WHO_MAY_WRITE}`,
   })
   @ResponseSchema(SupportConversationCreatedApiResponse, { statusCode: 201 })
@@ -118,7 +119,8 @@ export class SupportConversationController {
     summary: "A page of the conversation's messages; pages count from 0, as the page returned does",
     description:
       'A message written by a person who is not a stakeholder, such as one writing for an organization, gets senderName ' +
-      'from Citizen; every such lookup is audited.',
+      'from Citizen; every such lookup is audited. A message written by another handler than the signed-in one gets ' +
+      'senderName from Employee.',
   })
   @ResponseSchema(SupportConversationMessagePageApiResponse)
   async messages(

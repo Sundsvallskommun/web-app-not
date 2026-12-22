@@ -12,19 +12,27 @@ import { isClosedErrand } from '../../../config/supportmanagement';
 import { useAdmins } from '../../admins/use-admins';
 import { withThreadQuote } from './messages/email-quote';
 import { newMessageTypes, ownerPartyIds, reachesEService, reachesMinaSidor } from './messages/message-channels';
-import { MessageDraft, NewMessageType, replyRecipient, replySubject } from './messages/message-helpers';
+import {
+  MessageDraft,
+  NEW_MESSAGE_ICON,
+  NewMessageType,
+  replyRecipient,
+  replySubject,
+} from './messages/message-helpers';
 import MessagePanel from './messages/message-panel.component';
 import MessageThreadItem from './messages/message-thread-item.component';
 import {
   MessageThread,
   MINA_SIDOR,
   partyName,
+  RELATED_ERRAND,
   senderShortName,
   THREAD_TYPES,
   toThreads,
 } from './messages/message-threads';
 import NewMessageModal from './messages/new-message-modal.component';
 import { useMessageActions } from './messages/use-message-actions';
+import { useMessageableErrands } from './messages/use-messageable-errands';
 
 const PAGE_SIZE = 10;
 
@@ -43,6 +51,10 @@ const ActivityMessages = () => {
   const messagesState = useMessagesStore((store) => store.messages);
   const actions = useMessageActions(errandId);
   const admins = useAdmins();
+  const relatedErrands = useMessageableErrands(
+    errand?.id,
+    messagesState.status === 'loaded' ? messagesState.conversations : []
+  );
   const [shownTypes, setShownTypes] = useState<string[]>([]);
   const [shownParties, setShownParties] = useState<string[]>([]);
   const [openThreadId, setOpenThreadId] = useState<string>();
@@ -58,27 +70,29 @@ const ActivityMessages = () => {
   const [page, setPage] = useState(1);
 
   const editable = !!errand && !!errandId && !isClosedErrand(errand.status);
+  const channels = errand ? newMessageTypes(errand, relatedErrands.length > 0) : [];
+  // A related errand is set apart from the channels to the customer.
+  const channelGroups = [
+    channels.filter((type) => type !== RELATED_ERRAND),
+    channels.filter((type) => type === RELATED_ERRAND),
+  ].filter((group) => group.length > 0);
   const threads =
     messagesState.status === 'loaded' ?
       toThreads(messagesState.messages, messagesState.conversations, ownerPartyIds(stakeholders))
     : [];
-  const writers =
-    messagesState.status === 'loaded' ?
-      messagesState.conversations.reduce<Record<string, string>>(
-        (all, conversation) => ({ ...all, ...conversation.writers }),
-        {}
-      )
-    : {};
+  const conversations = messagesState.status === 'loaded' ? messagesState.conversations : [];
+  const writers = Object.fromEntries(conversations.flatMap((conversation) => Object.entries(conversation.writers)));
+  const handlers = Object.fromEntries(conversations.flatMap((conversation) => Object.entries(conversation.handlers)));
   /**
-   * A stakeholder by name; a person on Mina sidor by the name found, never by party id; a handler by their name among
-   * the admins; else the address.
+   * A stakeholder by name; a person on Mina sidor by the name found, never by party id; another handler by the name
+   * found, else by their name among the admins; else the address.
    */
   const nameOf = (address: string) => {
     const name = partyName(stakeholders, address);
     if (name !== address) return name;
     const writer = writers[address];
     if (writer !== undefined) return writer === '' ? t('supporterrand:messages.unknown') : writer;
-    return admins?.find(({ username }) => username === address)?.displayName ?? address;
+    return handlers[address] ?? admins?.find(({ username }) => username === address)?.displayName ?? address;
   };
   const partiesOf = (thread: MessageThread) => [...new Set(thread.counterparts.map(nameOf))];
   const allParties = [...new Set(threads.flatMap(partiesOf))].sort((first, second) => first.localeCompare(second));
@@ -87,10 +101,13 @@ const ActivityMessages = () => {
       (shownTypes.length === 0 || shownTypes.includes(thread.type)) &&
       (shownParties.length === 0 || partiesOf(thread).some((party) => shownParties.includes(party)))
   );
-  const pages = Math.max(1, Math.ceil(shown.length / PAGE_SIZE));
+  // Those with a related errand in a list of their own, shown whole: an errand has few.
+  const external = shown.filter(({ type }) => type !== RELATED_ERRAND);
+  const internal = shown.filter(({ type }) => type === RELATED_ERRAND);
+  const pages = Math.max(1, Math.ceil(external.length / PAGE_SIZE));
   // A smaller list, after a filter, must not leave the list on a page that is gone.
   const activePage = Math.min(page, pages);
-  const pageThreads = shown.slice((activePage - 1) * PAGE_SIZE, activePage * PAGE_SIZE);
+  const pageThreads = external.slice((activePage - 1) * PAGE_SIZE, activePage * PAGE_SIZE);
   // Found again on every render, so the panel shows the thread as read last, a reply sent included.
   const openThread = threads.find(({ id }) => id === openThreadId);
 
@@ -127,9 +144,18 @@ const ActivityMessages = () => {
     };
   };
 
-  /** A web message is answered to the e-service, one on Mina sidor in its conversation, where they still reach. */
+  /**
+   * A web message is answered to the e-service, one on Mina sidor in its conversation, where they still reach; one
+   * from a related errand in its conversation, to that errand.
+   */
   const channelReply = (thread: MessageThread): ThreadReply | undefined => {
     if (!errand) return undefined;
+    if (thread.type === RELATED_ERRAND && thread.conversationId)
+      return {
+        recipientName: thread.subject ?? t('supporterrand:messages.type.RELATED_ERRAND'),
+        send: (body: string) =>
+          actions.send({ type: 'RELATED_ERRAND', recipients: [], subject: '', body }, [], thread.conversationId),
+      };
     const recipientName = partiesOf(thread).join(', ') || t(`supporterrand:messages.type.${thread.type}`);
     if (thread.type === MessageType.WEB_MESSAGE && reachesEService(errand))
       return {
@@ -164,19 +190,27 @@ const ActivityMessages = () => {
       return <p className="my-16 text-error-text-primary">{t('supporterrand:messages.load_failed')}</p>;
     if (shown.length === 0)
       return <p className="my-16 italic text-dark-secondary">{t('supporterrand:messages.empty')}</p>;
+    /** "Externt" or "Internt": a heading and the threads under it, left out when there are none. */
+    const threadList = (title: string, listed: MessageThread[]) =>
+      listed.length > 0 ?
+        <section className="mt-24">
+          <h3 className="text-label-medium m-0 pb-8 border-b-1 border-divider">{title}</h3>
+          <ul aria-label={title} className="list-none m-0 p-0">
+            {listed.map((thread) => (
+              <MessageThreadItem
+                key={thread.id}
+                thread={thread}
+                parties={partiesOf(thread).join(', ')}
+                latestSender={senderShortName(stakeholders, thread.latest, nameOf)}
+                onOpen={open}
+              />
+            ))}
+          </ul>
+        </section>
+      : null;
     return (
       <>
-        <ul aria-label={t('supporterrand:activity.tabs.messages')} className="list-none m-0 p-0">
-          {pageThreads.map((thread) => (
-            <MessageThreadItem
-              key={thread.id}
-              thread={thread}
-              parties={partiesOf(thread).join(', ')}
-              latestSender={senderShortName(stakeholders, thread.latest, nameOf)}
-              onOpen={open}
-            />
-          ))}
-        </ul>
+        {threadList(t('supporterrand:messages.external'), pageThreads)}
         {pages > 1 ?
           <Pagination
             className="mt-16"
@@ -191,13 +225,14 @@ const ActivityMessages = () => {
             changePage={setPage}
           />
         : null}
+        {threadList(t('supporterrand:messages.internal'), internal)}
       </>
     );
   };
 
   return (
     <div className="flex flex-col pt-16">
-      <div className="flex items-center gap-16 pb-12 border-b-1 border-divider">
+      <div className="flex items-center gap-16 pb-12">
         <FilterMenu
           label={t('supporterrand:messages.channel')}
           options={THREAD_TYPES.filter((type) => threads.some((thread) => thread.type === type)).map((type) => ({
@@ -229,17 +264,26 @@ const ActivityMessages = () => {
                 {t('supporterrand:messages.new_title')}
               </PopupMenu.Button>
               <PopupMenu.Panel>
-                <PopupMenu.Items>
-                  {newMessageTypes(errand).map((type) => (
-                    <PopupMenu.Item key={type}>
-                      <Button
-                        onClick={() => {
-                          setComposing(type);
-                        }}
-                      >
-                        {t(`supporterrand:messages.via.${type}`)}
-                      </Button>
-                    </PopupMenu.Item>
+                {/* Keyed by the channels: the menu keeps the items it had when it mounted, and the uppdrag come later. */}
+                <PopupMenu.Items key={channels.join()}>
+                  {channelGroups.map((group) => (
+                    <PopupMenu.Group key={group.join()}>
+                      {group.map((type) => {
+                        const Icon = NEW_MESSAGE_ICON[type];
+                        return (
+                          <PopupMenu.Item key={type}>
+                            <Button
+                              leftIcon={<Icon aria-hidden />}
+                              onClick={() => {
+                                setComposing(type);
+                              }}
+                            >
+                              {t(`supporterrand:messages.via.${type}`)}
+                            </Button>
+                          </PopupMenu.Item>
+                        );
+                      })}
+                    </PopupMenu.Group>
                   ))}
                 </PopupMenu.Items>
               </PopupMenu.Panel>
@@ -265,6 +309,7 @@ const ActivityMessages = () => {
       {composing ?
         <NewMessageModal
           type={composing}
+          relatedErrands={relatedErrands}
           sending={actions.sending}
           onSend={sendNew}
           onClose={() => {

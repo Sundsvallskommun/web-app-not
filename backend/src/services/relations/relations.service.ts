@@ -60,6 +60,17 @@ const findRelations = async (apiService: ApiService, errandId: string, user: Use
   return relations;
 };
 
+/**
+ * Refuses relations the errand is at neither end of. SupportManagement copies a conversation to the other end of each of
+ * its relations, and deletes them with the errand, so a foreign one would reach, or remove, someone else's.
+ */
+export const assertErrandRelations = async (apiService: ApiService, errandId: string, relationIds: string[], user: User): Promise<void> => {
+  const own = new Set((await findRelations(apiService, errandId, user)).flatMap(({ id }) => (id ? [id.toLowerCase()] : [])));
+  if (!relationIds.every(relationId => own.has(relationId.toLowerCase()))) {
+    throw new HttpException(400, 'relationIds must be relations of the errand');
+  }
+};
+
 /** The other errand as CaseStatus shows it, and its title and status code, as SupportManagement has them. */
 interface ResolvedErrand {
   caseStatus?: CaseStatusResponse;

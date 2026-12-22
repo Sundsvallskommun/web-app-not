@@ -1,5 +1,6 @@
 import {
   EnrichedSupportErrand,
+  ErrandRelationDirectionEnum,
   SupportCommunication,
   SupportCommunicationCommunicationTypeEnum as MessageType,
   SupportCommunicationDirectionEnum as Direction,
@@ -11,11 +12,13 @@ import {
 import { getSupportAttachments, uploadSupportAttachment } from '@services/supportmanagement/support-attachment-service';
 import {
   findOrCreateExternalConversation,
+  findOrCreateRelatedConversation,
   getSupportConversationMessages,
   getSupportConversations,
   markSupportConversationMessagesRead,
   sendSupportConversationMessage,
 } from '@services/supportmanagement/support-conversation-service';
+import { getHandoverTargets } from '@services/supportmanagement/support-handover-service';
 import {
   getSupportMessages,
   sendSupportEmail,
@@ -24,6 +27,7 @@ import {
   setSupportMessageViewed,
 } from '@services/supportmanagement/support-message-service';
 import { getSupportNotes } from '@services/supportmanagement/support-note-service';
+import { getErrandRelations } from '@services/supportmanagement/support-relation-service';
 import { getAdmins } from '@services/user-service/admin-service';
 import { emptyUser } from '@services/user-service/defaults';
 import { useErrandStore, useUserStore } from '@stores/index';
@@ -44,11 +48,14 @@ vi.mock('@services/supportmanagement/support-conversation-service', () => ({
   getSupportConversations: vi.fn(),
   getSupportConversationMessages: vi.fn(),
   findOrCreateExternalConversation: vi.fn(),
+  findOrCreateRelatedConversation: vi.fn(),
   sendSupportConversationMessage: vi.fn(),
   markSupportConversationMessagesRead: vi.fn(),
   getSupportConversationAttachmentFile: vi.fn(),
 }));
 vi.mock('@services/supportmanagement/support-note-service', () => ({ getSupportNotes: vi.fn() }));
+vi.mock('@services/supportmanagement/support-relation-service', () => ({ getErrandRelations: vi.fn() }));
+vi.mock('@services/supportmanagement/support-handover-service', () => ({ getHandoverTargets: vi.fn() }));
 vi.mock('@services/supportmanagement/support-attachment-service', () => ({
   getSupportAttachments: vi.fn(),
   uploadSupportAttachment: vi.fn(),
@@ -141,7 +148,7 @@ const showErrand = async (shown: EnrichedSupportErrand = errand) => {
   useErrandStore.getState().setErrand(shown);
   render(<ErrandActivity />);
   fireEvent.click(screen.getByRole('tab', { name: /supporterrand:activity.tabs.messages/ }));
-  return within(await screen.findByRole('list', { name: 'supporterrand:activity.tabs.messages' }));
+  return within(await screen.findByRole('list', { name: 'supporterrand:messages.external' }));
 };
 
 /** The channels "Nytt meddelande" offers, in order. */
@@ -189,6 +196,8 @@ describe('Meddelande', () => {
     vi.mocked(findOrCreateExternalConversation).mockResolvedValue(CONVERSATION_ID);
     vi.mocked(sendSupportConversationMessage).mockResolvedValue();
     vi.mocked(markSupportConversationMessagesRead).mockResolvedValue();
+    vi.mocked(getErrandRelations).mockResolvedValue([]);
+    vi.mocked(getHandoverTargets).mockResolvedValue([]);
   });
 
   it('lists the threads, the latest first, with the party by name, and counts them on the tab', async () => {
@@ -574,7 +583,6 @@ describe('Meddelande', () => {
     const showConversation = () => {
       vi.mocked(getSupportConversations).mockResolvedValue([
         { id: CONVERSATION_ID, type: SupportConversationTypeEnum.EXTERNAL },
-        { id: 'internal', type: SupportConversationTypeEnum.INTERNAL },
       ]);
       vi.mocked(getSupportConversationMessages).mockResolvedValue([
         customerQuestion,
@@ -590,7 +598,184 @@ describe('Meddelande', () => {
       expect(items[0]).toHaveTextContent('supporterrand:messages.type.MINA_SIDOR');
       expect(items[0]).toHaveTextContent('Företaget AB: Hej');
       expect(screen.getByRole('tab', { name: /supporterrand:activity.tabs.messages/ })).toHaveTextContent('3');
-      expect(getSupportConversationMessages).toHaveBeenCalledTimes(1);
+    });
+
+    describe('with a related errand', () => {
+      const fromOtherHandler: SupportConversationMessage = {
+        id: 'from-other-handler',
+        type: SupportConversationMessageTypeEnum.USER_CREATED,
+        createdBy: { type: IdentifierType.AdAccount, value: 'other-handler' },
+        created: '2026-12-03T10:00:00+01:00',
+        content: 'Vi tittar på det',
+      };
+      const showUppdrag = (relationIds = ['outgoing']) => {
+        vi.mocked(getSupportConversations).mockResolvedValue([
+          { id: 'internal', type: SupportConversationTypeEnum.INTERNAL, topic: 'Överlämning', relationIds },
+        ]);
+        vi.mocked(getSupportConversationMessages).mockResolvedValue([fromOtherHandler]);
+        vi.mocked(getErrandRelations).mockResolvedValue([
+          {
+            id: 'outgoing',
+            type: 'HANDOVER',
+            direction: ErrandRelationDirectionEnum.OUTGOING,
+            removable: false,
+            related: { resourceId: 'other', type: 'case', service: 'supportmanagement', namespace: 'AOT' },
+            relatedErrand: { errandNumber: 'KC-2020-000001' },
+            relatedTitle: 'Nytt ärende',
+          },
+        ]);
+      };
+      const uppdragThreads = () =>
+        within(screen.getByRole('list', { name: 'supporterrand:messages.internal' })).getAllByRole('listitem');
+
+      it('counts the messages on the tab before it is opened', async () => {
+        showUppdrag();
+        useErrandStore.getState().setErrand(errand);
+        render(<ErrandActivity />);
+
+        await waitFor(() => {
+          expect(screen.getByRole('tab', { name: /supporterrand:activity.tabs.messages/ })).toHaveTextContent('3');
+        });
+      });
+
+      it('lists the threads with a related errand apart from the others, under Internt', async () => {
+        showUppdrag();
+        const external = await showErrand();
+
+        expect(uppdragThreads()).toHaveLength(1);
+        expect(external.queryByText(/KC-2020-000001/)).not.toBeInTheDocument();
+        expect(screen.getByRole('heading', { name: 'supporterrand:messages.internal' })).toBeInTheDocument();
+      });
+
+      it('lists the conversation as a thread named by the errand, unread, and counts it on the tab', async () => {
+        showUppdrag();
+        await showErrand();
+
+        const [thread] = uppdragThreads();
+        expect(thread).toHaveTextContent('KC-2020-000001 – Nytt ärende');
+        expect(thread).toHaveTextContent('supporterrand:messages.unread');
+        expect(thread).toHaveTextContent('Vi tittar på det');
+        expect(screen.getByRole('tab', { name: /supporterrand:activity.tabs.messages/ })).toHaveTextContent('3');
+      });
+
+      it('names the other handler by the name the backend found, else by their account', async () => {
+        showUppdrag();
+        vi.mocked(getSupportConversationMessages).mockResolvedValue([
+          fromOtherHandler,
+          {
+            ...fromOtherHandler,
+            id: 'named',
+            createdBy: { type: IdentifierType.AdAccount, value: 'named-handler' },
+            senderName: 'Handläggare Exempel',
+          },
+        ]);
+        await showErrand();
+
+        const [thread] = uppdragThreads();
+        expect(thread).toHaveTextContent('Handläggare Exempel');
+        expect(thread).toHaveTextContent('other-handler');
+        expect(thread).not.toHaveTextContent('named-handler');
+      });
+
+      it('replies in the same conversation, as HTML', async () => {
+        showUppdrag();
+        vi.mocked(markSupportConversationMessagesRead).mockResolvedValue();
+        await showErrand();
+        fireEvent.click(within(uppdragThreads()[0] ?? document.body).getByRole('button'));
+        const panel = within(screen.getByRole('dialog', { name: /KC-2020-000001/ }));
+
+        fireEvent.change(panel.getByRole('textbox', { name: 'supporterrand:messages.reply' }), {
+          target: { value: 'Tack\nför svaret' },
+        });
+        fireEvent.click(panel.getByRole('button', { name: 'supporterrand:messages.send' }));
+
+        await waitFor(() => {
+          expect(sendSupportConversationMessage).toHaveBeenCalledWith(errand.id, 'internal', {
+            content: '<p>Tack<br>för svaret</p>',
+            attachmentIds: [],
+          });
+        });
+      });
+
+      it('offers a new message to an uppdrag only when the errand has one whose errand is known', async () => {
+        expect(await newMessageChannels()).not.toContain('supporterrand:messages.via.RELATED_ERRAND');
+        cleanup();
+
+        showUppdrag();
+        await showErrand();
+        fireEvent.click(screen.getByRole('button', { name: 'supporterrand:messages.new_title' }));
+        expect(
+          await screen.findByRole('menuitem', { name: 'supporterrand:messages.via.RELATED_ERRAND' })
+        ).toBeVisible();
+      });
+
+      it('writes to the uppdrag chosen in the conversation held for its relation, named as Draken names it', async () => {
+        showUppdrag();
+        vi.mocked(findOrCreateRelatedConversation).mockResolvedValue('internal');
+        await showErrand({ ...errand, errandNumber: 'KC-2020-000002' });
+        fireEvent.click(screen.getByRole('button', { name: 'supporterrand:messages.new_title' }));
+        fireEvent.click(await screen.findByRole('menuitem', { name: 'supporterrand:messages.via.RELATED_ERRAND' }));
+        const modal = within(screen.getByRole('dialog', { name: 'supporterrand:messages.new_title_channel' }));
+
+        expect(modal.getByRole('combobox', { name: 'supporterrand:messages.related_errand' })).toHaveTextContent(
+          'KC-2020-000001 – Nytt ärende (AOT)'
+        );
+        fillIn(modal, /supporterrand:messages.body/, 'Hur går det?');
+        fireEvent.click(modal.getByRole('button', { name: 'supporterrand:messages.send' }));
+
+        await waitFor(() => {
+          expect(sendSupportConversationMessage).toHaveBeenCalledWith(errand.id, 'internal', {
+            content: '<p>Hur går det?</p>',
+            attachmentIds: [],
+          });
+        });
+        expect(findOrCreateRelatedConversation).toHaveBeenCalledWith(
+          errand.id,
+          'outgoing',
+          'KC-2020-000002 - KC-2020-000001'
+        );
+      });
+
+      it('names the thread by its topic when its errand is not known', async () => {
+        showUppdrag(['unknown-relation']);
+        await showErrand();
+
+        expect(uppdragThreads()[0]).toHaveTextContent('Överlämning');
+      });
+
+      it('shows the threads and counts them without waiting for the relations, and names the errand once they come', async () => {
+        showUppdrag();
+        const relations = await getErrandRelations('');
+        let relationsRead: (read: typeof relations) => void = () => undefined;
+        vi.mocked(getErrandRelations).mockReturnValue(
+          new Promise((resolve) => {
+            relationsRead = resolve;
+          })
+        );
+        await showErrand();
+
+        expect(uppdragThreads()[0]).toHaveTextContent('Överlämning');
+        expect(screen.getByRole('tab', { name: /supporterrand:activity.tabs.messages/ })).toHaveTextContent('3');
+
+        relationsRead(relations);
+        await waitFor(() => {
+          expect(uppdragThreads()[0]).toHaveTextContent('KC-2020-000001 – Nytt ärende');
+        });
+      });
+
+      it('marks the thread read in its conversation when opened', async () => {
+        showUppdrag();
+        vi.mocked(markSupportConversationMessagesRead).mockResolvedValue();
+        await showErrand();
+
+        fireEvent.click(within(uppdragThreads()[0] ?? document.body).getByRole('button'));
+
+        await waitFor(() => {
+          expect(markSupportConversationMessagesRead).toHaveBeenCalledWith(errand.id, 'internal', [
+            'from-other-handler',
+          ]);
+        });
+      });
     });
 
     it('names one writing for the case owner by the name the backend found, and one it found none for as unknown', async () => {
