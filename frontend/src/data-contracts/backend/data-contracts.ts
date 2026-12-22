@@ -1545,6 +1545,8 @@ export interface SupportRequestInput {
    * @uniqueItems true
    */
   stakeholderIndexes: number[];
+  /** Whether the errand's places go with it, as they are in the errand version sent in If-Match */
+  includePlaces: boolean;
   /**
    * Ids of the errand's attachments copied to the new errand
    * @uniqueItems true

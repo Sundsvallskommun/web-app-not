@@ -1,4 +1,4 @@
-import { ArrayUnique, IsArray, IsInt, IsOptional, IsString, IsUUID, Matches, MaxLength, Min } from 'class-validator';
+import { ArrayUnique, IsArray, IsBoolean, IsInt, IsOptional, IsString, IsUUID, Matches, MaxLength, Min } from 'class-validator';
 import { JSONSchema } from 'class-validator-jsonschema';
 
 import { SupportHandoverPreviewInput } from './support-handover.input';
@@ -36,6 +36,10 @@ export class SupportRequestInput extends SupportHandoverPreviewInput {
       "Positions in the errand's stakeholders of those copied to the new errand. The positions are those of the errand version sent in If-Match",
   })
   stakeholderIndexes!: number[];
+
+  @IsBoolean()
+  @JSONSchema({ description: "Whether the errand's places go with it, as they are in the errand version sent in If-Match" })
+  includePlaces!: boolean;
 
   @IsArray()
   @ArrayUnique()

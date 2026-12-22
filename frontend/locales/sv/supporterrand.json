@@ -516,7 +516,7 @@
   },
   "assignment": {
     "title": "Skicka uppdrag till verksamhet",
-    "info": "Ett ärende skapas hos verksamheten, kategoriserat som Förfrågan från NOT, med de parter och bilagor du väljer. Ärendet finns kvar hos er med samma status.",
+    "info": "Ett ärende skapas hos verksamheten, kategoriserat som Förfrågan från NOT, med de parter, den plats och de bilagor du väljer. Ärendet finns kvar hos er med samma status.",
     "title_label": "Rubrik",
     "title_placeholder": "Vad ska verksamheten göra?",
     "description": "Beskrivning",
@@ -525,6 +525,8 @@
     "contents": "Det här följer med uppdraget",
     "stakeholders": "Parter",
     "no_stakeholders": "Ärendet har inga parter.",
+    "places": "Platser",
+    "no_places": "Ärendet har ingen plats.",
     "attachments": "Bilagor",
     "no_attachments": "Ärendet har inga bilagor.",
     "attachments_failed": "Kunde inte hämta ärendets bilagor.",

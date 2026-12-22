@@ -37,15 +37,19 @@ const errand: StoredErrand = {
     { role: 'PRIMARY', firstName: 'Kim', lastName: 'Kund' },
     { role: 'CONTACT', organizationName: 'Bolaget AB' },
   ],
+  places: [
+    { propertyDesignation: 'SUNDSVALL GRANLO 1:53', street: 'Granlovägen 1' },
+    { propertyDesignation: 'SUNDSVALL BALDER 4' },
+  ],
 };
 
-const renderPanel = () => {
+const renderPanel = (shown: StoredErrand = errand) => {
   const onSent = vi.fn();
   const onClose = vi.fn();
-  useErrandStore.getState().setErrand(errand);
+  useErrandStore.getState().setErrand(shown);
   render(
-    <ErrandForm errand={errand}>
-      <AssignmentPanel errand={errand} onSent={onSent} onClose={onClose} />
+    <ErrandForm errand={shown}>
+      <AssignmentPanel errand={shown} onSent={onSent} onClose={onClose} />
     </ErrandForm>
   );
   return { onSent, onClose };
@@ -86,7 +90,7 @@ describe('AssignmentPanel', () => {
     mockedSend.mockResolvedValue(result);
   });
 
-  it('sends the uppdrag with the chosen stakeholders, attachments and message, keeping the errand open', async () => {
+  it('sends the uppdrag with the chosen stakeholders, places, attachments and message, keeping the errand open', async () => {
     const { onSent, onClose } = renderPanel();
     await chooseTarget();
     typeTitle(' Dra fram el ');
@@ -95,6 +99,7 @@ describe('AssignmentPanel', () => {
     });
     fireEvent.change(screen.getByLabelText('supporterrand:hand_over.contact_reason'), { target: { value: 'Fråga' } });
     fireEvent.click(screen.getByLabelText('Bolaget AB (CONTACT)'));
+    fireEvent.click(screen.getByLabelText('Granlovägen 1, SUNDSVALL BALDER 4'));
     fireEvent.click(await screen.findByLabelText('karta.pdf'));
     fireEvent.change(screen.getByLabelText('supporterrand:hand_over.message'), { target: { value: ' Ring kunden ' } });
 
@@ -111,6 +116,7 @@ describe('AssignmentPanel', () => {
         description: 'Till scenen',
         contactReason: 'Fråga',
         stakeholderIndexes: [1],
+        includePlaces: true,
         attachmentIds: [ATTACHMENT_ID],
         message: 'Ring kunden',
       },
@@ -122,7 +128,7 @@ describe('AssignmentPanel', () => {
     expect(useErrandStore.getState().errand).toEqual(errand);
   });
 
-  it('sends no stakeholders or attachments unless chosen', async () => {
+  it('sends no stakeholders, places or attachments unless chosen', async () => {
     renderPanel();
     await chooseTarget();
     typeTitle('Dra fram el');
@@ -132,7 +138,25 @@ describe('AssignmentPanel', () => {
     await waitFor(() => {
       expect(mockedSend).toHaveBeenCalled();
     });
-    expect(mockedSend.mock.calls[0]?.[1]).toMatchObject({ stakeholderIndexes: [], attachmentIds: [] });
+    expect(mockedSend.mock.calls[0]?.[1]).toMatchObject({
+      stakeholderIndexes: [],
+      includePlaces: false,
+      attachmentIds: [],
+    });
+  });
+
+  it('says so, and sends no places, when the errand has none', async () => {
+    renderPanel({ ...errand, places: [] });
+    await chooseTarget();
+    typeTitle('Dra fram el');
+
+    expect(screen.getByText('supporterrand:assignment.no_places')).toBeInTheDocument();
+    fireEvent.click(submit());
+
+    await waitFor(() => {
+      expect(mockedSend).toHaveBeenCalled();
+    });
+    expect(mockedSend.mock.calls[0]?.[1]).toMatchObject({ includePlaces: false });
   });
 
   it('offers the contact reasons of the verksamhet chosen, if it has any', async () => {

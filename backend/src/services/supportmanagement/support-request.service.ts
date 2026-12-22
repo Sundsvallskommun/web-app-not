@@ -13,6 +13,7 @@ import { logger } from '@/utils/logger';
 
 import { copyAttachments, StoredAttachment } from './attachment-copy';
 import { withoutOrganizationNumberParameters } from './organization-number-parameters';
+import { placeParameters, placesFromParameters } from './place-parameters';
 import { writeRelatedErrandMessage } from './related-errand-conversation';
 import { assertVersion, isClosed } from './support-handover.service';
 import { supportRequestRegistration } from './support-request-targets';
@@ -66,13 +67,14 @@ const readCreatedErrand = async (apiService: ApiService, namespace: string, crea
 const createErrand = async (
   apiService: ApiService,
   errand: Errand,
-  { targetNamespace, title, description, contactReason }: SupportRequestInput,
+  { targetNamespace, title, description, contactReason, includePlaces }: SupportRequestInput,
   labelIds: string[],
   stakeholders: Stakeholder[],
   idempotencyKey: string,
   user: User,
 ): Promise<Errand> => {
   const newDescription = description ?? errand.description;
+  const places = includePlaces ? placesFromParameters(errand.parameters ?? []) : [];
   const newErrand: Errand = {
     title,
     ...(newDescription && { description: newDescription }),
@@ -83,6 +85,7 @@ const createErrand = async (
     labels: labelIds.map(id => ({ id })),
     ...(contactReason && { contactReason }),
     stakeholders: withoutOrganizationNumberParameters(stakeholders),
+    ...(places.length > 0 && { parameters: placeParameters(places) }),
     externalTags: [{ key: SUPPORT_REQUEST_KEY_TAG, value: idempotencyKey }],
   };
   const created = await apiService.post<unknown>({ url: namespaceErrandsPath(targetNamespace), data: newErrand, sentBy: user });
@@ -128,7 +131,7 @@ const logIncomplete = (errandId: string, result: SupportRequestResult, messageWa
 
 /**
  * Sends an uppdrag: creates an errand in another namespace, categorized with its uppdrag label (SUPPORT_REQUEST_LABEL)
- * and holding the chosen stakeholders and attachments, relates NOT's
+ * and holding the chosen stakeholders and attachments, and its places when asked, relates NOT's
  * errand to it (SUPPORT_REQUEST) and writes the handler's message there. NOT's errand stays open and unchanged, and any
  * number of uppdrag may go to the same namespace.
  *

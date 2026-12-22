@@ -48,7 +48,7 @@ const missingParts = (result: SupportRequestResult, message: string): string[] =
 /**
  * "Skicka uppdrag till verksamhet": sends a support request, an errand of the verksamhet's own made from the handler's
  * choices, while the errand stays open here with its status. The handler names and describes what the verksamhet should
- * do, chooses which stakeholders and attachments go with it, may choose a contact reason and write a message to the
+ * do, chooses which stakeholders and attachments go with it and whether its places do, may choose a contact reason and write a message to the
  * receiving handler. The verksamhet's categorization is fixed ("Förfrågan från NOT"), so only those that have it are
  * offered. Any number of uppdrag may go to the same verksamhet.
  */
@@ -66,6 +66,7 @@ const AssignmentPanel = ({ errand, onSent, onClose }: AssignmentPanelProps) => {
   const [title, setTitle] = useState('');
   const [description, setDescription] = useState('');
   const [stakeholderIndexes, setStakeholderIndexes] = useState<number[]>([]);
+  const [includePlaces, setIncludePlaces] = useState(false);
   const [attachmentIds, setAttachmentIds] = useState<string[]>([]);
   const [sending, setSending] = useState(false);
   const [failed, setFailed] = useState(false);
@@ -102,6 +103,7 @@ const AssignmentPanel = ({ errand, onSent, onClose }: AssignmentPanelProps) => {
       ...(description.trim() && { description: description.trim() }),
       ...(contactReason && { contactReason }),
       stakeholderIndexes: [...stakeholderIndexes].sort((first, second) => first - second),
+      includePlaces: includePlaces && (errand.places?.length ?? 0) > 0,
       attachmentIds,
       ...(trimmedMessage && { message: trimmedMessage }),
     };
@@ -208,6 +210,9 @@ const AssignmentPanel = ({ errand, onSent, onClose }: AssignmentPanelProps) => {
         stakeholders={errand.stakeholders ?? []}
         stakeholderIndexes={stakeholderIndexes}
         onStakeholdersChange={setStakeholderIndexes}
+        places={errand.places ?? []}
+        includePlaces={includePlaces}
+        onIncludePlacesChange={setIncludePlaces}
         attachments={attachments}
         attachmentIds={attachmentIds}
         onAttachmentsChange={setAttachmentIds}

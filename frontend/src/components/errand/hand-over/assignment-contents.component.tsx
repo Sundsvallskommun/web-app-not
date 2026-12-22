@@ -1,11 +1,16 @@
 'use client';
 
-import { EnrichedSupportStakeholder, SupportErrandAttachment } from '@data-contracts/backend/data-contracts';
+import {
+  EnrichedSupportStakeholder,
+  SupportErrandAttachment,
+  SupportPlace,
+} from '@data-contracts/backend/data-contracts';
 import { Checkbox, Spinner } from '@sk-web-gui/react';
 import { useMetadataStore } from '@stores/index';
 import { useTranslation } from 'react-i18next';
 
 import { AttachmentsState } from '../attachments/use-attachments';
+import { placeName } from '../details/place/place-helpers';
 import { stakeholderName } from '../details/stakeholders/stakeholder-helpers';
 import { Notice, Section } from './hand-over-layout.component';
 
@@ -14,6 +19,9 @@ interface AssignmentContentsProps {
   /** Positions in `stakeholders` of those chosen. */
   stakeholderIndexes: number[];
   onStakeholdersChange: (indexes: number[]) => void;
+  places: SupportPlace[];
+  includePlaces: boolean;
+  onIncludePlacesChange: (include: boolean) => void;
   attachments: AttachmentsState;
   attachmentIds: string[];
   onAttachmentsChange: (ids: string[]) => void;
@@ -22,11 +30,17 @@ interface AssignmentContentsProps {
 const toggled = <Value,>(values: Value[], value: Value, checked: boolean): Value[] =>
   checked ? [...values, value] : values.filter((existing) => existing !== value);
 
-/** "Det här följer med uppdraget": the errand's stakeholders and attachments, each chosen to go with it or not. */
+/**
+ * "Det här följer med uppdraget": the errand's stakeholders and attachments, each chosen to go with it or not, and its
+ * places, which go all together or not at all.
+ */
 const AssignmentContents = ({
   stakeholders,
   stakeholderIndexes,
   onStakeholdersChange,
+  places,
+  includePlaces,
+  onIncludePlacesChange,
   attachments,
   attachmentIds,
   onAttachmentsChange,
@@ -57,6 +71,21 @@ const AssignmentContents = ({
               </Checkbox>
             );
           })
+        }
+      </fieldset>
+
+      <fieldset className="m-0 flex flex-col gap-8 border-0 p-0">
+        <legend className="mb-8 font-bold">{t('supporterrand:assignment.places')}</legend>
+        {places.length === 0 ?
+          <p className="m-0">{t('supporterrand:assignment.no_places')}</p>
+        : <Checkbox
+            checked={includePlaces}
+            onChange={(event) => {
+              onIncludePlacesChange(event.target.checked);
+            }}
+          >
+            {places.map(placeName).filter(Boolean).join(', ')}
+          </Checkbox>
         }
       </fieldset>
 

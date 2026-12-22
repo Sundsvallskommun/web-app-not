@@ -67,6 +67,12 @@ const customer = { role: 'PRIMARY', firstName: 'Kim', lastName: 'Kund', external
 const contact = { role: 'CONTACT', organizationName: 'Bolaget AB', parameters: [{ key: 'organizationNumber', values: ['5561234567'] }] };
 const attachment = { id: mockSupportAttachmentId, fileName: 'karta.pdf', mimeType: 'application/pdf', channel: 'WEB_UI', hash: 'abc' };
 
+// A place as Draken writes it, without a group: a property with its street, and no coordinates.
+const placeParameters = [
+  { key: 'propertyDesignation', displayName: 'Fastighetsbeteckning', values: ['SUNDSVALL GRANLO 1:53'] },
+  { key: 'street', displayName: 'Adress', values: ['Granlovägen 1'] },
+];
+
 const ok = (data: unknown, location?: string) => Promise.resolve({ data, message: 'success', ...(location && { location }) });
 
 interface UpstreamWorld {
@@ -112,7 +118,14 @@ const upstreamHas = ({
     if (url === metadataUrl(mockHandoverTargetNamespace)) return ok({ labels: { labelStructure }, contactReasons: [{ reason: 'Fråga' }] });
     if (url === metadataUrl(mockSecondaryHandoverTargetNamespace)) return ok({ labels: { labelStructure: [] } });
     if (url === ERRAND_URL)
-      return ok({ id: mockSupportErrandId, status: errandStatus, version: 3, priority: 'HIGH', stakeholders: [customer, contact] });
+      return ok({
+        id: mockSupportErrandId,
+        status: errandStatus,
+        version: 3,
+        priority: 'HIGH',
+        stakeholders: [customer, contact],
+        parameters: [...placeParameters, { key: 'caseType', values: ['TIPS'] }],
+      });
     if (url === `${ERRAND_URL}/attachments`) return ok([attachment]);
     if (url === `${ERRAND_URL}/attachments/${mockSupportAttachmentId}`) return ok(new ArrayBuffer(4));
     if (url === TARGET_ERRANDS_URL)
@@ -174,6 +187,7 @@ describe('SupportRequestController', () => {
         title: 'Laga gatlampan',
         stakeholderIndexes: [],
         attachmentIds: [],
+        includePlaces: false,
         ...body,
       }),
     });
@@ -299,6 +313,26 @@ describe('SupportRequestController', () => {
     expect(postedTo(`${CREATED_URL}/attachments`)).toHaveLength(1);
     expect(postedTo(CONVERSATIONS_URL)[0]?.data).toEqual({ topic: 'Uppdrag', type: 'INTERNAL', relationIds: [mockRelationId] });
     expect(postedTo(`${CONVERSATIONS_URL}/${mockHandoverConversationId}/messages`)).toHaveLength(1);
+  });
+
+  it("copies the errand's places, and nothing else of its parameters, when asked", async () => {
+    const response = await send({ includePlaces: true });
+
+    expect(response.status).toBe(201);
+    expect((postedTo(TARGET_ERRANDS_URL)[0]?.data as { parameters: unknown }).parameters).toEqual([
+      { key: 'propertyDesignation', displayName: 'Fastighetsbeteckning', group: 'facility', values: ['SUNDSVALL GRANLO 1:53'] },
+      { key: 'street', displayName: 'Adress', group: 'facility', values: ['Granlovägen 1'] },
+      { key: 'districtname', displayName: 'Distriktnamn', group: 'facility', values: [''] },
+      { key: 'latitude', displayName: 'Latitud', group: 'facility', values: [''] },
+      { key: 'longitude', displayName: 'Longitud', group: 'facility', values: [''] },
+    ]);
+  });
+
+  it('refuses a request that does not say whether the places go with it', async () => {
+    const response = await send({ includePlaces: undefined });
+
+    expect(response.status).toBe(400);
+    expect(upstream.post).not.toHaveBeenCalled();
   });
 
   it('still answers 201 when a file cannot be copied, naming it', async () => {
