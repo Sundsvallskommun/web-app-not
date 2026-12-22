@@ -96,4 +96,13 @@ describe('toCasedataStakeholders', () => {
       ],
     });
   });
+
+  it.each([
+    ['postal code and city', { zipCode: '85230', city: 'Sundsvall' }, { postalCode: '85230', city: 'Sundsvall' }],
+    ['c/o', { careOf: 'Kim' }, { careOf: 'Kim' }],
+  ])('sends an address with only %s, without a street', async (_parts, saved, sent) => {
+    const [stakeholder] = await toCasedataStakeholders(apiService, [{ role: 'PRIMARY', ...saved }], mockUser);
+
+    expect(stakeholder?.addresses).toEqual([{ addressCategory: 'POSTAL_ADDRESS', ...sent }]);
+  });
 });

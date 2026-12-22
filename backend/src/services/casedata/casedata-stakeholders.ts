@@ -38,12 +38,13 @@ const contactInformation = (stakeholder: Stakeholder): ContactInformation[] =>
     return contactType && value ? [{ contactType, value }] : [];
   });
 
+/** The postal address with the parts that are filled in; one entered by hand may lack the street. */
 const addresses = ({ address, zipCode, city, careOf }: Stakeholder): Address[] =>
-  address
+  [address, zipCode, city, careOf].some(Boolean)
     ? [
         {
           addressCategory: AddressAddressCategoryEnum.POSTAL_ADDRESS,
-          street: address,
+          ...(address && { street: address }),
           ...(zipCode && { postalCode: zipCode }),
           ...(city && { city }),
           ...(careOf && { careOf }),
