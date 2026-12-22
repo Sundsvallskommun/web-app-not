@@ -5,6 +5,12 @@ import { getApiBase } from '@/config/api-config';
 export const casedataErrandsPath = (namespace: string, ...subPaths: string[]): string =>
   [getApiBase('case-data'), MUNICIPALITY_ID, namespace, 'errands', ...subPaths].join('/');
 
+export const casedataMetadataPath = (namespace: string, ...subPaths: string[]): string =>
+  [getApiBase('case-data'), MUNICIPALITY_ID, namespace, 'metadata', ...subPaths].join('/');
+
+/** How long a namespace's case types and their display names are kept before they are read again. */
+export const CASE_TYPES_CACHE_TTL_MS = 60 * 60 * 1000;
+
 /** A Casedata namespace an uppdrag can be sent to, and how the errand it creates there is typed. */
 export interface CasedataRequestTarget {
   namespace: string;
@@ -30,6 +36,9 @@ export const casedataRequestTarget = (namespace: string): CasedataRequestTarget 
 
 /** The status a Casedata errand starts with, as Draken's forward sets it. */
 export const CASEDATA_NEW_STATUS = 'Ärende inkommit';
+
+/** The status code a new Casedata errand is shown with, as a new SupportManagement errand is: Casedata has no codes. */
+export const CASEDATA_NEW_STATUS_CODE = 'NEW';
 
 /** How a Casedata conversation message names a handler as its writer, as Draken names them. */
 export const AD_ACCOUNT_IDENTIFIER = 'adAccount';

@@ -238,10 +238,12 @@ export interface ErrandRelation {
   related: RelationResource;
   /** The other errand as CaseStatus shows it; left out when it cannot be read or is not one NOT shows */
   relatedErrand?: CaseStatus;
-  /** The other errand's title, when it is a SupportManagement errand NOT shows */
+  /** The other errand's title, when it is a SupportManagement or Casedata errand NOT shows; a Casedata errand's caseMeaning */
   relatedTitle?: string;
-  /** The other errand's status code in its namespace (e.g. NEW), when it is a SupportManagement errand NOT shows */
+  /** The other errand's status code in its namespace (e.g. NEW), when it is a SupportManagement errand NOT shows; NEW for a Casedata errand that has just come in */
   relatedStatus?: string;
+  /** The display name of a Casedata errand's case type (e.g. Övrigt), or its code when Casedata has none */
+  relatedCaseType?: string;
 }
 
 export interface ErrandRelationListApiResponse {

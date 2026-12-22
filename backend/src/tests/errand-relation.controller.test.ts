@@ -47,6 +47,8 @@ vi.mock('@/utils/redis', () => ({
 const ERRAND_URL = `${getApiBase('supportmanagement')}/${mockMunicipalityId}/${mockSupportNamespace}/errands/${mockSupportErrandId}`;
 const MEX_ERRAND_URL = `${getApiBase('supportmanagement')}/${mockMunicipalityId}/SBK_MEX/errands/${mockMexErrandId}`;
 const RELATIONS_URL = `${getApiBase('relations')}/${mockMunicipalityId}/relations`;
+const casedataErrandUrl = (namespace: string) => `${getApiBase('case-data')}/${mockMunicipalityId}/${namespace}/errands/${mockCaseDataErrandId}`;
+const caseTypesUrl = (namespace: string) => `${getApiBase('case-data')}/${mockMunicipalityId}/${namespace}/metadata/casetypes`;
 const CASE_STATUS_URL = `${getApiBase('casestatus')}/${mockMunicipalityId}/errands/statuses`;
 
 const ownErrand = { id: mockSupportErrandId, errandNumber: mockSupportErrandNumber };
@@ -83,6 +85,10 @@ interface UpstreamWorld {
   totalRecords?: number;
   relation?: object;
   mexErrand?: object | 'removed' | 'failing';
+  /** The Casedata errand at the other end of a relation, in either namespace; removed unless a spec gives one. */
+  casedataErrand?: object | 'removed';
+  /** Casedata's case types, which it cannot read for SBK_MEX. */
+  caseTypes?: object[];
   cases?: object[] | 'failing';
 }
 
@@ -93,6 +99,8 @@ const upstreamHas = ({
   totalRecords,
   relation,
   mexErrand = { errandNumber: mockMexErrandNumber, title: 'Markupplåtelse', status: 'ONGOING' },
+  casedataErrand = 'removed',
+  caseTypes = [{ type: 'PARKING_PERMIT', displayName: 'Nytt parkeringstillstånd' }],
   cases = [],
 }: UpstreamWorld) =>
   upstream.get.mockImplementation(({ url }: { url: string }) => {
@@ -101,6 +109,12 @@ const upstreamHas = ({
       if (mexErrand === 'removed') return notFound();
       return mexErrand === 'failing' ? gatewayError() : Promise.resolve({ data: mexErrand, message: 'success' });
     }
+    if (url === casedataErrandUrl('SBK_PARKING_PERMIT') || url === casedataErrandUrl('SBK_MEX')) {
+      return casedataErrand === 'removed' ? notFound() : Promise.resolve({ data: casedataErrand, message: 'success' });
+    }
+    if (url === caseTypesUrl('SBK_PARKING_PERMIT')) return Promise.resolve({ data: caseTypes, message: 'success' });
+    // Case types are cached for an hour, so the failure is played in a namespace no other spec reads them for.
+    if (url === caseTypesUrl('SBK_MEX')) return gatewayError();
     if (url === RELATIONS_URL) return Promise.resolve({ data: { relations, ...(totalRecords && { _meta: { totalRecords } }) }, message: 'success' });
     if (url.startsWith(`${RELATIONS_URL}/`)) return relation ? Promise.resolve({ data: relation, message: 'success' }) : notFound();
     if (url === CASE_STATUS_URL) return cases === 'failing' ? gatewayError() : Promise.resolve({ data: cases, message: 'success' });
@@ -167,6 +181,51 @@ describe('ErrandRelationController', () => {
         }),
       );
       expect(upstream.get).toHaveBeenCalledWith(expect.objectContaining({ url: CASE_STATUS_URL, params: { errandNumber: mockMexErrandNumber } }));
+    });
+
+    it("resolves a Casedata errand: CaseStatus's entry by its number, caseMeaning as title, its case type's name, NEW while just come in", async () => {
+      upstreamHas({
+        relations: [handoverFromCaseData],
+        casedataErrand: {
+          id: Number(mockCaseDataErrandId),
+          errandNumber: mockCaseDataErrandNumber,
+          caseType: 'PARKING_PERMIT',
+          status: { statusType: 'Ärende inkommit' },
+          extraParameters: [{ key: 'caseMeaning', values: ['Laga gatlampan'] }],
+        },
+        cases: [caseDataCase],
+      });
+
+      const response = await call('');
+
+      expect(response.status).toBe(200);
+      expect(((await response.json()) as { data: object[] }).data).toEqual([
+        {
+          id: mockSecondaryRelationId,
+          type: 'HANDOVER',
+          direction: 'INCOMING',
+          removable: false,
+          related: caseDataEnd,
+          relatedErrand: caseDataCase,
+          relatedTitle: 'Laga gatlampan',
+          relatedStatus: 'NEW',
+          relatedCaseType: 'Nytt parkeringstillstånd',
+        },
+      ]);
+    });
+
+    it('shows a Casedata errand past its first status without a status code, and its case type by code when the case types cannot be read', async () => {
+      const toMex = { ...handoverFromCaseData, source: { ...caseDataEnd, namespace: 'SBK_MEX' } };
+      upstreamHas({
+        relations: [toMex],
+        casedataErrand: { errandNumber: mockCaseDataErrandNumber, caseType: 'MEX_OTHER', status: { statusType: 'Under utredning' } },
+      });
+
+      const response = await call('');
+
+      const [relation] = ((await response.json()) as { data: object[] }).data;
+      expect(relation).toMatchObject({ relatedCaseType: 'MEX_OTHER' });
+      expect(relation).not.toHaveProperty('relatedStatus');
     });
 
     it('leaves a removed errand unresolved', async () => {

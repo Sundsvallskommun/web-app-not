@@ -35,6 +35,10 @@ export const relationServiceOf = (system: string): string => RELATION_SERVICE_BY
 export const isSupportManagementService = (service: string): boolean =>
   service.toLowerCase().replace(/[-_]/g, '') === SUPPORTMANAGEMENT_RELATION_SERVICE;
 
+/** Casedata's service name, too, is spelled in several ways ('case-data', 'CASE_DATA', 'casedata'). */
+export const isCasedataService = (service: string): boolean =>
+  service.toLowerCase().replace(/[-_]/g, '') === CASEDATA_RELATION_SERVICE.replace('-', '');
+
 /** Which way a relation points, seen from the errand it is read for. */
 export enum RelationDirection {
   /** This errand is the relation's source. */

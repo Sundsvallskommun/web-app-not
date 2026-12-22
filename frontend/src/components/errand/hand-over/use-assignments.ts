@@ -32,6 +32,8 @@ export interface Assignment {
 }
 
 const toAssignment = (relation: ErrandRelation, targets: SupportHandoverTarget[]): Assignment => {
+  // A Casedata errand's case type by its display name (e.g. Övrigt), which CaseStatus gives only as a code.
+  const caseType = relation.relatedCaseType ?? relation.relatedErrand?.caseType;
   return {
     relationId: relation.id,
     target: targetDisplayName(targets, relation.related.namespace ?? ''),
@@ -40,7 +42,7 @@ const toAssignment = (relation: ErrandRelation, targets: SupportHandoverTarget[]
     ...(relation.created && { sent: relation.created }),
     ...(relation.relatedErrand?.status && { status: relation.relatedErrand.status }),
     ...(relation.relatedStatus && { statusCode: relation.relatedStatus }),
-    ...(relation.relatedErrand?.caseType && { caseType: relation.relatedErrand.caseType }),
+    ...(caseType && { caseType }),
   };
 };
 

@@ -46,12 +46,21 @@ export class ErrandRelation {
   relatedErrand?: CaseStatus;
   @IsString()
   @IsOptional()
-  @JSONSchema({ description: "The other errand's title, when it is a SupportManagement errand NOT shows" })
+  @JSONSchema({
+    description: "The other errand's title, when it is a SupportManagement or Casedata errand NOT shows; a Casedata errand's caseMeaning",
+  })
   relatedTitle?: string;
   @IsString()
   @IsOptional()
-  @JSONSchema({ description: "The other errand's status code in its namespace (e.g. NEW), when it is a SupportManagement errand NOT shows" })
+  @JSONSchema({
+    description:
+      "The other errand's status code in its namespace (e.g. NEW), when it is a SupportManagement errand NOT shows; NEW for a Casedata errand that has just come in",
+  })
   relatedStatus?: string;
+  @IsString()
+  @IsOptional()
+  @JSONSchema({ description: "The display name of a Casedata errand's case type (e.g. Övrigt), or its code when Casedata has none" })
+  relatedCaseType?: string;
 }
 
 export class ErrandRelationListApiResponse implements ApiResponse<ErrandRelation[]> {
