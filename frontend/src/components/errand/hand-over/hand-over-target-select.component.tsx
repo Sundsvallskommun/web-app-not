@@ -37,9 +37,11 @@ const HandOverTargetSelect = ({ targets, value, onChange }: HandOverTargetSelect
         : null}
       </Select>
       {targets.state === 'loading' ?
-        <FormHelperText className="flex items-center gap-8">
-          <Spinner size={2} /> {t('supporterrand:hand_over.loading_targets')}
-        </FormHelperText>
+        // Spinner renders a div, which may not sit in FormHelperText's p.
+        <div className="flex items-center gap-8">
+          <Spinner size={2} aria-hidden />
+          <FormHelperText>{t('supporterrand:hand_over.loading_targets')}</FormHelperText>
+        </div>
       : null}
       {targets.state === 'loaded' && targets.value.length === 0 ?
         <FormHelperText>{t('supporterrand:hand_over.no_targets')}</FormHelperText>

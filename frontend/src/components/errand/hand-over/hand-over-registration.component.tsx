@@ -18,9 +18,10 @@ const HandOverRegistration = ({ handover }: { handover: HandOverState }) => {
 
   if (preview?.state === 'loading') {
     return (
-      <p className="m-0 flex items-center gap-8">
-        <Spinner size={2} /> {t('supporterrand:hand_over.loading_preview')}
-      </p>
+      <div className="flex items-center gap-8">
+        <Spinner size={2} aria-hidden />
+        <span>{t('supporterrand:hand_over.loading_preview')}</span>
+      </div>
     );
   }
   if (preview?.state === 'failed') {
