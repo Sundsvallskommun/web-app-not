@@ -65,6 +65,7 @@ const validateEnv = () => {
     RELATED_ERRAND_NAMESPACES: str({ default: '' }),
     RELATED_ERRAND_SYSTEMS: str({ default: '' }),
     HANDOVER_TARGETS: str({ default: '' }),
+    CASEDATA_REQUEST_TARGETS: str({ default: '' }),
   });
 
   validateSecretKeyStrength();

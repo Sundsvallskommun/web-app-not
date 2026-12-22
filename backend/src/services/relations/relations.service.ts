@@ -3,6 +3,7 @@ import { isUUID } from 'class-validator';
 
 import { VISIBLE_CASE_NAMESPACES } from '@/config/case-status';
 import {
+  CASEDATA_RELATION_SERVICE,
   ERRAND_RESOURCE_TYPE,
   isSupportManagementService,
   LINK_RELATION_TYPE,
@@ -38,7 +39,7 @@ const otherEnd = (relation: Relation, errandId: string): ResourceIdentifier =>
   directionOf(relation, errandId) === RelationDirection.OUTGOING ? relation.target : relation.source;
 
 /** An errand in a SupportManagement namespace, as a resource in Relations. */
-const supportManagementErrand = (errandId: string, namespace: string): ResourceIdentifier => ({
+export const supportManagementErrand = (errandId: string, namespace: string): ResourceIdentifier => ({
   resourceId: errandId,
   type: ERRAND_RESOURCE_TYPE,
   service: SUPPORTMANAGEMENT_RELATION_SERVICE,
@@ -169,16 +170,26 @@ export const createErrandRelation = async (
   return toErrandRelation({ ...relation, id }, errandId, { caseStatus: relatedErrand });
 };
 
+/** An errand in a Casedata namespace, as a resource in Relations; Casedata errand ids are numbers. */
+export const casedataErrand = (errandId: number, namespace: string): ResourceIdentifier => ({
+  resourceId: String(errandId),
+  type: ERRAND_RESOURCE_TYPE,
+  service: CASEDATA_RELATION_SERVICE,
+  namespace,
+});
+
 /**
- * Relates NOT's errand to the errand an uppdrag created in another namespace, unless an earlier try of the same uppdrag
- * already did; returns the relation's id. No errand is read here: the caller has just read or created both.
+ * Relates NOT's errand to the errand an uppdrag created in another namespace, in SupportManagement or Casedata, unless an
+ * earlier try of the same uppdrag already did; returns the relation's id. No errand is read here: the caller has just read
+ * or created both.
  */
 export const ensureSupportRequestRelation = async (
   apiService: ApiService,
   errandId: string,
-  { namespace, errandId: createdErrandId }: { namespace: string; errandId: string },
+  target: ResourceIdentifier,
   user: User,
 ): Promise<string> => {
+  const createdErrandId = target.resourceId;
   // Asked for by both ends, so the one relation it can be is found however many the errand has.
   const filter = `type:'${SUPPORT_REQUEST_RELATION_TYPE}' and source.resourceId:'${errandId}' and target.resourceId:'${createdErrandId}'`;
   const { data } = await apiService.get<RelationPagedResponse>({ url: relationsPath(), params: { filter }, sentBy: user });
@@ -192,7 +203,7 @@ export const ensureSupportRequestRelation = async (
   const relation: Relation = {
     type: SUPPORT_REQUEST_RELATION_TYPE,
     source: supportManagementErrand(errandId, SUPPORTMANAGEMENT_NAMESPACE),
-    target: supportManagementErrand(createdErrandId, namespace),
+    target,
   };
   const res = await apiService.post<unknown>({ url: relationsPath(), data: relation, sentBy: user });
   const id = idFromLocation(res.location);

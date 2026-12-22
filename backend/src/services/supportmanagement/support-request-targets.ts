@@ -1,4 +1,5 @@
-import { SUPPORT_REQUEST_LABEL } from '@/config/support-request';
+import { CASEDATA_REQUEST_TARGET_LIST } from '@/config/casedata';
+import { SUPPORT_REQUEST_LABEL, SupportRequestSystem } from '@/config/support-request';
 import { namespaceMetadataPath } from '@/config/supportmanagement';
 import { MetadataResponse } from '@/data-contracts/supportmanagement/data-contracts';
 import { HttpException } from '@/exceptions/HttpException';
@@ -28,6 +29,7 @@ const readRegistration = async (apiService: ApiService, namespace: string, user:
 /**
  * The handover targets an uppdrag can go to, in their order: those with exactly one uppdrag label. One without is left
  * out; so is one whose metadata cannot be read, with a warning, so that one namespace cannot take the whole list down.
+ * The Casedata targets (CASEDATA_REQUEST_TARGETS) follow.
  */
 export const listSupportRequestTargets = async (apiService: ApiService, user: User): Promise<SupportRequestTarget[]> => {
   const targets = await listHandoverTargets(apiService, user);
@@ -39,10 +41,26 @@ export const listSupportRequestTargets = async (apiService: ApiService, user: Us
       }),
     ),
   );
-  return targets.flatMap((target, index) => {
+  const supportManagementTargets = targets.flatMap((target, index) => {
     const registration = registrations[index];
-    return registration ? [{ namespace: target.namespace, displayName: target.displayName, contactReasons: registration.contactReasons }] : [];
+    return registration
+      ? [
+          {
+            namespace: target.namespace,
+            displayName: target.displayName,
+            system: SupportRequestSystem.SUPPORT_MANAGEMENT,
+            contactReasons: registration.contactReasons,
+          },
+        ]
+      : [];
   });
+  const casedataTargets = CASEDATA_REQUEST_TARGET_LIST.map(({ namespace, displayName }) => ({
+    namespace,
+    displayName,
+    system: SupportRequestSystem.CASE_DATA,
+    contactReasons: [],
+  }));
+  return [...supportManagementTargets, ...casedataTargets];
 };
 
 /** How an uppdrag to the namespace is registered; a namespace that cannot receive one answers 400. */

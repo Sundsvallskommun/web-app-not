@@ -12,6 +12,9 @@ import { HttpException } from '@/exceptions/HttpException';
 import { stakeholderKey } from '@/utils/stakeholder-key';
 
 import {
+  mockCaseDataErrandId,
+  mockCaseDataErrandNumber,
+  mockCasedataRequestNamespace,
   mockHandoverConversationId,
   mockHandoverErrandId,
   mockHandoverErrandNumber,
@@ -22,6 +25,7 @@ import {
   mockSecondaryHandoverTargetNamespace,
   mockSupportAttachmentId,
   mockSupportErrandId,
+  mockSupportErrandNumber,
   mockSupportNamespace,
   mockTargetCategoryLabelId,
   mockTargetRootLabelId,
@@ -52,6 +56,8 @@ const CREATED_URL = `${TARGET_ERRANDS_URL}/${mockHandoverErrandId}`;
 const CONVERSATIONS_URL = `${CREATED_URL}/communication/conversations`;
 const RELATIONS_URL = `${getApiBase('relations')}/${mockMunicipalityId}/relations`;
 const CONFIGS_URL = `${SUPPORTMANAGEMENT}/namespace-configs`;
+const CASEDATA_ERRANDS_URL = `${getApiBase('case-data')}/${mockMunicipalityId}/${mockCasedataRequestNamespace}/errands`;
+const CASEDATA_CREATED_URL = `${CASEDATA_ERRANDS_URL}/${mockCaseDataErrandId}`;
 const metadataUrl = (namespace: string) => `${SUPPORTMANAGEMENT}/${mockMunicipalityId}/${namespace}/metadata`;
 
 // The uppdrag label, below a category of the target's own: its path differs from namespace to namespace.
@@ -92,6 +98,8 @@ interface UpstreamWorld {
   /** The target's label structure; it has the uppdrag label unless given otherwise. */
   labelStructure?: object[];
   metadataFails?: boolean;
+  /** What Casedata's search for an earlier try answers. */
+  casedataFound?: object[];
 }
 
 /** Answers each upstream call by url, as SupportManagement and Relations would. */
@@ -107,6 +115,7 @@ const upstreamHas = ({
   listingFails = false,
   labelStructure = targetLabels,
   metadataFails = false,
+  casedataFound = [],
 }: UpstreamWorld = {}) => {
   upstream.get.mockImplementation(({ url }: { url: string }) => {
     if (url === CONFIGS_URL)
@@ -121,6 +130,8 @@ const upstreamHas = ({
     if (url === ERRAND_URL)
       return ok({
         id: mockSupportErrandId,
+        errandNumber: mockSupportErrandNumber,
+        description: 'Gatlampan är trasig',
         status: errandStatus,
         version: 3,
         priority: 'HIGH',
@@ -139,6 +150,8 @@ const upstreamHas = ({
       return listingFails ? Promise.reject(new HttpException(500, 'Internal server error from gateway')) : ok(copiedAttachments);
     if (url === RELATIONS_URL) return ok({ relations });
     if (url === CONVERSATIONS_URL) return ok(conversations);
+    if (url === CASEDATA_ERRANDS_URL) return ok({ content: casedataFound });
+    if (url === CASEDATA_CREATED_URL) return ok({ id: Number(mockCaseDataErrandId), errandNumber: mockCaseDataErrandNumber });
     return Promise.reject(new Error(`unexpected GET ${url}`));
   });
   upstream.post.mockImplementation(({ url }: { url: string }) => {
@@ -151,6 +164,7 @@ const upstreamHas = ({
       return uploadFails ? Promise.reject(new HttpException(500, 'Internal server error from gateway')) : ok(undefined, '/attachments/x');
     if (url === CONVERSATIONS_URL) return ok(undefined, `/conversations/${mockHandoverConversationId}`);
     if (url === `${CONVERSATIONS_URL}/${mockHandoverConversationId}/messages`) return ok(undefined);
+    if (url === CASEDATA_ERRANDS_URL) return ok(undefined, `/${mockMunicipalityId}/${mockCasedataRequestNamespace}/errands/${mockCaseDataErrandId}`);
     return Promise.reject(new Error(`unexpected POST ${url}`));
   });
 };
@@ -214,6 +228,7 @@ describe('SupportRequestController', () => {
   it.each([
     ['a namespace that is no handover target', { targetNamespace: mockSupportNamespace }],
     ['a blank title', { title: ' ' }],
+    ['no title', { title: undefined }],
     ['labels of its own choosing', { labelIds: [mockTargetCategoryLabelId] }],
     ['a namespace without the uppdrag label', { targetNamespace: mockSecondaryHandoverTargetNamespace }],
     ['a stakeholder key the errand does not have', { stakeholderKeys: ['0a1b2c3d456789def'] }],
@@ -226,14 +241,17 @@ describe('SupportRequestController', () => {
     expect(upstream.post).not.toHaveBeenCalled();
   });
 
-  it('offers only the handover targets with the uppdrag label, with their contact reasons', async () => {
+  it('offers the handover targets with the uppdrag label, with their contact reasons, then the known Casedata targets', async () => {
     const response = await fetch(`${server.baseUrl}${BASE_URL_PREFIX}/supportmanagement/support-requests/targets`, {
       headers: { cookie: handlerCookie },
     });
 
     expect(response.status).toBe(200);
     expect(await response.json()).toEqual({
-      data: [{ namespace: mockHandoverTargetNamespace, displayName: 'Mottagaren', contactReasons: ['Fråga'] }],
+      data: [
+        { namespace: mockHandoverTargetNamespace, displayName: 'Mottagaren', system: 'SUPPORT_MANAGEMENT', contactReasons: ['Fråga'] },
+        { namespace: mockCasedataRequestNamespace, displayName: 'Mark och exploatering (MEX)', system: 'CASE_DATA', contactReasons: [] },
+      ],
       message: 'success',
     });
   });
@@ -246,7 +264,9 @@ describe('SupportRequestController', () => {
     });
 
     expect(response.status).toBe(200);
-    expect(((await response.json()) as { data: unknown[] }).data).toEqual([]);
+    expect(((await response.json()) as { data: { namespace: string }[] }).data.map(({ namespace }) => namespace)).toEqual([
+      mockCasedataRequestNamespace,
+    ]);
   });
 
   it('refuses a namespace that has the uppdrag label twice', async () => {
@@ -414,5 +434,103 @@ describe('SupportRequestController', () => {
 
     expect(response.status).toBe(201);
     expect(upstream.post).not.toHaveBeenCalled();
+  });
+
+  describe('to Casedata', () => {
+    const sendToCasedata = (body: object = {}) => send({ targetNamespace: mockCasedataRequestNamespace, ...body });
+
+    it("creates a MEX_OTHER errand with the title as caseMeaning and the errand's description, priority and number, and relates it", async () => {
+      const response = await sendToCasedata();
+
+      expect(response.status).toBe(201);
+      expect(postedTo(CASEDATA_ERRANDS_URL).map(({ data }) => data)).toEqual([
+        {
+          caseType: 'MEX_OTHER',
+          channel: 'WEB_UI',
+          priority: 'HIGH',
+          description: 'Gatlampan är trasig',
+          status: { statusType: 'Ärende inkommit', description: 'Ärende inkommit' },
+          statuses: [{ statusType: 'Ärende inkommit', description: 'Ärende inkommit' }],
+          extraParameters: [
+            { key: 'supportManagementErrandNumber', values: [mockSupportErrandNumber] },
+            { key: 'caseMeaning', values: ['Laga gatlampan'] },
+            { key: 'supportRequestKey', values: [mockIdempotencyKey] },
+          ],
+        },
+      ]);
+      expect(postedTo(RELATIONS_URL).map(({ data }) => data)).toEqual([
+        {
+          type: 'SUPPORT_REQUEST',
+          source: { resourceId: mockSupportErrandId, type: 'case', service: 'supportmanagement', namespace: mockSupportNamespace },
+          target: { resourceId: mockCaseDataErrandId, type: 'case', service: 'case-data', namespace: mockCasedataRequestNamespace },
+        },
+      ]);
+      expect(await response.json()).toEqual({
+        data: {
+          errandId: mockCaseDataErrandId,
+          errandNumber: mockCaseDataErrandNumber,
+          namespace: mockCasedataRequestNamespace,
+          relationId: mockRelationId,
+          failedAttachmentIds: [],
+          messageSent: false,
+        },
+        message: 'success',
+      });
+    });
+
+    it("sends the description given in place of the errand's own", async () => {
+      await sendToCasedata({ description: 'Titta på lampan' });
+
+      expect(postedTo(CASEDATA_ERRANDS_URL)[0]?.data).toMatchObject({ description: 'Titta på lampan' });
+    });
+
+    it.each([
+      ['a contact reason', { contactReason: 'Fråga' }],
+      ['stakeholders', { stakeholderKeys: [stakeholderKey(customer)] }],
+      ['places', { includePlaces: true }],
+      ['attachments', { attachmentIds: [mockSupportAttachmentId] }],
+      ['a message', { message: 'Hej' }],
+    ])('refuses %s, which it cannot take yet, creating nothing', async (_case, body) => {
+      const response = await sendToCasedata(body);
+
+      expect(response.status).toBe(400);
+      expect(upstream.post).not.toHaveBeenCalled();
+    });
+
+    it('refuses a closed errand with 403', async () => {
+      upstreamHas({ errandStatus: 'SOLVED' });
+
+      const response = await sendToCasedata();
+
+      expect(response.status).toBe(403);
+      expect(upstream.post).not.toHaveBeenCalled();
+    });
+
+    it('on a retry, relates the errand made before instead of making another', async () => {
+      upstreamHas({
+        casedataFound: [
+          {
+            id: Number(mockCaseDataErrandId),
+            errandNumber: mockCaseDataErrandNumber,
+            extraParameters: [{ key: 'supportRequestKey', values: [mockIdempotencyKey] }],
+          },
+        ],
+      });
+
+      const response = await sendToCasedata();
+
+      expect(response.status).toBe(201);
+      expect(postedTo(CASEDATA_ERRANDS_URL)).toEqual([]);
+      expect(postedTo(RELATIONS_URL)).toHaveLength(1);
+    });
+
+    it('does not take an errand without the key for one made before, should Casedata not apply the filter', async () => {
+      upstreamHas({ casedataFound: [{ id: 999, extraParameters: [] }] });
+
+      const response = await sendToCasedata();
+
+      expect(response.status).toBe(201);
+      expect(postedTo(CASEDATA_ERRANDS_URL)).toHaveLength(1);
+    });
   });
 });

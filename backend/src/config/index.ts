@@ -127,6 +127,11 @@ export const RELATED_ERRAND_SYSTEMS = parseCommaList(env.RELATED_ERRAND_SYSTEMS)
  * Unset, none.
  */
 export const HANDOVER_TARGETS = parseCommaList(env.HANDOVER_TARGETS);
+/**
+ * Casedata namespaces an uppdrag may be sent to, in the order they are offered after the SupportManagement ones, e.g.
+ * SBK_MEX. Only those NOT knows how to create an errand in (`config/casedata.ts`) are offered. Unset, none.
+ */
+export const CASEDATA_REQUEST_TARGETS = parseCommaList(env.CASEDATA_REQUEST_TARGETS);
 /** Address errand emails are sent from. */
 export const SUPPORTMANAGEMENT_SENDER_EMAIL = env.SUPPORTMANAGEMENT_SENDER_EMAIL ?? '';
 /** Sender shown on errand SMS, at most 11 characters. */

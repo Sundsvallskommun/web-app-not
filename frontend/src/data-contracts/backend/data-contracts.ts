@@ -477,7 +477,7 @@ export interface SupportConversationMessage {
   readBy?: SupportConversationReadBy[];
   attachments?: SupportConversationAttachment[];
   type?: SupportConversationMessageTypeEnum;
-  /** The writer's name from Citizen, when written by a person (partyId) who is not a stakeholder, such as one writing for an organization; left out for a stakeholder, a protected identity, and when not found */
+  /** The writer's name from Citizen, when written by a person (partyId) who is not a stakeholder, such as one writing for an organization, or from Employee, when written by another handler (adAccount) than the signed-in one; left out for a stakeholder, the signed-in handler, a protected identity, and when not found */
   senderName?: string;
 }
 
@@ -1526,7 +1526,7 @@ export interface SupportPlacesInput {
 
 export interface SupportRequestInput {
   /**
-   * The new errand's title, naming what the verksamhet should do
+   * The new errand's title, naming what the verksamhet should do. A Casedata errand keeps it in the extra parameter caseMeaning
    * @maxLength 255
    * @pattern \S
    */
@@ -1568,7 +1568,9 @@ export interface SupportRequestInput {
 }
 
 export interface SupportRequestTarget {
-  /** The namespace's contact reasons; choosing one is optional */
+  /** Where the errand is created. A Casedata errand (step one) takes only a description: no title, contact reason, stakeholders, places, attachments or message */
+  system: SupportRequestTargetSystemEnum;
+  /** The namespace's contact reasons; choosing one is optional. Always empty for Casedata */
   contactReasons: string[];
   namespace: string;
   displayName: string;
@@ -1752,6 +1754,12 @@ export enum SupportCommunicationCommunicationTypeEnum {
   SMS = "SMS",
   EMAIL = "EMAIL",
   WEB_MESSAGE = "WEB_MESSAGE",
+}
+
+/** Where the errand is created. A Casedata errand (step one) takes only a description: no title, contact reason, stakeholders, places, attachments or message */
+export enum SupportRequestTargetSystemEnum {
+  SUPPORT_MANAGEMENT = "SUPPORT_MANAGEMENT",
+  CASE_DATA = "CASE_DATA",
 }
 
 /** By when the message was written; defaults to desc, newest first */

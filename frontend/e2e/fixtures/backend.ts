@@ -182,6 +182,11 @@ const ROUTES: MockRoute[] = [
     pattern: /^supportmanagement\/handover\/targets$/,
     handle: () => ok([]),
   },
+  {
+    method: 'GET',
+    pattern: /^supportmanagement\/support-requests\/targets$/,
+    handle: () => ok([]),
+  },
 ];
 
 const answer = (mock: BackendMock, method: string, path: string, request: Request): MockResponse | undefined => {
