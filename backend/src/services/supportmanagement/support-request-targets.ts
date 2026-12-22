@@ -26,8 +26,8 @@ const readRegistration = async (apiService: ApiService, namespace: string, user:
 };
 
 /**
- * The handover targets an uppdrag can go to, in their order: those with exactly one uppdrag label. One without, or
- * whose metadata cannot be read, is left out with a warning, so that one namespace cannot take the whole list down.
+ * The handover targets an uppdrag can go to, in their order: those with exactly one uppdrag label. One without is left
+ * out; so is one whose metadata cannot be read, with a warning, so that one namespace cannot take the whole list down.
  */
 export const listSupportRequestTargets = async (apiService: ApiService, user: User): Promise<SupportRequestTarget[]> => {
   const targets = await listHandoverTargets(apiService, user);
@@ -35,15 +35,12 @@ export const listSupportRequestTargets = async (apiService: ApiService, user: Us
     targets.map(({ namespace }) =>
       readRegistration(apiService, namespace, user).catch((error: unknown) => {
         logger.warn(`The metadata of ${namespace} could not be read, so it is not offered for uppdrag`, error);
-        return null;
+        return undefined;
       }),
     ),
   );
   return targets.flatMap((target, index) => {
     const registration = registrations[index];
-    if (registration === undefined) {
-      logger.warn(`${target.namespace} has no single label ${SUPPORT_REQUEST_LABEL} and is not offered for uppdrag`);
-    }
     return registration ? [{ namespace: target.namespace, displayName: target.displayName, contactReasons: registration.contactReasons }] : [];
   });
 };
