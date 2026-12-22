@@ -92,6 +92,7 @@ describe('AssignmentPanel', () => {
 
   it('sends the uppdrag with the chosen stakeholders, places, attachments and message, keeping the errand open', async () => {
     const { onSent, onClose } = renderPanel();
+    const relationsVersion = useErrandStore.getState().relationsVersion;
     await chooseTarget();
     typeTitle(' Dra fram el ');
     fireEvent.change(screen.getByLabelText('supporterrand:assignment.description'), {
@@ -126,6 +127,8 @@ describe('AssignmentPanel', () => {
     expect(onSent).toHaveBeenCalled();
     expect(toast).toHaveBeenCalledWith({ status: 'success', message: 'supporterrand:assignment.sent' });
     expect(useErrandStore.getState().errand).toEqual(errand);
+    // So the messages offer the new errand at once.
+    expect(useErrandStore.getState().relationsVersion).toBe(relationsVersion + 1);
   });
 
   it('sends no stakeholders, places or attachments unless chosen', async () => {

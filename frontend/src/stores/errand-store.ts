@@ -15,6 +15,8 @@ interface ErrandState {
    * errand is read, so it does not carry over to another errand or a reloaded one.
    */
   saveFailed: boolean;
+  /** Counts the relations NOT has made from the errand while it is open, so those who read them read them again. */
+  relationsVersion: number;
 }
 
 interface ErrandActions {
@@ -26,6 +28,7 @@ interface ErrandActions {
    */
   setMeasures: (errandId: string, measures: SupportMeasure[]) => void;
   markStale: () => void;
+  relationsChanged: () => void;
   beginSave: () => void;
   endSave: (failed: boolean) => void;
   reset: () => void;
@@ -38,6 +41,7 @@ const initialState: ErrandState = {
   stale: false,
   pendingSaves: 0,
   saveFailed: false,
+  relationsVersion: 0,
 };
 
 export const useErrandStore = create<ErrandStore>()(
@@ -52,6 +56,9 @@ export const useErrandStore = create<ErrandStore>()(
       },
       markStale: () => {
         set({ stale: true });
+      },
+      relationsChanged: () => {
+        set((state) => ({ relationsVersion: state.relationsVersion + 1 }));
       },
       beginSave: () => {
         set((state) => ({ pendingSaves: state.pendingSaves + 1 }));
