@@ -329,4 +329,21 @@ describe('HandOverModal', () => {
     expect(await screen.findByText('supporterrand:hand_over.preview_failed')).toBeInTheDocument();
     expect(submit()).toBeDisabled();
   });
+
+  it('tells that the verksamheter are being read until they arrive', async () => {
+    let arrive: (targets: Awaited<ReturnType<typeof getHandoverTargets>>) => void = () => undefined;
+    mockedTargets.mockReturnValue(
+      new Promise((resolve) => {
+        arrive = resolve;
+      })
+    );
+    renderModal();
+
+    expect(await screen.findByText('supporterrand:hand_over.loading_targets')).toBeInTheDocument();
+    expect(screen.getByLabelText(/supporterrand:hand_over.target/)).toBeDisabled();
+
+    arrive([{ namespace: TARGET, displayName: 'Mottagaren' }]);
+    await chooseTarget();
+    expect(screen.queryByText('supporterrand:hand_over.loading_targets')).not.toBeInTheDocument();
+  });
 });

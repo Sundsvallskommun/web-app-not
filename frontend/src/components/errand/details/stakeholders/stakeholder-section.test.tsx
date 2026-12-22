@@ -42,6 +42,7 @@ const mockedUpdate = vi.mocked(updateSupportErrand);
 const ERRAND = { id: 'errand-id', version: 1, status: 'ONGOING' };
 
 const owner: EnrichedSupportStakeholder = {
+  stakeholderKey: 'owner-key',
   role: 'PRIMARY',
   externalId: 'person-id',
   externalIdType: 'PRIVATE',
@@ -60,9 +61,15 @@ const httpError = (status: number) =>
     data: {},
   });
 
-/** Saves as SupportManagement does: the whole list is replaced, and comes back in an order of its own. */
+/** Saves as SupportManagement does: the whole list is replaced, and comes back in an order of its own, each with its key. */
 const saveReordered = (_id: string, version: number, changes: UpdateSupportErrandDto) =>
-  Promise.resolve({ ...ERRAND, version: version + 1, stakeholders: [...(changes.stakeholders ?? [])].reverse() });
+  Promise.resolve({
+    ...ERRAND,
+    version: version + 1,
+    stakeholders: [...(changes.stakeholders ?? [])]
+      .reverse()
+      .map((stakeholder) => ({ ...stakeholder, stakeholderKey: JSON.stringify(stakeholder) })),
+  });
 
 /** The owners' section, showing the stakeholders the errand holds. */
 const Owners = () => {
@@ -187,7 +194,7 @@ describe('StakeholderSection', () => {
       name: mockSoleTraderName,
       organizationNumber: mockPersonNumberShort,
     });
-    renderOwners([{ role: 'PRIMARY', externalId: 'firm-id', externalIdType: 'COMPANY' }]);
+    renderOwners([{ stakeholderKey: 'firm-key', role: 'PRIMARY', externalId: 'firm-id', externalIdType: 'COMPANY' }]);
 
     fireEvent.click(screen.getByRole('button', { name: 'Lägg till ärendeägare' }));
     fireEvent.click(dialog().getByRole('radio', { name: 'supporterrand:stakeholder.COMPANY' }));
@@ -258,9 +265,10 @@ describe('StakeholderSection', () => {
     fireEvent.change(field('address', edit), { target: { value: mockSecondaryStreet } });
     fireEvent.click(dialog(edit).getByRole('button', { name: 'common:save' }));
 
-    const { personNumber: _shown, ...savedOwner } = owner;
+    const { personNumber: _shown, stakeholderKey: _readOnly, ...savedOwner } = owner;
     await waitFor(() => {
       expect(saved()).toEqual([expect.objectContaining({ ...savedOwner, address: mockSecondaryStreet })]);
+      expect(saved()?.[0]).not.toHaveProperty('stakeholderKey');
     });
   });
 
@@ -282,7 +290,12 @@ describe('StakeholderSection', () => {
   });
 
   it('changes the stakeholder picked, however SupportManagement orders the list it returns', async () => {
-    const other = { role: 'PRIMARY', externalIdType: 'COMPANY', organizationName: mockOrganizationName };
+    const other = {
+      stakeholderKey: 'other-key',
+      role: 'PRIMARY',
+      externalIdType: 'COMPANY',
+      organizationName: mockOrganizationName,
+    };
     renderOwners([owner, other]);
     // Edits the first stakeholder listed: after a save the errand lists them in the order SupportManagement returned.
     const editFirstAddress = async (address: string) => {

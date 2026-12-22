@@ -4,6 +4,12 @@ import { getApiBase } from '@/config/api-config';
 
 export const relationsPath = (...subPaths: string[]): string => [getApiBase('relations'), MUNICIPALITY_ID, 'relations', ...subPaths].join('/');
 
+/**
+ * Relations read for one errand. Relations answers one page (dept44's default, 100, at most 1000) and the list reads only
+ * that, so the limit is stated here rather than left to the default; an errand with more is logged.
+ */
+export const RELATIONS_PAGE_LIMIT = 100;
+
 /** The relation a handler makes between two errands; the only kind NOT creates and removes. */
 export const LINK_RELATION_TYPE = 'LINK';
 

@@ -1,28 +1,19 @@
-import {
-  ErrandRelationDirectionEnum,
-  SupportHandoverPreview,
-  SupportMetadataLabel,
-} from '@data-contracts/backend/data-contracts';
-import {
-  getHandoverTargets,
-  handOverErrand,
-  previewHandover,
-} from '@services/supportmanagement/support-handover-service';
-import { getErrandRelations } from '@services/supportmanagement/support-relation-service';
+import { getSupportAttachments } from '@services/supportmanagement/support-attachment-service';
+import { getSupportRequestTargets, sendSupportRequest } from '@services/supportmanagement/support-request-service';
 import { useErrandStore } from '@stores/index';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { AxiosError, AxiosHeaders } from 'axios';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import ErrandForm from '../form/errand-form.component';
 import { StoredErrand } from '../save/stored-errand';
 import AssignmentPanel from './assignment-panel.component';
 
-vi.mock('@services/supportmanagement/support-handover-service', () => ({
-  getHandoverTargets: vi.fn(),
-  previewHandover: vi.fn(),
-  handOverErrand: vi.fn(),
+vi.mock('@services/supportmanagement/support-request-service', () => ({
+  getSupportRequestTargets: vi.fn(),
+  sendSupportRequest: vi.fn(),
 }));
-vi.mock('@services/supportmanagement/support-relation-service', () => ({ getErrandRelations: vi.fn() }));
+vi.mock('@services/supportmanagement/support-attachment-service', () => ({ getSupportAttachments: vi.fn() }));
 const toast = vi.hoisted(() => vi.fn());
 
 vi.mock('@sk-web-gui/react', async (importOriginal) => ({
@@ -30,41 +21,35 @@ vi.mock('@sk-web-gui/react', async (importOriginal) => ({
   useSnackbar: () => toast,
 }));
 
-const mockedTargets = vi.mocked(getHandoverTargets);
-const mockedPreview = vi.mocked(previewHandover);
-const mockedHandOver = vi.mocked(handOverErrand);
-const mockedRelations = vi.mocked(getErrandRelations);
+const mockedTargets = vi.mocked(getSupportRequestTargets);
+const mockedSend = vi.mocked(sendSupportRequest);
+const mockedAttachments = vi.mocked(getSupportAttachments);
 
 const TARGET = 'TARGET_NAMESPACE';
-const SENT_TARGET = 'SENT_TARGET_NAMESPACE';
+const OTHER_TARGET = 'OTHER_TARGET_NAMESPACE';
+const ATTACHMENT_ID = '7d1c2c0e-58a3-4c43-9a43-1b9f3a1f2b10';
 
-const errand: StoredErrand = { id: '3f0e57b2-2876-4cb8-aa71-537b5805be27', version: 3, status: 'ONGOING' };
-
-const label = (id: string, classification: string): SupportMetadataLabel => ({
-  id,
-  classification,
-  resourceName: id,
-  displayName: `Namn ${id}`,
-});
-
-const preview: SupportHandoverPreview = {
-  labelTree: [label('category', 'CATEGORY')],
-  suggestedLabel: { id: 'category' },
-  nearestLabels: [],
-  contactReasons: ['Fråga'],
-  suggestedContactReason: 'Fråga',
-  copied: { stakeholderCount: 0, externalTagCount: 0, attachmentCount: 2 },
-  notCopyable: [],
-  warnings: [],
+const errand: StoredErrand = {
+  id: '3f0e57b2-2876-4cb8-aa71-537b5805be27',
+  version: 3,
+  status: 'ONGOING',
+  stakeholders: [
+    { stakeholderKey: 'customer-key', role: 'PRIMARY', firstName: 'Kim', lastName: 'Kund' },
+    { stakeholderKey: 'contact-key', role: 'CONTACT', organizationName: 'Bolaget AB' },
+  ],
+  places: [
+    { propertyDesignation: 'SUNDSVALL GRANLO 1:53', street: 'Granlovägen 1' },
+    { propertyDesignation: 'SUNDSVALL BALDER 4' },
+  ],
 };
 
-const renderPanel = () => {
+const renderPanel = (shown: StoredErrand = errand) => {
   const onSent = vi.fn();
   const onClose = vi.fn();
-  useErrandStore.getState().setErrand(errand);
+  useErrandStore.getState().setErrand(shown);
   render(
-    <ErrandForm errand={errand}>
-      <AssignmentPanel errand={errand} onSent={onSent} onClose={onClose} />
+    <ErrandForm errand={shown}>
+      <AssignmentPanel errand={shown} onSent={onSent} onClose={onClose} />
     </ErrandForm>
   );
   return { onSent, onClose };
@@ -76,7 +61,6 @@ const chooseTarget = async (namespace = TARGET) => {
     expect(select).toBeEnabled();
   });
   fireEvent.change(select, { target: { value: namespace } });
-  await screen.findByText('supporterrand:hand_over.suggested');
 };
 
 const typeTitle = (title: string) => {
@@ -85,75 +69,116 @@ const typeTitle = (title: string) => {
 
 const submit = () => screen.getByRole('button', { name: 'supporterrand:assignment.submit' });
 
+const result = {
+  errandId: 'new-errand',
+  errandNumber: 'TGT-26000001',
+  namespace: TARGET,
+  relationId: 'relation',
+  failedAttachmentIds: [],
+  messageSent: true,
+};
+
 describe('AssignmentPanel', () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    useErrandStore.setState({ stale: false });
     mockedTargets.mockResolvedValue([
-      { namespace: TARGET, displayName: 'Mottagaren' },
-      { namespace: SENT_TARGET, displayName: 'Redan mottagare' },
+      { namespace: TARGET, displayName: 'Mottagaren', contactReasons: ['Fråga'] },
+      { namespace: OTHER_TARGET, displayName: 'Andra mottagaren', contactReasons: [] },
     ]);
-    mockedRelations.mockResolvedValue([
-      {
-        id: 'relation',
-        type: 'HANDOVER',
-        direction: ErrandRelationDirectionEnum.OUTGOING,
-        removable: false,
-        related: { resourceId: 'sent-errand', type: 'case', service: 'supportmanagement', namespace: SENT_TARGET },
-        relatedErrand: { errandNumber: 'SNT-26000001' },
-      },
-    ]);
-    mockedPreview.mockResolvedValue(preview);
-    mockedHandOver.mockResolvedValue({
-      errandId: 'new-errand',
-      errandNumber: 'TGT-26000001',
-      namespace: TARGET,
-      messageSent: false,
-    });
+    mockedAttachments.mockResolvedValue([{ id: ATTACHMENT_ID, fileName: 'karta.pdf' }]);
+    mockedSend.mockResolvedValue(result);
   });
 
-  it('sends the uppdrag, keeping the errand open, and lists it', async () => {
+  it('sends the uppdrag with the chosen stakeholders, places, attachments and message, keeping the errand open', async () => {
     const { onSent, onClose } = renderPanel();
     await chooseTarget();
     typeTitle(' Dra fram el ');
     fireEvent.change(screen.getByLabelText('supporterrand:assignment.description'), {
       target: { value: 'Till scenen' },
     });
+    fireEvent.change(screen.getByLabelText('supporterrand:hand_over.contact_reason'), { target: { value: 'Fråga' } });
+    fireEvent.click(screen.getByLabelText('Bolaget AB (CONTACT)'));
+    fireEvent.click(screen.getByLabelText('Granlovägen 1, SUNDSVALL BALDER 4'));
+    fireEvent.click(await screen.findByLabelText('karta.pdf'));
+    fireEvent.change(screen.getByLabelText('supporterrand:hand_over.message'), { target: { value: ' Ring kunden ' } });
 
     fireEvent.click(submit());
 
     await waitFor(() => {
       expect(onClose).toHaveBeenCalled();
     });
-    expect(mockedHandOver).toHaveBeenCalledWith(
+    expect(mockedSend).toHaveBeenCalledWith(
       errand.id,
       {
         targetNamespace: TARGET,
-        closeErrand: false,
-        shareAttachments: true,
         title: 'Dra fram el',
         description: 'Till scenen',
-        labelIds: ['category'],
         contactReason: 'Fråga',
+        stakeholderKeys: ['contact-key'],
+        includePlaces: true,
+        attachmentIds: [ATTACHMENT_ID],
+        message: 'Ring kunden',
       },
-      expect.stringMatching(/^[0-9a-f-]{36}$/)
+      expect.stringMatching(/^[0-9a-f-]{36}$/),
+      3
     );
     expect(onSent).toHaveBeenCalled();
     expect(toast).toHaveBeenCalledWith({ status: 'success', message: 'supporterrand:assignment.sent' });
     expect(useErrandStore.getState().errand).toEqual(errand);
   });
 
-  it('keeps the attachments back when they are not to be shared', async () => {
+  it('sends no stakeholders, places or attachments unless chosen', async () => {
     renderPanel();
     await chooseTarget();
     typeTitle('Dra fram el');
-    fireEvent.click(screen.getByLabelText('supporterrand:assignment.share_attachments'));
 
     fireEvent.click(submit());
 
     await waitFor(() => {
-      expect(mockedHandOver).toHaveBeenCalled();
+      expect(mockedSend).toHaveBeenCalled();
     });
-    expect(mockedHandOver.mock.calls[0]?.[1]).toMatchObject({ shareAttachments: false });
+    expect(mockedSend.mock.calls[0]?.[1]).toMatchObject({
+      stakeholderKeys: [],
+      includePlaces: false,
+      attachmentIds: [],
+    });
+  });
+
+  it('offers identical stakeholders once, as they share a key', async () => {
+    const [customer] = errand.stakeholders ?? [];
+    renderPanel({ ...errand, stakeholders: customer ? [customer, customer] : [] });
+    await chooseTarget();
+
+    expect(screen.getAllByLabelText('Kim Kund (PRIMARY)')).toHaveLength(1);
+  });
+
+  it('says so, and sends no places, when the errand has none', async () => {
+    renderPanel({ ...errand, places: [] });
+    await chooseTarget();
+    typeTitle('Dra fram el');
+
+    expect(screen.getByText('supporterrand:assignment.no_places')).toBeInTheDocument();
+    fireEvent.click(submit());
+
+    await waitFor(() => {
+      expect(mockedSend).toHaveBeenCalled();
+    });
+    expect(mockedSend.mock.calls[0]?.[1]).toMatchObject({ includePlaces: false });
+  });
+
+  it('offers the contact reasons of the verksamhet chosen, if it has any', async () => {
+    renderPanel();
+    await chooseTarget(OTHER_TARGET);
+
+    expect(screen.queryByLabelText('supporterrand:hand_over.contact_reason')).not.toBeInTheDocument();
+  });
+
+  it('says so when no verksamhet can receive an uppdrag', async () => {
+    mockedTargets.mockResolvedValue([]);
+    renderPanel();
+
+    expect(await screen.findByText('supporterrand:hand_over.no_targets')).toBeInTheDocument();
   });
 
   it('asks for a title', async () => {
@@ -165,18 +190,73 @@ describe('AssignmentPanel', () => {
     expect(submit()).toBeEnabled();
   });
 
-  it('does not offer a verksamhet the uppdrag was sent to before', async () => {
+  it('warns when a file did not go with the uppdrag', async () => {
+    mockedSend.mockResolvedValue({ ...result, failedAttachmentIds: [ATTACHMENT_ID] });
     renderPanel();
+    await chooseTarget();
+    typeTitle('Dra fram el');
 
-    const option = await screen.findByRole<HTMLOptionElement>('option', {
-      name: 'supporterrand:hand_over.sent_before_with_number',
+    fireEvent.click(submit());
+
+    await waitFor(() => {
+      expect(toast).toHaveBeenCalledWith({
+        status: 'warning',
+        message: 'supporterrand:assignment.sent supporterrand:assignment.missing_attachments',
+        duration: null,
+        closeable: true,
+      });
     });
-    expect(option.value).toBe(SENT_TARGET);
-    expect(option).toBeDisabled();
   });
 
-  it('stays open and says so when the uppdrag cannot be sent', async () => {
-    mockedHandOver.mockRejectedValue(new Error('Gateway'));
+  it('names everything that did not go with the uppdrag in one warning that stays', async () => {
+    mockedSend.mockResolvedValue({
+      errandId: 'new-errand',
+      namespace: TARGET,
+      failedAttachmentIds: [],
+      messageSent: false,
+    });
+    renderPanel();
+    await chooseTarget();
+    typeTitle('Dra fram el');
+    fireEvent.change(screen.getByLabelText('supporterrand:hand_over.message'), { target: { value: 'Ring kunden' } });
+
+    fireEvent.click(submit());
+
+    await waitFor(() => {
+      expect(toast).toHaveBeenCalledWith({
+        status: 'warning',
+        message:
+          'supporterrand:assignment.sent_without_number supporterrand:assignment.missing_relation supporterrand:assignment.missing_message',
+        duration: null,
+        closeable: true,
+      });
+    });
+  });
+
+  it('marks the errand stale and closes when it changed since it was read', async () => {
+    mockedSend.mockRejectedValue(
+      new AxiosError('Precondition failed', '412', undefined, undefined, {
+        status: 412,
+        statusText: 'Precondition Failed',
+        data: {},
+        headers: {},
+        config: { headers: new AxiosHeaders() },
+      })
+    );
+    const { onClose } = renderPanel();
+    await chooseTarget();
+    typeTitle('Dra fram el');
+
+    fireEvent.click(submit());
+
+    await waitFor(() => {
+      expect(onClose).toHaveBeenCalled();
+    });
+    expect(useErrandStore.getState().stale).toBe(true);
+  });
+
+  it('stays open and says so when the uppdrag cannot be sent, retrying with the same key', async () => {
+    mockedSend.mockRejectedValueOnce(new Error('Gateway'));
     const { onClose } = renderPanel();
     await chooseTarget();
     typeTitle('Dra fram el');
@@ -185,5 +265,28 @@ describe('AssignmentPanel', () => {
 
     expect(await screen.findByText('supporterrand:assignment.failed')).toBeInTheDocument();
     expect(onClose).not.toHaveBeenCalled();
+
+    fireEvent.click(submit());
+    await waitFor(() => {
+      expect(onClose).toHaveBeenCalled();
+    });
+    expect(mockedSend.mock.calls[1]?.[2]).toBe(mockedSend.mock.calls[0]?.[2]);
+  });
+
+  it('sends a changed request after a failure with a new key, so it is not taken for the first', async () => {
+    mockedSend.mockRejectedValueOnce(new Error('Gateway'));
+    renderPanel();
+    await chooseTarget();
+    typeTitle('Dra fram el');
+
+    fireEvent.click(submit());
+    expect(await screen.findByText('supporterrand:assignment.failed')).toBeInTheDocument();
+
+    typeTitle('Dra fram vatten');
+    fireEvent.click(submit());
+    await waitFor(() => {
+      expect(mockedSend).toHaveBeenCalledTimes(2);
+    });
+    expect(mockedSend.mock.calls[1]?.[2]).not.toBe(mockedSend.mock.calls[0]?.[2]);
   });
 });

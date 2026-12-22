@@ -15,6 +15,7 @@ import { SupportMessageController } from './controllers/supportmanagement/suppor
 import { SupportMetadataController } from './controllers/supportmanagement/support-metadata.controller';
 import { SupportNoteController } from './controllers/supportmanagement/support-note.controller';
 import { SupportPlaceController } from './controllers/supportmanagement/support-place.controller';
+import { SupportRequestController } from './controllers/supportmanagement/support-request.controller';
 import { UserController } from './controllers/user.controller';
 
 export const CONTROLLERS = [
@@ -35,5 +36,6 @@ export const CONTROLLERS = [
   ActiveDirectoryController,
   ErrandRelationController,
   SupportHandoverController,
+  SupportRequestController,
   CaseStatusController,
 ];

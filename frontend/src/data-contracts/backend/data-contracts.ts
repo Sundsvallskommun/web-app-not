@@ -240,6 +240,8 @@ export interface ErrandRelation {
   relatedErrand?: CaseStatus;
   /** The other errand's title, when it is a SupportManagement errand NOT shows */
   relatedTitle?: string;
+  /** The other errand's status code in its namespace (e.g. NEW), when it is a SupportManagement errand NOT shows */
+  relatedStatus?: string;
 }
 
 export interface ErrandRelationListApiResponse {
@@ -943,6 +945,8 @@ export interface EnrichedSupportStakeholder {
   personNumber?: string;
   /** COMPANY and ENTERPRISE stakeholders: looked up in LegalEntity by party id on every read, and never saved. A sole trader's is the owner's personal number. Missing for one without party id, or when the lookup fails */
   organizationNumber?: string;
+  /** Identifies the stakeholder across reads of the errand, as SupportManagement gives stakeholders no id: made from the stakeholder as stored, so it changes when the stakeholder does. Identical stakeholders share a key */
+  stakeholderKey: string;
   externalId?: string;
   externalIdType?: string;
   role?: string;
@@ -1518,6 +1522,79 @@ export interface SupportPlaceInput {
 export interface SupportPlacesInput {
   /** @maxItems 100 */
   places: SupportPlaceInput[];
+}
+
+export interface SupportRequestInput {
+  /**
+   * The new errand's title, naming what the verksamhet should do
+   * @maxLength 255
+   * @pattern \S
+   */
+  title: string;
+  /**
+   * The new errand's description; left out, the errand's own is copied
+   * @pattern \S
+   */
+  description?: string;
+  /**
+   * One of the target's contactReasons from GET /supportmanagement/support-requests/targets
+   * @maxLength 255
+   * @pattern \S
+   */
+  contactReason?: string;
+  /**
+   * The stakeholderKey of each of the errand's stakeholders copied to the new errand
+   * @uniqueItems true
+   */
+  stakeholderKeys: string[];
+  /** Whether the errand's places go with it, as they are in the errand version sent in If-Match */
+  includePlaces: boolean;
+  /**
+   * Ids of the errand's attachments copied to the new errand
+   * @uniqueItems true
+   */
+  attachmentIds: string[];
+  /**
+   * Written to the receiving handler, in an internal conversation on the new errand held with the relation
+   * @pattern \S
+   */
+  message?: string;
+  /**
+   * One of the namespaces from GET /supportmanagement/handover/targets
+   * @maxLength 255
+   * @pattern \S
+   */
+  targetNamespace: string;
+}
+
+export interface SupportRequestTarget {
+  /** The namespace's contact reasons; choosing one is optional */
+  contactReasons: string[];
+  namespace: string;
+  displayName: string;
+}
+
+export interface SupportRequestTargetListApiResponse {
+  data: SupportRequestTarget[];
+  message: string;
+}
+
+export interface SupportRequestResult {
+  errandId: string;
+  /** Left out when the errand was created but could not be read back for its number */
+  errandNumber?: string;
+  namespace: string;
+  /** Left out when the errand was created but could not be related to this one, so it is not listed here */
+  relationId?: string;
+  /** Ids of the chosen attachments that could not be copied; the errand was created without them */
+  failedAttachmentIds: string[];
+  /** Whether the message was written on the new errand; false when there was none or it failed */
+  messageSent: boolean;
+}
+
+export interface SupportRequestResultApiResponse {
+  data: SupportRequestResult;
+  message: string;
 }
 
 export interface Permissions {

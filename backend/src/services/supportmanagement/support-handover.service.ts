@@ -14,14 +14,10 @@ import {
   CLOSED_ERRAND_STATUSES,
   CLOSING_STATUS,
   namespaceConfigsPath,
-  namespaceErrandsPath,
   namespaceMetadataPath,
   supportErrandsPath,
 } from '@/config/supportmanagement';
 import {
-  Conversation,
-  ConversationRequest,
-  ConversationType,
   Errand,
   HandoverErrand,
   HandoverErrandRequest,
@@ -35,12 +31,11 @@ import { HttpException } from '@/exceptions/HttpException';
 import { User } from '@/interfaces/users.interface';
 import { SupportHandoverPreview, SupportHandoverResult, SupportHandoverTarget } from '@/responses/supportmanagement/support-handover.response';
 import ApiService from '@/services/api.service';
-import { idFromLocation } from '@/utils/location-id';
 import { logger } from '@/utils/logger';
 
 import { getEnrichedErrand } from './enriched-errand.service';
 import { categorizationTree, findCategorizationRoot, nearestLabels, suggestLabel } from './handover-labels';
-import { conversationMessageRequest } from './support-conversation.service';
+import { writeRelatedErrandMessage } from './related-errand-conversation';
 
 /** The namespaces from HANDOVER_TARGETS that SupportManagement has, in the configured order, with their display names. */
 export const listHandoverTargets = async (apiService: ApiService, user: User): Promise<SupportHandoverTarget[]> => {
@@ -62,7 +57,7 @@ export const listHandoverTargets = async (apiService: ApiService, user: User): P
   });
 };
 
-const assertHandoverTarget = (namespace: string): void => {
+export const assertHandoverTarget = (namespace: string): void => {
   if (!isHandoverTarget(namespace)) {
     throw new HttpException(400, `${namespace} is not a namespace errands can be handed over to`);
   }
@@ -121,60 +116,6 @@ export const previewHandover = async (
   };
 };
 
-const conversationsOf = (namespace: string, errandId: string, ...subPaths: string[]): string =>
-  namespaceErrandsPath(namespace, errandId, 'communication', 'conversations', ...subPaths);
-
-const sameRelations = (conversation: Conversation, relationIds: string[]): boolean =>
-  (conversation.relationIds ?? []).length === relationIds.length && relationIds.every(id => conversation.relationIds?.includes(id));
-
-/** The new errand's internal handover conversation, started unless a handover before this one did. */
-const findOrStartHandoverConversation = async (apiService: ApiService, namespace: string, errandId: string, relationIds: string[], user: User) => {
-  const { data: conversations } = await apiService.get<Conversation[]>({ url: conversationsOf(namespace, errandId), sentBy: user });
-  const existing = conversations.find(
-    conversation =>
-      conversation.type === ConversationType.INTERNAL &&
-      conversation.topic === HANDOVER_CONVERSATION_TOPIC &&
-      sameRelations(conversation, relationIds),
-  );
-  if (existing?.id) {
-    return existing.id;
-  }
-  const request: ConversationRequest = { topic: HANDOVER_CONVERSATION_TOPIC, type: ConversationType.INTERNAL, relationIds };
-  const res = await apiService.post<unknown>({ url: conversationsOf(namespace, errandId), data: request, sentBy: user });
-  return idFromLocation(res.location);
-};
-
-/**
- * Writes the handler's message to the errand handed over, as Draken does. The errand already exists then, so a failure
- * is logged and reported, not thrown.
- */
-const writeHandoverMessage = async (
-  apiService: ApiService,
-  namespace: string,
-  errandId: string,
-  relationId: string | undefined,
-  content: string,
-  user: User,
-): Promise<boolean> => {
-  try {
-    const relationIds = relationId ? [relationId] : [];
-    const conversationId = await findOrStartHandoverConversation(apiService, namespace, errandId, relationIds, user);
-    if (!conversationId) {
-      logger.error(`SupportManagement did not say where the handover conversation on ${namespace}/${errandId} was saved`);
-      return false;
-    }
-    await apiService.post<unknown>({
-      url: conversationsOf(namespace, errandId, conversationId, 'messages'),
-      ...conversationMessageRequest({ content, attachmentIds: [] }),
-      sentBy: user,
-    });
-    return true;
-  } catch (error) {
-    logger.error(`The handover message to ${namespace}/${errandId} could not be written`, error);
-    return false;
-  }
-};
-
 /** What a handover needs besides the handler's choices. */
 interface HandoverRequestHeaders {
   idempotencyKey: string;
@@ -182,15 +123,15 @@ interface HandoverRequestHeaders {
   ifMatch?: string;
 }
 
-const isClosed = (errand: Pick<Errand, 'status'>): boolean => !!errand.status && CLOSED_ERRAND_STATUSES.has(errand.status);
+export const isClosed = (errand: Pick<Errand, 'status'>): boolean => !!errand.status && CLOSED_ERRAND_STATUSES.has(errand.status);
 
 /** Refuses with 412 to close an errand changed since the client read it, as an errand update would. */
-const assertVersion = (errand: Pick<Errand, 'version'>, ifMatch: string | undefined): void => {
+export const assertVersion = (errand: Pick<Errand, 'version'>, ifMatch: string | undefined): void => {
   if (errand.version === undefined) {
     throw new HttpException(502, 'SupportManagement did not give the version of the errand');
   }
   if (ifMatch !== `"${String(errand.version)}"`) {
-    throw new HttpException(412, 'The errand has changed since it was read; read it again and redo the handover');
+    throw new HttpException(412, 'The errand has changed since it was read; read it again and try again');
   }
 };
 
@@ -255,7 +196,13 @@ export const handOverErrand = async (
     throw new HttpException(502, 'SupportManagement did not say which errand it created');
   }
 
-  const messageSent = message ? await writeHandoverMessage(apiService, targetNamespace, newErrandId, relationId, message, user) : false;
+  const messageSent = message
+    ? await writeRelatedErrandMessage(
+        apiService,
+        { namespace: targetNamespace, errandId: newErrandId, relationId, topic: HANDOVER_CONVERSATION_TOPIC, content: message },
+        user,
+      )
+    : false;
 
   if (closeErrand) {
     await ensureClosed(apiService, errandId, user);

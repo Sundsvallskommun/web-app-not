@@ -1,6 +1,6 @@
 'use client';
 
-import { Button, FormControl, FormHelperText, FormLabel, Modal, Textarea, useSnackbar } from '@sk-web-gui/react';
+import { Button, Modal, useSnackbar } from '@sk-web-gui/react';
 import { useErrandStore } from '@stores/index';
 import { useFormState } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
@@ -9,6 +9,7 @@ import { ErrandFormValues } from '../form/errand-form-values';
 import { StoredErrand } from '../save/stored-errand';
 import HandOverCopied from './hand-over-copied.component';
 import { Notice, Section } from './hand-over-layout.component';
+import HandOverMessage from './hand-over-message.component';
 import HandOverRegistration from './hand-over-registration.component';
 import HandOverTargetSelect from './hand-over-target-select.component';
 import { useHandOver } from './use-hand-over';
@@ -22,12 +23,13 @@ interface HandOverModalProps {
  * "Överlämna till annan verksamhet" in the Mer menu: hands the errand over to another namespace, which makes an errand of
  * its own from it, and closes it here; it can be reopened. The handler chooses the namespace, and may choose the new
  * errand's categorization and contact reason and write a message to the receiving handler. An errand already handed
- * over to the namespace, as an uppdrag, is not handed over again, only closed.
+ * over to the namespace (by an uppdrag sent before uppdrag became support requests, too) is not handed over again, only
+ * closed.
  */
 const HandOverModal = ({ errand, onClose }: HandOverModalProps) => {
   const { t } = useTranslation();
   const toast = useSnackbar();
-  const handover = useHandOver(errand, { closeErrand: true });
+  const handover = useHandOver(errand);
   const { isDirty } = useFormState<ErrandFormValues>();
   const saving = useErrandStore((store) => store.pendingSaves > 0);
   const { namespace, preview, targetName } = handover;
@@ -36,7 +38,7 @@ const HandOverModal = ({ errand, onClose }: HandOverModalProps) => {
   const ready = !isDirty && (!!earlier || preview?.state === 'loaded');
 
   const onHandOver = async () => {
-    const handed = await handover.handOver({ shareAttachments: true });
+    const handed = await handover.handOver();
     // A conflict is shown by the view, which offers to reload the errand.
     if (handed.outcome === 'conflict') onClose();
     if (handed.outcome !== 'done') return;
@@ -60,7 +62,11 @@ const HandOverModal = ({ errand, onClose }: HandOverModalProps) => {
           <Notice type="warning">{t('supporterrand:hand_over.unsaved')}</Notice>
         : null}
 
-        <HandOverTargetSelect handover={handover} allowEarlier />
+        <HandOverTargetSelect
+          targets={handover.targets}
+          value={handover.namespace}
+          onChange={handover.chooseNamespace}
+        />
 
         {earlier ?
           <Notice type="info">
@@ -80,18 +86,7 @@ const HandOverModal = ({ errand, onClose }: HandOverModalProps) => {
             <Section title={t('supporterrand:hand_over.copied_title')}>
               <HandOverCopied preview={preview.value} />
             </Section>
-            <FormControl id="hand-over-message" className="w-full">
-              <FormLabel>{t('supporterrand:hand_over.message')}</FormLabel>
-              <Textarea
-                className="w-full"
-                rows={4}
-                value={handover.message}
-                onChange={(event) => {
-                  handover.setMessage(event.target.value);
-                }}
-              />
-              <FormHelperText>{t('supporterrand:hand_over.message_hint')}</FormHelperText>
-            </FormControl>
+            <HandOverMessage value={handover.message} onChange={handover.setMessage} />
           </>
         : null}
 

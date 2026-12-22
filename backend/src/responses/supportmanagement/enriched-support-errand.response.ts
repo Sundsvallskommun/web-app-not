@@ -20,6 +20,12 @@ export class EnrichedSupportStakeholder extends SupportStakeholder {
       "COMPANY and ENTERPRISE stakeholders: looked up in LegalEntity by party id on every read, and never saved. A sole trader's is the owner's personal number. Missing for one without party id, or when the lookup fails",
   })
   organizationNumber?: string;
+  @IsString()
+  @JSONSchema({
+    description:
+      'Identifies the stakeholder across reads of the errand, as SupportManagement gives stakeholders no id: made from the stakeholder as stored, so it changes when the stakeholder does. Identical stakeholders share a key',
+  })
+  stakeholderKey!: string;
 }
 
 /**

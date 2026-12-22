@@ -94,6 +94,7 @@ describe('ErrandMeasures', () => {
     mockedRelations.mockResolvedValue([
       {
         ...relation('sent', 'HANDOVER', ErrandRelationDirectionEnum.OUTGOING, 'TARGET_NAMESPACE'),
+        created: dayjs('2026-04-14T09:00').format(),
         relatedTitle: 'Dra fram el',
         relatedErrand: { errandNumber: 'TGT-26000001', status: 'Pågående' },
       },
@@ -105,7 +106,8 @@ describe('ErrandMeasures', () => {
     const list = within(await screen.findByRole('list', { name: 'supporterrand:assignment.list_title' }));
     expect(list.getAllByRole('listitem')).toHaveLength(1);
     expect(list.getByText('Dra fram el')).toBeInTheDocument();
-    expect(list.getByText('Mottagaren · TGT-26000001')).toBeInTheDocument();
+    expect(list.getByText('Mottagaren TGT-26000001')).toBeInTheDocument();
+    expect(list.getByText('supporterrand:assignment.sent_on')).toBeInTheDocument();
     expect(list.getByText('Pågående')).toBeInTheDocument();
   });
 
@@ -124,13 +126,28 @@ describe('ErrandMeasures', () => {
     expect(await screen.findByRole('dialog', { name: 'supporterrand:assignment.title' })).toBeInTheDocument();
   });
 
-  it("lists the errand's actions for the customer, not its to-dos, with when they were created", () => {
+  it("lists the errand's actions for the customer, not its to-dos, with when they were sent", () => {
     showErrand();
 
     const list = within(screen.getByRole('list', { name: 'supporterrand:customer_actions.title' }));
     expect(list.getByText('Skicka ritning')).toBeInTheDocument();
-    expect(list.getByText('supporterrand:customer_actions.created')).toBeInTheDocument();
+    expect(list.getByText('supporterrand:customer_actions.sent_on')).toBeInTheDocument();
+    expect(list.queryByText('supporterrand:customer_actions.done')).not.toBeInTheDocument();
     expect(list.queryByText('Ring tillbaka')).not.toBeInTheDocument();
+  });
+
+  it('marks an action the customer has done', () => {
+    showErrand({ ...errand, measures: [{ ...drawing, status: 'COMPLETED' }] });
+
+    const list = within(screen.getByRole('list', { name: 'supporterrand:customer_actions.title' }));
+    expect(list.getByText('supporterrand:customer_actions.done')).toBeInTheDocument();
+  });
+
+  it('says there are no actions at all once the uppdrag are read and none has been sent', async () => {
+    showErrand({ ...errand, measures: [] });
+
+    expect(await screen.findByText('supporterrand:measures.empty_title')).toBeInTheDocument();
+    expect(screen.queryByText('supporterrand:customer_actions.empty')).not.toBeInTheDocument();
   });
 
   it('adds an action for the customer with only a title and a description', async () => {

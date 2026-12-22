@@ -121,6 +121,7 @@ describe('toThreads', () => {
 describe('partyName', () => {
   const stakeholders: EnrichedSupportStakeholder[] = [
     {
+      stakeholderKey: 'company-key',
       organizationName: 'Företaget AB',
       contactChannels: [
         { type: 'EMAIL', value: 'Info@Example.com' },

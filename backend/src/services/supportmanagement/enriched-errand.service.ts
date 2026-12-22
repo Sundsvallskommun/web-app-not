@@ -2,18 +2,19 @@ import { supportErrandsPath } from '@/config/supportmanagement';
 import { Errand } from '@/data-contracts/supportmanagement/data-contracts';
 import { User } from '@/interfaces/users.interface';
 import ApiService from '@/services/api.service';
+import { withStakeholderKeys } from '@/utils/stakeholder-key';
 
 import { placesFromParameters } from './place-parameters';
 import { withStakeholderNumbers } from './stakeholder-numbers';
 import { withMeasureFiles } from './support-measure.service';
 
-/** The errand as the frontend gets it: stakeholders with their numbers, measures with their files, and its places read from its parameters. */
+/** The errand as the frontend gets it: stakeholders with their keys and numbers, measures with their files, and its places read from its parameters. */
 export const enrichErrand = async <ErrandType extends Pick<Errand, 'id' | 'stakeholders' | 'parameters' | 'measures'>>(
   apiService: ApiService,
   errand: ErrandType,
   user: User,
 ) => ({
-  ...(await withStakeholderNumbers(apiService, await withMeasureFiles(apiService, errand, user), user)),
+  ...(await withStakeholderNumbers(apiService, withStakeholderKeys(await withMeasureFiles(apiService, errand, user)), user)),
   places: placesFromParameters(errand.parameters ?? []),
 });
 
