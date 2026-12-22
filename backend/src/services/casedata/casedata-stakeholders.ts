@@ -11,7 +11,9 @@ import {
 import { Stakeholder } from '@/data-contracts/supportmanagement/data-contracts';
 import { User } from '@/interfaces/users.interface';
 import ApiService from '@/services/api.service';
+import { auditPersonLookup } from '@/services/citizen/audit-person-lookup';
 import { getOrganizationNumber } from '@/services/legalentity/legal-entity.service';
+import { savedOrganizationNumber } from '@/services/supportmanagement/organization-number-parameters';
 import { logger } from '@/utils/logger';
 import { isPersonNumber } from '@/utils/person-number';
 
@@ -32,16 +34,17 @@ const partyIdOf = ({ externalId }: Stakeholder): string | undefined => (external
 
 const contactInformation = (stakeholder: Stakeholder): ContactInformation[] =>
   (stakeholder.contactChannels ?? []).flatMap(({ type, value }) => {
-    const contactType = type ? CONTACT_TYPES[type] : undefined;
+    const contactType = type ? CONTACT_TYPES[type.toUpperCase()] : undefined;
     return contactType && value ? [{ contactType, value }] : [];
   });
 
+/** The postal address with the parts that are filled in; one entered by hand may lack the street. */
 const addresses = ({ address, zipCode, city, careOf }: Stakeholder): Address[] =>
-  address
+  [address, zipCode, city, careOf].some(Boolean)
     ? [
         {
           addressCategory: AddressAddressCategoryEnum.POSTAL_ADDRESS,
-          street: address,
+          ...(address && { street: address }),
           ...(zipCode && { postalCode: zipCode }),
           ...(city && { city }),
           ...(careOf && { careOf }),
@@ -52,15 +55,35 @@ const addresses = ({ address, zipCode, city, careOf }: Stakeholder): Address[] =
 /** `XXYYZZNNNN` → `XXYYZZ-NNNN`, as Draken's forward writes organization numbers to Casedata. */
 const withDash = (organizationNumber: string): string => `${organizationNumber.slice(0, 6)}-${organizationNumber.slice(6)}`;
 
+const TEN_DIGITS = /^\d{10}$/;
+
 /**
- * The organization's number, looked up by party id as NOT never saves it. A sole trader's is the owner's personal number
- * and is left out: personal numbers are not saved on stakeholders. A failed lookup is logged and leaves it out too, so
- * the uppdrag still goes.
+ * An organization number in the form Casedata is given, left out when it is not ten digits or is a sole trader's: the
+ * owner's personal number, which is never put on a stakeholder.
  */
-const organizationNumberOf = async (apiService: ApiService, partyId: string, user: User): Promise<string | undefined> => {
+const asCasedataOrganizationNumber = (organizationNumber: string | undefined): string | undefined => {
+  const digits = organizationNumber?.replace('-', '');
+  return digits && TEN_DIGITS.test(digits) && !isPersonNumber(digits) ? withDash(digits) : undefined;
+};
+
+/** An organization by type, or one entered by hand or saved before NOT kept the type: by its name or number. */
+const isOrganization = (stakeholder: Stakeholder): boolean =>
+  ORGANIZATION_ID_TYPES.has(stakeholder.externalIdType ?? '') ||
+  Boolean(stakeholder.organizationName) ||
+  Boolean(savedOrganizationNumber(stakeholder));
+
+/**
+ * The organization's number, looked up by party id as NOT never saves it. A sole trader's is the owner's personal number:
+ * the lookup is audited as one, and it is left out. A failed lookup is logged and leaves it out too, so the uppdrag
+ * still goes.
+ */
+const lookedUpOrganizationNumber = async (apiService: ApiService, partyId: string, user: User): Promise<string | undefined> => {
   try {
     const organizationNumber = await getOrganizationNumber(apiService, partyId, user);
-    return organizationNumber && !isPersonNumber(organizationNumber) ? withDash(organizationNumber) : undefined;
+    if (organizationNumber && isPersonNumber(organizationNumber)) {
+      auditPersonLookup(user, 'found', partyId);
+    }
+    return asCasedataOrganizationNumber(organizationNumber);
   } catch (error) {
     logger.error(`The organization number of party ${partyId} could not be looked up, so the uppdrag goes without it`, error);
     return undefined;
@@ -76,8 +99,10 @@ const toCasedataStakeholder = async (apiService: ApiService, stakeholder: Stakeh
     // The party id; Casedata's readers look the person's number up by it.
     ...(partyId && { personId: partyId }),
   };
-  if (ORGANIZATION_ID_TYPES.has(stakeholder.externalIdType ?? '')) {
-    const organizationNumber = partyId ? await organizationNumberOf(apiService, partyId, user) : undefined;
+  if (isOrganization(stakeholder)) {
+    const organizationNumber = partyId
+      ? await lookedUpOrganizationNumber(apiService, partyId, user)
+      : asCasedataOrganizationNumber(savedOrganizationNumber(stakeholder));
     return {
       ...common,
       type: StakeholderTypeEnum.ORGANIZATION,
