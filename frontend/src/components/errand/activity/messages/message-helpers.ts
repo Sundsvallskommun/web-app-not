@@ -5,25 +5,38 @@ import {
   SupportCommunicationCommunicationTypeEnum as MessageType,
   SupportCommunicationDirectionEnum,
 } from '@data-contracts/backend/data-contracts';
-import { Globe, LucideIcon, Mail, MessageSquare, Monitor } from 'lucide-react';
+import { CircleUser, Globe, Link, LucideIcon, Mail, MessageSquare, Monitor, Phone } from 'lucide-react';
 
 import { isContactType, isPrimary, stakeholderName } from '../../details/stakeholders/stakeholder-helpers';
 import { EMAIL_ADDRESS } from '../../shared/email-address';
 import { SHORT_TEXT_MAX_LENGTH } from '../../shared/text-lengths';
-import { MINA_SIDOR, ThreadType } from './message-threads';
+import { MINA_SIDOR, RELATED_ERRAND, ThreadType } from './message-threads';
 
 export const CHANNEL_ICON: Record<ThreadType, LucideIcon> = {
   [MessageType.EMAIL]: Mail,
   [MessageType.SMS]: MessageSquare,
   [MessageType.WEB_MESSAGE]: Globe,
   [MINA_SIDOR]: Monitor,
+  [RELATED_ERRAND]: Link,
+};
+
+/** As the "Nytt meddelande" menu shows the channels. */
+export const NEW_MESSAGE_ICON: Record<NewMessageType, LucideIcon> = {
+  EMAIL: Mail,
+  MINA_SIDOR: CircleUser,
+  WEB_MESSAGE: Globe,
+  SMS: Phone,
+  RELATED_ERRAND: Link,
 };
 
 /** The channels sent to an address or number of the handler's choosing. */
 export type RecipientType = 'EMAIL' | 'SMS';
 
-/** A web message goes to the e-service the errand came from, one on Mina sidor to the case owners. */
-export type NewMessageType = RecipientType | 'WEB_MESSAGE' | typeof MINA_SIDOR;
+/**
+ * A web message goes to the e-service the errand came from, one on Mina sidor to the case owners, one to a related
+ * errand to its handlers.
+ */
+export type NewMessageType = RecipientType | 'WEB_MESSAGE' | typeof MINA_SIDOR | typeof RELATED_ERRAND;
 
 export const hasRecipients = (type: NewMessageType): type is RecipientType => type === 'EMAIL' || type === 'SMS';
 
@@ -41,6 +54,8 @@ export interface MessageDraft {
   htmlBody?: string;
   /** Files already on the errand; all but an SMS. */
   attachmentIds?: string[];
+  /** To a related errand only: the relation the conversation is held for, and its topic should it be new. */
+  relation?: { id: string; topic: string };
 }
 
 export interface RecipientChoice {

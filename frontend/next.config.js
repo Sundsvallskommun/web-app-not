@@ -22,6 +22,9 @@ module.exports = {
     NEXT_PUBLIC_DEPLOY_BUILT_AT: new Date().toISOString(),
   },
   allowedDevOrigins: ['dev.test'],
+  // `next dev` otherwise writes frontend/AGENTS.md when an AI agent runs it, as the e2e suite does. The repo's own
+  // AGENTS.md is where agents are told how to work here.
+  agentRules: false,
   output: 'standalone',
   images: {
     // The image optimizer (/_next/image) has unpatched RCE/SSRF advisories in Next 16.2.x

@@ -10,9 +10,9 @@ const isHandler = (identifier: SupportConversationMessage['createdBy'], username
   identifier?.type === IdentifierType.AdAccount && identifier.value === username;
 
 /**
- * A message on Mina sidor as one of the errand's messages, as the signed-in handler (`username`) sees it, as in Draken:
- * sent when they wrote it, else received, another handler's too, and read once they have marked it so. Its content may
- * be HTML, as Mina sidor shows it as such.
+ * A message in a conversation as one of the errand's messages, as the signed-in handler (`username`) sees it, as in
+ * Draken: sent when they wrote it, else received, another handler's too, and read once they have marked it so. Its
+ * content may be HTML, as Mina sidor shows it as such.
  */
 const toCommunication = (
   { id, createdBy, created, content, readBy, attachments }: SupportConversationMessage,
@@ -45,8 +45,19 @@ export const writersOf = (messages: SupportConversationMessage[]): Record<string
     )
   );
 
+/** The other handlers who wrote, by AD account, and the name the backend found for each; those without one are left out. */
+export const handlerNamesOf = (messages: SupportConversationMessage[]): Record<string, string> =>
+  Object.fromEntries(
+    messages.flatMap(({ createdBy, senderName }) =>
+      createdBy?.type === IdentifierType.AdAccount && senderName ? [[createdBy.value, senderName]] : []
+    )
+  );
+
 /** The messages people wrote, without those the system adds, as the signed-in handler sees them. */
-export const toMinaSidorMessages = (messages: SupportConversationMessage[], username: string): SupportCommunication[] =>
+export const toConversationMessages = (
+  messages: SupportConversationMessage[],
+  username: string
+): SupportCommunication[] =>
   messages
     .filter(({ type }) => type !== SupportConversationMessageTypeEnum.SYSTEM_CREATED)
     .map((message) => toCommunication(message, username));

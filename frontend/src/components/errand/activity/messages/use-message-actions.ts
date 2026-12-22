@@ -8,6 +8,7 @@ import {
 import { uploadSupportAttachment } from '@services/supportmanagement/support-attachment-service';
 import {
   findOrCreateExternalConversation,
+  findOrCreateRelatedConversation,
   getSupportConversationAttachmentFile,
   markSupportConversationMessagesRead,
   sendSupportConversationMessage,
@@ -47,6 +48,7 @@ const FILE_CHANNEL: Record<Exclude<NewMessageType, 'SMS'>, AttachmentChannel> = 
   EMAIL: AttachmentChannel.EMAIL,
   WEB_MESSAGE: AttachmentChannel.ESERVICE,
   MINA_SIDOR: AttachmentChannel.MY_PAGES,
+  RELATED_ERRAND: AttachmentChannel.WEB_UI,
 };
 
 /** As Draken names the conversation; the backend finds the errand's one whatever its topic. */
@@ -76,7 +78,7 @@ export const useMessageActions = (errandId: string) => {
     return ids;
   };
 
-  /** `replyTo`: the email answered, which keeps the reply in its thread, or the conversation on Mina sidor. */
+  /** `replyTo`: the email answered, which keeps the reply in its thread, or the conversation it is written in. */
   const sendOne = async (draft: MessageDraft, recipient: string, fileIds: string[], replyTo?: string) => {
     const body = draft.body.trim();
     const attachmentIds = takesFiles(draft.type) ? [...(draft.attachmentIds ?? []), ...fileIds] : [];
@@ -88,6 +90,14 @@ export const useMessageActions = (errandId: string) => {
       case 'MINA_SIDOR': {
         const conversationId = replyTo ?? (await findOrCreateExternalConversation(errandId, MINA_SIDOR_TOPIC));
         // Mina sidor shows the message as HTML.
+        return sendSupportConversationMessage(errandId, conversationId, { content: toHtml(body), attachmentIds });
+      }
+      case 'RELATED_ERRAND': {
+        const { relation } = draft;
+        const conversationId =
+          replyTo ?? (relation && (await findOrCreateRelatedConversation(errandId, relation.id, relation.topic)));
+        if (!conversationId) throw new Error('A message to a related errand needs its relation.');
+        // Draken shows it as HTML, as Mina sidor does.
         return sendSupportConversationMessage(errandId, conversationId, { content: toHtml(body), attachmentIds });
       }
       case 'EMAIL':
