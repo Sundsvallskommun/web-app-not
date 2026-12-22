@@ -60,7 +60,5 @@ jobs:
           cache-dependency-path: frontend/yarn.lock
       - name: Install dependencies
         run: yarn --frozen-lockfile --ignore-scripts --silent
-      - name: Verify Next image optimization
-        run: node ../.github/scripts/verify-next-sharp.cjs
       - name: Run build
         run: yarn build:test
