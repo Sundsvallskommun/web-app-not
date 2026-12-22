@@ -5,6 +5,10 @@ export const APIS = [
     version: '2.0',
   },
   {
+    name: 'case-data',
+    version: '14.0',
+  },
+  {
     name: 'casestatus',
     version: '4.3',
   },

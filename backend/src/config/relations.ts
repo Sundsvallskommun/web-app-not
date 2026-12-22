@@ -19,10 +19,13 @@ export const ERRAND_RESOURCE_TYPE = 'case';
 /** The service name NOT's own errands are saved under, spelled as Draken spells it. */
 export const SUPPORTMANAGEMENT_RELATION_SERVICE = 'supportmanagement';
 
+/** The service name Casedata errands are saved under, spelled as Draken spells it. */
+export const CASEDATA_RELATION_SERVICE = 'case-data';
+
 /** Relation service names for CaseStatus systems that Draken spells otherwise; any other system is its name in lower case. */
 const RELATION_SERVICE_BY_SYSTEM: Readonly<Record<string, string>> = {
   SUPPORT_MANAGEMENT: SUPPORTMANAGEMENT_RELATION_SERVICE,
-  CASE_DATA: 'case-data',
+  CASE_DATA: CASEDATA_RELATION_SERVICE,
 };
 
 /** The service a relation names for an errand found in CaseStatus, so that Draken reads the relations NOT makes. */

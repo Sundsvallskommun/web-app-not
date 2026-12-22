@@ -20,3 +20,9 @@ export const SUPPORT_REQUEST_CONVERSATION_TOPIC = 'Uppdrag';
  * it fits there; a namespace without exactly one is not offered for uppdrag.
  */
 export const SUPPORT_REQUEST_LABEL = 'REQUEST_FROM_NOT';
+
+/** The system an uppdrag's errand is created in, spelled as CaseStatus spells systems. */
+export enum SupportRequestSystem {
+  SUPPORT_MANAGEMENT = 'SUPPORT_MANAGEMENT',
+  CASE_DATA = 'CASE_DATA',
+}

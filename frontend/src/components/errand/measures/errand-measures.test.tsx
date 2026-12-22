@@ -28,6 +28,10 @@ vi.mock('@services/supportmanagement/support-handover-service', () => ({
   handOverErrand: vi.fn(),
 }));
 vi.mock('@services/supportmanagement/support-relation-service', () => ({ getErrandRelations: vi.fn() }));
+vi.mock('@services/supportmanagement/support-request-service', () => ({
+  getSupportRequestTargets: vi.fn(() => Promise.resolve([])),
+  sendSupportRequest: vi.fn(),
+}));
 vi.mock('@sk-web-gui/react', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@sk-web-gui/react')>()),
   useSnackbar: () => vi.fn(),

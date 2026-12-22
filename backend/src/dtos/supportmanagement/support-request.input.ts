@@ -13,7 +13,9 @@ export class SupportRequestInput extends SupportHandoverPreviewInput {
   @IsString()
   @Matches(NOT_BLANK, { message: 'title must not be blank' })
   @MaxLength(SHORT_TEXT_MAX_LENGTH)
-  @JSONSchema({ description: "The new errand's title, naming what the verksamhet should do" })
+  @JSONSchema({
+    description: "The new errand's title, naming what the verksamhet should do. A Casedata errand keeps it in the extra parameter caseMeaning",
+  })
   title!: string;
 
   @IsString()

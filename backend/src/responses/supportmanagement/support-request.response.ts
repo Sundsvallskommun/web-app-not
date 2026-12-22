@@ -1,15 +1,22 @@
 import { Type } from 'class-transformer';
-import { IsArray, IsBoolean, IsOptional, IsString, ValidateNested } from 'class-validator';
+import { IsArray, IsBoolean, IsEnum, IsOptional, IsString, ValidateNested } from 'class-validator';
 import { JSONSchema } from 'class-validator-jsonschema';
 
+import { SupportRequestSystem } from '@/config/support-request';
 import { ApiResponse } from '@/interfaces/api-service.interface';
 import { SupportHandoverTarget } from '@/responses/supportmanagement/support-handover.response';
 
-/** A namespace an uppdrag can go to: one of the handover targets that has the uppdrag label. */
+/** A namespace an uppdrag can go to: a handover target that has the uppdrag label, or a Casedata namespace. */
 export class SupportRequestTarget extends SupportHandoverTarget {
+  @IsEnum(SupportRequestSystem)
+  @JSONSchema({
+    description:
+      'Where the errand is created. A Casedata errand (step one) takes only a description: no title, contact reason, stakeholders, places, attachments or message',
+  })
+  system!: SupportRequestSystem;
   @IsArray()
   @IsString({ each: true })
-  @JSONSchema({ description: "The namespace's contact reasons; choosing one is optional" })
+  @JSONSchema({ description: "The namespace's contact reasons; choosing one is optional. Always empty for Casedata" })
   contactReasons!: string[];
 }
 

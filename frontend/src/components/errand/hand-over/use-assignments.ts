@@ -7,6 +7,7 @@ import {
 } from '@data-contracts/backend/data-contracts';
 import { getHandoverTargets } from '@services/supportmanagement/support-handover-service';
 import { getErrandRelations } from '@services/supportmanagement/support-relation-service';
+import { getSupportRequestTargets } from '@services/supportmanagement/support-request-service';
 import { useCallback, useEffect, useState } from 'react';
 
 import { HANDOVER_RELATION_TYPE, SUPPORT_REQUEST_RELATION_TYPE, targetDisplayName } from './use-hand-over';
@@ -52,8 +53,14 @@ export const useAssignments = (errandId: string | undefined) => {
 
   const reload = useCallback(() => {
     if (!errandId) return;
-    Promise.all([getErrandRelations(errandId), getHandoverTargets().catch(() => [])]).then(
-      ([relations, targets]) => {
+    // Uppdrag targets name the Casedata verksamheter (MEX) too, which are no handover targets.
+    Promise.all([
+      getErrandRelations(errandId),
+      getHandoverTargets().catch(() => []),
+      getSupportRequestTargets().catch(() => []),
+    ]).then(
+      ([relations, handoverTargets, requestTargets]) => {
+        const targets = [...handoverTargets, ...requestTargets];
         setAssignments(
           relations
             .filter(

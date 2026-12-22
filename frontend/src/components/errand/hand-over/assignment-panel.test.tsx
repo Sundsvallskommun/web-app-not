@@ -1,3 +1,4 @@
+import { SupportRequestTargetSystemEnum } from '@data-contracts/backend/data-contracts';
 import { getSupportAttachments } from '@services/supportmanagement/support-attachment-service';
 import { getSupportRequestTargets, sendSupportRequest } from '@services/supportmanagement/support-request-service';
 import { useErrandStore } from '@stores/index';
@@ -27,6 +28,7 @@ const mockedAttachments = vi.mocked(getSupportAttachments);
 
 const TARGET = 'TARGET_NAMESPACE';
 const OTHER_TARGET = 'OTHER_TARGET_NAMESPACE';
+const CASEDATA_TARGET = 'SBK_MEX';
 const ATTACHMENT_ID = '7d1c2c0e-58a3-4c43-9a43-1b9f3a1f2b10';
 
 const errand: StoredErrand = {
@@ -83,8 +85,24 @@ describe('AssignmentPanel', () => {
     vi.clearAllMocks();
     useErrandStore.setState({ stale: false });
     mockedTargets.mockResolvedValue([
-      { namespace: TARGET, displayName: 'Mottagaren', contactReasons: ['Fråga'] },
-      { namespace: OTHER_TARGET, displayName: 'Andra mottagaren', contactReasons: [] },
+      {
+        namespace: TARGET,
+        displayName: 'Mottagaren',
+        system: SupportRequestTargetSystemEnum.SUPPORT_MANAGEMENT,
+        contactReasons: ['Fråga'],
+      },
+      {
+        namespace: OTHER_TARGET,
+        displayName: 'Andra mottagaren',
+        system: SupportRequestTargetSystemEnum.SUPPORT_MANAGEMENT,
+        contactReasons: [],
+      },
+      {
+        namespace: CASEDATA_TARGET,
+        displayName: 'MEX',
+        system: SupportRequestTargetSystemEnum.CASE_DATA,
+        contactReasons: [],
+      },
     ]);
     mockedAttachments.mockResolvedValue([{ id: ATTACHMENT_ID, fileName: 'karta.pdf' }]);
     mockedSend.mockResolvedValue(result);
@@ -129,6 +147,42 @@ describe('AssignmentPanel', () => {
     expect(useErrandStore.getState().errand).toEqual(errand);
     // So the messages offer the new errand at once.
     expect(useErrandStore.getState().relationsVersion).toBe(relationsVersion + 1);
+  });
+
+  it('sends only the title and description to Casedata, showing what it cannot take locked and naming the gaps', async () => {
+    const { onClose } = renderPanel();
+    await chooseTarget();
+    typeTitle('Dra fram el');
+    fireEvent.click(screen.getByLabelText('Bolaget AB (CONTACT)'));
+    fireEvent.change(screen.getByLabelText('supporterrand:hand_over.message'), { target: { value: 'Ring kunden' } });
+    await chooseTarget(CASEDATA_TARGET);
+    fireEvent.change(screen.getByLabelText('supporterrand:assignment.description'), {
+      target: { value: 'Till scenen' },
+    });
+
+    expect(screen.getByText('supporterrand:assignment.casedata_gaps')).toBeInTheDocument();
+    expect(screen.getByLabelText(/supporterrand:assignment.title_label/)).toBeEnabled();
+    expect(screen.getByLabelText('Bolaget AB (CONTACT)')).toBeDisabled();
+    expect(screen.getByLabelText('supporterrand:hand_over.message')).toBeDisabled();
+
+    fireEvent.click(submit());
+
+    await waitFor(() => {
+      expect(onClose).toHaveBeenCalled();
+    });
+    expect(mockedSend).toHaveBeenCalledWith(
+      errand.id,
+      {
+        targetNamespace: CASEDATA_TARGET,
+        title: 'Dra fram el',
+        description: 'Till scenen',
+        stakeholderKeys: [],
+        includePlaces: false,
+        attachmentIds: [],
+      },
+      expect.stringMatching(/^[0-9a-f-]{36}$/),
+      3
+    );
   });
 
   it('sends no stakeholders, places or attachments unless chosen', async () => {
