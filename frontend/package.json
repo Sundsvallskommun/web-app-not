@@ -84,7 +84,6 @@
     "defaults and fully supports es6-module"
   ],
   "resolutions": {
-    "next/postcss": "^8.5.23",
-    "next/sharp": "0.35.5"
+    "next/postcss": "^8.5.23"
   }
 }
