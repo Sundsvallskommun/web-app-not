@@ -477,7 +477,7 @@ export interface SupportConversationMessage {
   readBy?: SupportConversationReadBy[];
   attachments?: SupportConversationAttachment[];
   type?: SupportConversationMessageTypeEnum;
-  /** The writer's name from Citizen, when written by a person (partyId) who is not a stakeholder, such as one writing for an organization; left out for a stakeholder, a protected identity, and when not found */
+  /** The writer's name from Citizen, when written by a person (partyId) who is not a stakeholder, such as one writing for an organization, or from Employee, when written by another handler (adAccount) than the signed-in one; left out for a stakeholder, the signed-in handler, a protected identity, and when not found */
   senderName?: string;
 }
 
@@ -1594,6 +1594,20 @@ export interface SupportRequestResult {
 
 export interface SupportRequestResultApiResponse {
   data: SupportRequestResult;
+  message: string;
+}
+
+export interface SupportTodo {
+  measure: SupportMeasure;
+  errandId: string;
+  errandNumber?: string;
+  errandTitle?: string;
+  /** The errand's version as read, for If-Match on a write to the to-do */
+  errandVersion: number;
+}
+
+export interface SupportTodoListApiResponse {
+  data: SupportTodo[];
   message: string;
 }
 

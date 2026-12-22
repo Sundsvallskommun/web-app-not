@@ -9,9 +9,7 @@ import {
   createSupportMeasure,
   deleteSupportMeasure,
   getSupportMeasures,
-  removeSupportMeasureAttachment,
   updateSupportMeasure,
-  uploadSupportMeasureAttachment,
 } from '@services/supportmanagement/support-measure-service';
 import { useSnackbar } from '@sk-web-gui/react';
 import { useErrandStore } from '@stores/index';
@@ -19,7 +17,8 @@ import { useTranslation } from 'react-i18next';
 
 import { FileChanges } from '../attachments/use-pending-files';
 import { isStoredErrand, StoredErrand } from '../save/stored-errand';
-import { ErrandWrite, isConflict, SaveOutcome, useSaveErrand } from '../save/use-save-errand';
+import { ErrandWrite, SaveOutcome, useSaveErrand } from '../save/use-save-errand';
+import { changeMeasureFiles, fileFailureMessages, hasFileChanges } from './change-measure-files';
 import {
   isDone,
   measureChanges,
@@ -55,45 +54,18 @@ export const useMeasureActions = (kind: MeasureKind = 'todos') => {
     return write(errand, job, messages);
   };
 
-  /**
-   * Adds and removes the measure's files one at a time, each against the version the last one left. A file that fails is
-   * told about and the rest go on, so the version kept is always the errand's latest. Resolves to that version. A
-   * conflict stops it and is passed on, so the errand is marked stale.
-   */
+  /** Changes the measure's files, telling the handler of those that failed; a conflict is passed on, so the errand is marked stale. */
   const changeFiles = async (
     errandId: string,
     version: number,
     measureId: string,
     files: FileChanges
   ): Promise<number> => {
-    let latest = version;
-    const failedUploads: string[] = [];
-    for (const file of files.added) {
-      try {
-        latest = await uploadSupportMeasureAttachment(errandId, latest, measureId, file);
-      } catch (error) {
-        if (isConflict(error)) throw error;
-        console.error('Failed to upload the attachment of the measure.', error);
-        failedUploads.push(file.name);
-      }
-    }
-    let removalFailed = false;
-    for (const attachmentId of files.removedIds) {
-      try {
-        latest = await removeSupportMeasureAttachment(errandId, latest, measureId, attachmentId);
-      } catch (error) {
-        if (isConflict(error)) throw error;
-        console.error('Failed to remove the attachment of the measure.', error);
-        removalFailed = true;
-      }
-    }
-    if (failedUploads.length > 0)
-      toast({
-        status: 'error',
-        message: t('supporterrand:attachments.upload_failed', { count: failedUploads.length, name: failedUploads[0] }),
-      });
-    if (removalFailed) toast({ status: 'error', message: t('supporterrand:attachments.remove_failed') });
-    return latest;
+    const result = await changeMeasureFiles(errandId, version, measureId, files);
+    fileFailureMessages(result, t).forEach((message) => {
+      toast({ status: 'error', message });
+    });
+    return result.version;
   };
 
   /** The errand after the measure's write, with its files read again when they changed, as only SupportManagement has them. */
@@ -102,7 +74,7 @@ export const useMeasureActions = (kind: MeasureKind = 'todos') => {
     written: { measure: SupportMeasure; errandVersion: number },
     files: FileChanges
   ): Promise<EnrichedSupportErrand> => {
-    if (!written.measure.id || (files.added.length === 0 && files.removedIds.length === 0))
+    if (!written.measure.id || !hasFileChanges(files))
       return withMeasure(current, written.errandVersion, written.measure);
     const version = await changeFiles(current.id, written.errandVersion, written.measure.id, files);
     const measures = await getSupportMeasures(current.id).catch((error: unknown) => {
@@ -127,7 +99,7 @@ export const useMeasureActions = (kind: MeasureKind = 'todos') => {
   const change = (measure: StoredMeasure, draft: MeasureDraft, files: FileChanges = NO_FILES): Promise<SaveOutcome> => {
     const changes = measureChanges(measure, draft);
     const changesFields = Object.keys(changes).length > 0;
-    if (!changesFields && files.added.length === 0 && files.removedIds.length === 0) return Promise.resolve('saved');
+    if (!changesFields && !hasFileChanges(files)) return Promise.resolve('saved');
     return run(
       async (current) => {
         const written =

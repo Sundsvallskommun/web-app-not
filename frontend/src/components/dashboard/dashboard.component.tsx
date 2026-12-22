@@ -6,6 +6,7 @@ import { useTranslation } from 'react-i18next';
 
 import DashboardGreeting from './dashboard-greeting.component';
 import MyErrands from './my-errands.component';
+import MyTodos from './my-todos.component';
 
 /** Mitt arbete: the handler's start page. */
 const Dashboard = () => {
@@ -18,9 +19,7 @@ const Dashboard = () => {
         <ErrandCard title={t('dashboard:events.title')}>
           <Placeholder />
         </ErrandCard>
-        <ErrandCard title={t('dashboard:todos.title')}>
-          <Placeholder />
-        </ErrandCard>
+        <MyTodos />
       </div>
       <MyErrands />
     </div>
