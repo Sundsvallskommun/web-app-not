@@ -6,10 +6,19 @@ import {
   SUPPORT_ERRAND_NUMBER_PARAMETER,
 } from '@/config/casedata';
 import { SUPPORT_REQUEST_KEY_TAG } from '@/config/support-request';
-import { Errand, ErrandChannelEnum, ErrandPriorityEnum, ExtraParameter, PageErrand } from '@/data-contracts/case-data/data-contracts';
+import {
+  Errand,
+  ErrandChannelEnum,
+  ErrandPriorityEnum,
+  ExtraParameter,
+  Facility,
+  PageErrand,
+  Stakeholder,
+} from '@/data-contracts/case-data/data-contracts';
 import { Priority } from '@/data-contracts/supportmanagement/data-contracts';
 import { HttpException } from '@/exceptions/HttpException';
 import { User } from '@/interfaces/users.interface';
+import { SupportPlace } from '@/responses/supportmanagement/support-place.response';
 import ApiService from '@/services/api.service';
 import { idFromLocation } from '@/utils/location-id';
 import { logger } from '@/utils/logger';
@@ -25,8 +34,22 @@ export interface CasedataRequestErrand {
   priority?: Priority;
   /** NOT's errand number, saved on the new errand as Draken's forward saves it. */
   supportErrandNumber?: string;
+  stakeholders: Stakeholder[];
+  places: SupportPlace[];
   idempotencyKey: string;
 }
+
+/**
+ * A place as a Casedata facility: its property and street, and the point clicked on the map. Casedata has no district,
+ * so the district name is left behind.
+ */
+const toFacility = ({ propertyDesignation, street, lat, lon }: SupportPlace): Facility => ({
+  address: {
+    ...(propertyDesignation && { propertyDesignation }),
+    ...(street && { street }),
+    ...(lat !== undefined && lon !== undefined && { location: { latitude: lat, longitude: lon } }),
+  },
+});
 
 const PRIORITIES: Readonly<Record<Priority, ErrandPriorityEnum>> = {
   [Priority.HIGH]: ErrandPriorityEnum.HIGH,
@@ -69,7 +92,7 @@ const readCreatedErrand = async (apiService: ApiService, namespace: string, crea
 export const createCasedataRequestErrand = async (
   apiService: ApiService,
   { namespace, caseType }: CasedataRequestTarget,
-  { description, priority, supportErrandNumber, title, idempotencyKey }: CasedataRequestErrand,
+  { description, priority, supportErrandNumber, title, stakeholders, places, idempotencyKey }: CasedataRequestErrand,
   user: User,
 ): Promise<CreatedCasedataErrand> => {
   const status = { statusType: CASEDATA_NEW_STATUS, description: CASEDATA_NEW_STATUS };
@@ -83,6 +106,8 @@ export const createCasedataRequestErrand = async (
     channel: ErrandChannelEnum.WEB_UI,
     ...(priority && { priority: PRIORITIES[priority] }),
     ...(description && { description }),
+    ...(stakeholders.length > 0 && { stakeholders }),
+    ...(places.length > 0 && { facilities: places.map(toFacility) }),
     status,
     statuses: [status],
     extraParameters,

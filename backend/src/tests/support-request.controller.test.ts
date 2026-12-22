@@ -15,12 +15,20 @@ import {
   mockCaseDataErrandId,
   mockCaseDataErrandNumber,
   mockCasedataRequestNamespace,
+  mockCitizenPartyId,
+  mockEmail,
+  mockFirstName,
   mockHandoverConversationId,
   mockHandoverErrandId,
   mockHandoverErrandNumber,
   mockHandoverTargetNamespace,
   mockIdempotencyKey,
+  mockLastName,
   mockMunicipalityId,
+  mockOrganizationNumberDigits,
+  mockOrganizationPartyId,
+  mockPersonNumberShort,
+  mockPhoneNumber,
   mockRelationId,
   mockSecondaryHandoverTargetNamespace,
   mockSupportAttachmentId,
@@ -58,6 +66,8 @@ const RELATIONS_URL = `${getApiBase('relations')}/${mockMunicipalityId}/relation
 const CONFIGS_URL = `${SUPPORTMANAGEMENT}/namespace-configs`;
 const CASEDATA_ERRANDS_URL = `${getApiBase('case-data')}/${mockMunicipalityId}/${mockCasedataRequestNamespace}/errands`;
 const CASEDATA_CREATED_URL = `${CASEDATA_ERRANDS_URL}/${mockCaseDataErrandId}`;
+const CASEDATA_ATTACHMENTS_URL = `${CASEDATA_CREATED_URL}/attachments`;
+const ORGANIZATION_NUMBER_URL = `${getApiBase('legalentity')}/${mockMunicipalityId}/${mockOrganizationPartyId}/organizationnumber`;
 const metadataUrl = (namespace: string) => `${SUPPORTMANAGEMENT}/${mockMunicipalityId}/${namespace}/metadata`;
 
 // The uppdrag label, below a category of the target's own: its path differs from namespace to namespace.
@@ -71,7 +81,27 @@ const targetLabels = [
 ];
 
 const customer = { role: 'PRIMARY', firstName: 'Kim', lastName: 'Kund', externalId: 'aaaaaaaa-bbbb-4ccc-8ddd-000000000001' };
-const contact = { role: 'CONTACT', organizationName: 'Bolaget AB', parameters: [{ key: 'organizationNumber', values: ['5561234567'] }] };
+const contact = {
+  role: 'CONTACT',
+  organizationName: 'Bolaget AB',
+  parameters: [{ key: 'organizationNumber', values: [mockOrganizationNumberDigits] }],
+};
+// Stakeholders as NOT saves them when found by search: a person and a company, each by party id.
+const person = {
+  role: 'PRIMARY',
+  externalIdType: 'PRIVATE',
+  externalId: mockCitizenPartyId,
+  firstName: mockFirstName,
+  lastName: mockLastName,
+  address: 'Storgatan 1',
+  zipCode: '85230',
+  city: 'Sundsvall',
+  contactChannels: [
+    { type: 'EMAIL', value: mockEmail },
+    { type: 'PHONE', value: mockPhoneNumber },
+  ],
+};
+const company = { role: 'CONTACT', externalIdType: 'COMPANY', externalId: mockOrganizationPartyId, organizationName: 'Bolaget AB' };
 const attachment = { id: mockSupportAttachmentId, fileName: 'karta.pdf', mimeType: 'application/pdf', channel: 'WEB_UI', hash: 'abc' };
 
 // A place as Draken writes it, without a group: a property with its street, and no coordinates.
@@ -100,6 +130,10 @@ interface UpstreamWorld {
   metadataFails?: boolean;
   /** What Casedata's search for an earlier try answers. */
   casedataFound?: object[];
+  /** The files the Casedata errand holds already. */
+  casedataAttachments?: object[];
+  /** What LegalEntity answers for the company's organization number: a sole trader's is a personal number. */
+  organizationNumber?: string;
 }
 
 /** Answers each upstream call by url, as SupportManagement and Relations would. */
@@ -116,6 +150,8 @@ const upstreamHas = ({
   labelStructure = targetLabels,
   metadataFails = false,
   casedataFound = [],
+  casedataAttachments = [],
+  organizationNumber = mockOrganizationNumberDigits,
 }: UpstreamWorld = {}) => {
   upstream.get.mockImplementation(({ url }: { url: string }) => {
     if (url === CONFIGS_URL)
@@ -135,7 +171,7 @@ const upstreamHas = ({
         status: errandStatus,
         version: 3,
         priority: 'HIGH',
-        stakeholders: [customer, contact],
+        stakeholders: [customer, contact, person, company],
         parameters: [...placeParameters, { key: 'caseType', values: ['TIPS'] }],
       });
     if (url === `${ERRAND_URL}/attachments`) return ok([attachment]);
@@ -151,6 +187,8 @@ const upstreamHas = ({
     if (url === RELATIONS_URL) return ok({ relations });
     if (url === CONVERSATIONS_URL) return ok(conversations);
     if (url === CASEDATA_ERRANDS_URL) return ok({ content: casedataFound });
+    if (url === CASEDATA_ATTACHMENTS_URL) return ok(casedataAttachments);
+    if (url === ORGANIZATION_NUMBER_URL) return ok(organizationNumber);
     if (url === CASEDATA_CREATED_URL) return ok({ id: Number(mockCaseDataErrandId), errandNumber: mockCaseDataErrandNumber });
     return Promise.reject(new Error(`unexpected GET ${url}`));
   });
@@ -164,6 +202,7 @@ const upstreamHas = ({
       return uploadFails ? Promise.reject(new HttpException(500, 'Internal server error from gateway')) : ok(undefined, '/attachments/x');
     if (url === CONVERSATIONS_URL) return ok(undefined, `/conversations/${mockHandoverConversationId}`);
     if (url === `${CONVERSATIONS_URL}/${mockHandoverConversationId}/messages`) return ok(undefined);
+    if (url === CASEDATA_ATTACHMENTS_URL) return ok(undefined, '/attachments/1');
     if (url === CASEDATA_ERRANDS_URL) return ok(undefined, `/${mockMunicipalityId}/${mockCasedataRequestNamespace}/errands/${mockCaseDataErrandId}`);
     return Promise.reject(new Error(`unexpected POST ${url}`));
   });
@@ -486,15 +525,82 @@ describe('SupportRequestController', () => {
 
     it.each([
       ['a contact reason', { contactReason: 'Fråga' }],
-      ['stakeholders', { stakeholderKeys: [stakeholderKey(customer)] }],
-      ['places', { includePlaces: true }],
-      ['attachments', { attachmentIds: [mockSupportAttachmentId] }],
       ['a message', { message: 'Hej' }],
     ])('refuses %s, which it cannot take yet, creating nothing', async (_case, body) => {
       const response = await sendToCasedata(body);
 
       expect(response.status).toBe(400);
       expect(upstream.post).not.toHaveBeenCalled();
+    });
+
+    it('sends the chosen stakeholders, the company with its organization number and the person by party id', async () => {
+      const response = await sendToCasedata({ stakeholderKeys: [stakeholderKey(person), stakeholderKey(company)] });
+
+      expect(response.status).toBe(201);
+      expect(postedTo(CASEDATA_ERRANDS_URL)[0]?.data).toMatchObject({
+        stakeholders: [
+          {
+            type: 'PERSON',
+            roles: ['APPLICANT'],
+            personId: mockCitizenPartyId,
+            firstName: mockFirstName,
+            lastName: mockLastName,
+            addresses: [{ addressCategory: 'POSTAL_ADDRESS', street: 'Storgatan 1', postalCode: '85230', city: 'Sundsvall' }],
+            contactInformation: [
+              { contactType: 'EMAIL', value: mockEmail },
+              { contactType: 'PHONE', value: mockPhoneNumber },
+            ],
+          },
+          {
+            type: 'ORGANIZATION',
+            roles: ['CONTACT_PERSON'],
+            personId: mockOrganizationPartyId,
+            organizationName: 'Bolaget AB',
+            organizationNumber: `${mockOrganizationNumberDigits.slice(0, 6)}-${mockOrganizationNumberDigits.slice(6)}`,
+            addresses: [],
+            contactInformation: [],
+          },
+        ],
+      });
+    });
+
+    it("leaves out a sole trader's organization number, which is the owner's personal number", async () => {
+      upstreamHas({ organizationNumber: mockPersonNumberShort });
+
+      await sendToCasedata({ stakeholderKeys: [stakeholderKey(company)] });
+
+      const [stakeholder] = (postedTo(CASEDATA_ERRANDS_URL)[0]?.data as { stakeholders: object[] }).stakeholders;
+      expect(stakeholder).toMatchObject({ type: 'ORGANIZATION', organizationName: 'Bolaget AB' });
+      expect(stakeholder).not.toHaveProperty('organizationNumber');
+    });
+
+    it("sends the errand's places as facilities when asked", async () => {
+      await sendToCasedata({ includePlaces: true });
+
+      expect(postedTo(CASEDATA_ERRANDS_URL)[0]?.data).toMatchObject({
+        facilities: [{ address: { propertyDesignation: 'SUNDSVALL GRANLO 1:53', street: 'Granlovägen 1' } }],
+      });
+    });
+
+    it('copies the chosen attachments with their metadata, skipping one an earlier try copied', async () => {
+      const response = await sendToCasedata({ attachmentIds: [mockSupportAttachmentId] });
+
+      expect(response.status).toBe(201);
+      const [upload] = postedTo(CASEDATA_ATTACHMENTS_URL);
+      const form = upload?.data as FormData;
+      expect(JSON.parse(await (form.get('attachment') as Blob).text())).toEqual({
+        category: 'OTHER',
+        name: 'karta.pdf',
+        extension: 'pdf',
+        mimeType: 'application/pdf',
+        channel: 'WEB_UI',
+      });
+      expect(form.get('file')).toBeInstanceOf(Blob);
+
+      upstream.post.mockClear();
+      upstreamHas({ casedataAttachments: [{ id: 1, name: 'karta.pdf', hash: 'abc' }] });
+      await sendToCasedata({ attachmentIds: [mockSupportAttachmentId] });
+      expect(postedTo(CASEDATA_ATTACHMENTS_URL)).toEqual([]);
     });
 
     it('refuses a closed errand with 403', async () => {

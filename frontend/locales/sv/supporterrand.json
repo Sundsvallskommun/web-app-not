@@ -523,7 +523,7 @@
   "assignment": {
     "title": "Skicka uppdrag till verksamhet",
     "info": "Ett ärende skapas hos verksamheten, kategoriserat som Förfrågan från NOT, med de parter, den plats och de bilagor du väljer. Ärendet finns kvar hos er med samma status.",
-    "casedata_gaps": "{{target}} använder ett annat ärendesystem som bara tar emot rubrik, beskrivning och ärendets prioritet. Kontaktorsak, parter, platser, bilagor och meddelande kan inte följa med än. De fälten är därför låsta.",
+    "casedata_gaps": "{{target}} använder ett annat ärendesystem, dit kontaktorsak och meddelande inte kan följa med än. De fälten är därför låsta.",
     "title_label": "Rubrik",
     "title_placeholder": "Vad ska verksamheten göra?",
     "description": "Beskrivning",
