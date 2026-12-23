@@ -35,7 +35,7 @@ import { logger } from '@/utils/logger';
 
 import { getEnrichedErrand } from './enriched-errand.service';
 import { categorizationTree, findCategorizationRoot, nearestLabels, suggestLabel } from './handover-labels';
-import { writeRelatedErrandMessage } from './related-errand-conversation';
+import { supportConversationsPath, writeRelatedErrandMessage } from './related-errand-conversation';
 
 /** The namespaces from HANDOVER_TARGETS that SupportManagement has, in the configured order, with their display names. */
 export const listHandoverTargets = async (apiService: ApiService, user: User): Promise<SupportHandoverTarget[]> => {
@@ -199,7 +199,12 @@ export const handOverErrand = async (
   const messageSent = message
     ? await writeRelatedErrandMessage(
         apiService,
-        { namespace: targetNamespace, errandId: newErrandId, relationId, topic: HANDOVER_CONVERSATION_TOPIC, content: message },
+        {
+          conversationsUrl: supportConversationsPath(targetNamespace, newErrandId),
+          relationId,
+          topic: HANDOVER_CONVERSATION_TOPIC,
+          content: message,
+        },
         user,
       )
     : false;

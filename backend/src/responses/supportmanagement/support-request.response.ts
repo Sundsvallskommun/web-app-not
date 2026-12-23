@@ -10,7 +10,7 @@ import { SupportHandoverTarget } from '@/responses/supportmanagement/support-han
 export class SupportRequestTarget extends SupportHandoverTarget {
   @IsEnum(SupportRequestSystem)
   @JSONSchema({
-    description: 'Where the errand is created. A Casedata errand takes no contact reason or message yet',
+    description: 'Where the errand is created. Casedata has no contact reasons',
   })
   system!: SupportRequestSystem;
   @IsArray()

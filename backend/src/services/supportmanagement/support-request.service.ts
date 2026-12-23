@@ -1,4 +1,4 @@
-import { CasedataRequestTarget, casedataRequestTarget } from '@/config/casedata';
+import { AD_ACCOUNT_IDENTIFIER, CasedataRequestTarget, casedataRequestTarget } from '@/config/casedata';
 import { HANDOVER_TARGET_CHANNEL, HANDOVER_TARGET_STATUS } from '@/config/handover';
 import { SUPPORT_REQUEST_CONVERSATION_TOPIC, SUPPORT_REQUEST_KEY_TAG } from '@/config/support-request';
 import { namespaceErrandsPath, supportErrandsPath } from '@/config/supportmanagement';
@@ -20,7 +20,7 @@ import { stakeholderKey } from '@/utils/stakeholder-key';
 import { copyAttachments, StoredAttachment } from './attachment-copy';
 import { withoutOrganizationNumberParameters } from './organization-number-parameters';
 import { placeParameters, placesFromParameters } from './place-parameters';
-import { writeRelatedErrandMessage } from './related-errand-conversation';
+import { casedataConversationsPath, supportConversationsPath, writeRelatedErrandMessage } from './related-errand-conversation';
 import { assertVersion, isClosed } from './support-handover.service';
 import { supportRequestRegistration } from './support-request-targets';
 
@@ -181,7 +181,13 @@ const sendToSupportManagement = async (
   const messageSent = message
     ? await writeRelatedErrandMessage(
         apiService,
-        { ...target, relationId, topic: SUPPORT_REQUEST_CONVERSATION_TOPIC, content: message, skipIfFound: !!earlier },
+        {
+          conversationsUrl: supportConversationsPath(targetNamespace, created.id),
+          relationId,
+          topic: SUPPORT_REQUEST_CONVERSATION_TOPIC,
+          content: message,
+          skipIfFound: !!earlier,
+        },
         user,
       )
     : false;
@@ -199,10 +205,9 @@ const sendToSupportManagement = async (
 };
 
 /** What a Casedata uppdrag cannot take yet; sent anyway, it answers 400 rather than being dropped unseen. */
-const assertCasedataRequest = ({ contactReason, message }: SupportRequestInput): void => {
-  const unsupported = [...(contactReason ? ['contactReason'] : []), ...(message ? ['message'] : [])];
-  if (unsupported.length > 0) {
-    throw new HttpException(400, `An uppdrag to Casedata does not take ${unsupported.join(', ')} yet`);
+const assertCasedataRequest = ({ contactReason }: SupportRequestInput): void => {
+  if (contactReason) {
+    throw new HttpException(400, 'Casedata has no contact reasons, so an uppdrag there takes none');
   }
 };
 
@@ -210,7 +215,8 @@ const assertCasedataRequest = ({ contactReason, message }: SupportRequestInput):
  * An uppdrag to a Casedata namespace (in practice MEX): creates an errand there of the target's case type, with the
  * title (as `caseMeaning`, Casedata errands have no title), the description (NOT's own when none is given), NOT's
  * priority and errand number, the chosen stakeholders and its places when asked, relates NOT's errand to it
- * (SUPPORT_REQUEST) and copies the chosen attachments. A contact reason and the message are not taken yet.
+ * (SUPPORT_REQUEST), copies the chosen attachments and writes the message in an internal `Uppdrag` conversation held
+ * with the relation. Casedata has no contact reasons.
  */
 const sendToCasedata = async (
   apiService: ApiService,
@@ -256,6 +262,20 @@ const sendToCasedata = async (
     { namespace: target.namespace, errandId: created.id },
     user,
   );
+  const messageSent = input.message
+    ? await writeRelatedErrandMessage(
+        apiService,
+        {
+          conversationsUrl: casedataConversationsPath(target.namespace, created.id),
+          relationId,
+          topic: SUPPORT_REQUEST_CONVERSATION_TOPIC,
+          content: input.message,
+          skipIfFound: !!earlier,
+          createdBy: { type: AD_ACCOUNT_IDENTIFIER, value: user.username },
+        },
+        user,
+      )
+    : false;
 
   const result: SupportRequestResult = {
     errandId: String(created.id),
@@ -263,9 +283,9 @@ const sendToCasedata = async (
     namespace: target.namespace,
     ...(relationId && { relationId }),
     failedAttachmentIds,
-    messageSent: false,
+    messageSent,
   };
-  logIncomplete(errandId, result, false, idempotencyKey);
+  logIncomplete(errandId, result, !!input.message, idempotencyKey);
   return result;
 };
 

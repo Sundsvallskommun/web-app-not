@@ -1568,7 +1568,7 @@ export interface SupportRequestInput {
 }
 
 export interface SupportRequestTarget {
-  /** Where the errand is created. A Casedata errand takes no contact reason or message yet */
+  /** Where the errand is created. Casedata has no contact reasons */
   system: SupportRequestTargetSystemEnum;
   /** The namespace's contact reasons; choosing one is optional. Always empty for Casedata */
   contactReasons: string[];
@@ -1770,7 +1770,7 @@ export enum SupportCommunicationCommunicationTypeEnum {
   WEB_MESSAGE = "WEB_MESSAGE",
 }
 
-/** Where the errand is created. A Casedata errand takes no contact reason or message yet */
+/** Where the errand is created. Casedata has no contact reasons */
 export enum SupportRequestTargetSystemEnum {
   SUPPORT_MANAGEMENT = "SUPPORT_MANAGEMENT",
   CASE_DATA = "CASE_DATA",
