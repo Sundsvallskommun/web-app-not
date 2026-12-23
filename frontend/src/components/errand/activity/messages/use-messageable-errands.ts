@@ -10,6 +10,7 @@ import { getErrandRelations } from '@services/supportmanagement/support-relation
 import { ErrandConversation, useErrandStore } from '@stores/index';
 import { useEffect, useState } from 'react';
 
+import { isSupportManagementService } from '../../../../config/supportmanagement';
 import { targetDisplayName } from '../../hand-over/use-hand-over';
 
 /** A related errand whose handlers can be written to, and the relation the conversation with them is held for. */
@@ -32,7 +33,8 @@ const preferred = (relations: ErrandRelation[], conversations: ErrandConversatio
 
 /**
  * Every errand the errand is related to, in either direction and of any kind (a link, a handover, an uppdrag), once
- * each. Only those NOT could resolve: SupportManagement errands it shows, whose handlers a conversation reaches.
+ * each. Only those NOT could resolve in SupportManagement, whose handlers a conversation reaches: Casedata errands (MEX)
+ * are resolved too, but messages to them are not built yet.
  */
 export const toMessageableErrands = (
   relations: ErrandRelation[],
@@ -41,7 +43,9 @@ export const toMessageableErrands = (
 ): MessageableErrand[] => {
   const byErrand = new Map<string, ErrandRelation[]>();
   relations
-    .filter(({ relatedErrand }) => !!relatedErrand?.errandNumber)
+    .filter(
+      ({ related, relatedErrand }) => !!relatedErrand?.errandNumber && isSupportManagementService(related.service)
+    )
     .forEach((relation) => {
       byErrand.set(relation.related.resourceId, [...(byErrand.get(relation.related.resourceId) ?? []), relation]);
     });

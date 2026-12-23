@@ -61,3 +61,10 @@ export const PRIORITIES = [
 
 /** Statuses set only through their own buttons, so the status dialog leaves them out. */
 export const STATUSES_SET_BY_BUTTONS: ReadonlySet<string> = new Set([SOLVED_STATUS, SUSPENDED_STATUS]);
+
+/**
+ * Whether a relation's errand is in SupportManagement, however Relations spells it ('supportmanagement',
+ * 'SUPPORT_MANAGEMENT'). Kept in step with the backend's isSupportManagementService (backend/src/config/relations.ts).
+ */
+export const isSupportManagementService = (service: string): boolean =>
+  service.toLowerCase().replace(/[-_]/g, '') === 'supportmanagement';

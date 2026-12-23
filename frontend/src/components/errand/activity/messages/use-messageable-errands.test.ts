@@ -49,6 +49,17 @@ describe('toMessageableErrands', () => {
     ]);
   });
 
+  it('does not offer a Casedata errand (MEX), resolved though it is, as messages to Casedata are not built yet', () => {
+    const toMex: ErrandRelation = {
+      ...relation('uppdrag', 'SUPPORT_REQUEST', OUTGOING, '4012', 'MEX-2026-000001'),
+      related: { resourceId: '4012', type: 'case', service: 'case-data', namespace: 'SBK_MEX' },
+    };
+
+    expect(toMessageableErrands([toMex, relation('link', 'LINK', OUTGOING)], [], [])).toEqual([
+      expect.objectContaining({ relationId: 'link' }),
+    ]);
+  });
+
   it('offers an errand once for a pair of relations, through the outgoing one', () => {
     const errands = toMessageableErrands(
       [relation('from', 'SUPPORT_REQUEST_FROM', INCOMING), relation('to', 'SUPPORT_REQUEST', OUTGOING)],

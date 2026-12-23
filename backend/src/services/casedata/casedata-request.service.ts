@@ -20,6 +20,7 @@ import { HttpException } from '@/exceptions/HttpException';
 import { User } from '@/interfaces/users.interface';
 import { SupportPlace } from '@/responses/supportmanagement/support-place.response';
 import ApiService from '@/services/api.service';
+import { getCasedataErrand } from '@/services/casedata/casedata.service';
 import { idFromLocation } from '@/utils/location-id';
 import { logger } from '@/utils/logger';
 
@@ -80,8 +81,8 @@ export const findCasedataRequestErrand = async (
 /** The created errand read back for its number; only its id when it cannot be read, as it exists all the same. */
 const readCreatedErrand = async (apiService: ApiService, namespace: string, createdId: number, user: User): Promise<CreatedCasedataErrand> => {
   try {
-    const { data } = await apiService.get<Errand>({ url: casedataErrandsPath(namespace, String(createdId)), sentBy: user });
-    return { ...data, id: createdId };
+    const errand = await getCasedataErrand(apiService, namespace, String(createdId), user);
+    return { ...errand, id: createdId };
   } catch (error) {
     logger.error(`The uppdrag errand ${namespace}/${String(createdId)} was created in Casedata but could not be read back`, error);
     return { id: createdId };

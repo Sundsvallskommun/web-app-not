@@ -2,9 +2,11 @@ import { SUPPORTMANAGEMENT_NAMESPACE } from '@config';
 import { isUUID } from 'class-validator';
 
 import { VISIBLE_CASE_NAMESPACES } from '@/config/case-status';
+import { CASE_MEANING_PARAMETER, CASEDATA_NEW_STATUS, CASEDATA_NEW_STATUS_CODE } from '@/config/casedata';
 import {
   CASEDATA_RELATION_SERVICE,
   ERRAND_RESOURCE_TYPE,
+  isCasedataService,
   isSupportManagementService,
   LINK_RELATION_TYPE,
   RelationDirection,
@@ -23,6 +25,7 @@ import { HttpException } from '@/exceptions/HttpException';
 import { User } from '@/interfaces/users.interface';
 import { ErrandRelation } from '@/responses/relations/errand-relation.response';
 import ApiService from '@/services/api.service';
+import { caseTypeDisplayName, getCasedataErrand } from '@/services/casedata/casedata.service';
 import { findLinkableErrand } from '@/services/casestatus/case-status.service';
 import { idFromLocation } from '@/utils/location-id';
 import { logger } from '@/utils/logger';
@@ -72,33 +75,69 @@ export const assertErrandRelations = async (apiService: ApiService, errandId: st
   }
 };
 
-/** The other errand as CaseStatus shows it, and its title and status code, as SupportManagement has them. */
+/** The other errand as CaseStatus shows it, with its title, status code and case type as its own system has them. */
 interface ResolvedErrand {
   caseStatus?: CaseStatusResponse;
   title?: string;
   status?: string;
+  caseType?: string;
 }
 
+const CASEDATA_ERRAND_ID = /^\d+$/;
+
+/** A SupportManagement errand: its title and status code, and CaseStatus's entry found by its number. */
+const resolveSupportManagementErrand = async (apiService: ApiService, namespace: string, errandId: string, user: User): Promise<ResolvedErrand> => {
+  const { data: errand } = await apiService.get<Errand>({ url: namespaceErrandsPath(namespace, errandId), sentBy: user });
+  const caseStatus = errand.errandNumber ? await findLinkableErrand(apiService, errand.errandNumber, errandId, user) : undefined;
+  return {
+    ...(caseStatus && { caseStatus }),
+    ...(errand.title && { title: errand.title }),
+    ...(errand.status && { status: errand.status }),
+  };
+};
+
 /**
- * The other errand as CaseStatus shows it, with its title. Only SupportManagement errands can be resolved, by their
- * errand number; errands in other services and those NOT does not show are left unresolved. So is one whose lookup fails
- * for any reason (removed, refused, an upstream error), so that one errand cannot take the whole list down.
+ * A Casedata errand (MEX): CaseStatus's entry found by its number, which only Casedata knows from the id, its title
+ * from `caseMeaning` (Casedata errands have none), its case type's display name, and the code NEW while it has just come
+ * in, so it shows as new does; Casedata has no other status codes.
+ */
+const resolveCasedataErrand = async (apiService: ApiService, namespace: string, errandId: string, user: User): Promise<ResolvedErrand> => {
+  const errand = await getCasedataErrand(apiService, namespace, errandId, user);
+  const [caseStatus, caseType] = await Promise.all([
+    errand.errandNumber ? findLinkableErrand(apiService, errand.errandNumber, errandId, user) : undefined,
+    errand.caseType ? caseTypeDisplayName(apiService, namespace, errand.caseType, user) : undefined,
+  ]);
+  const title = errand.extraParameters?.find(({ key }) => key === CASE_MEANING_PARAMETER)?.values?.[0];
+  return {
+    ...(caseStatus && { caseStatus }),
+    ...(title && { title }),
+    ...(errand.status?.statusType === CASEDATA_NEW_STATUS && { status: CASEDATA_NEW_STATUS_CODE }),
+    ...(caseType && { caseType }),
+  };
+};
+
+/**
+ * The other errand as CaseStatus shows it, with its title. SupportManagement and Casedata errands in namespaces NOT
+ * shows can be resolved; errands in other services and namespaces are left unresolved. So is one whose lookup fails for
+ * any reason (removed, refused, an upstream error), so that one errand cannot take the whole list down.
  */
 const resolveRelatedErrand = async (apiService: ApiService, related: ResourceIdentifier, user: User): Promise<ResolvedErrand> => {
-  const namespace = related.namespace ?? SUPPORTMANAGEMENT_NAMESPACE;
-  if (!isSupportManagementService(related.service) || !VISIBLE_CASE_NAMESPACES.has(namespace) || !isUUID(related.resourceId)) {
+  const { resourceId, service } = related;
+  const supportManagement = isSupportManagementService(service);
+  const namespace = related.namespace ?? (supportManagement ? SUPPORTMANAGEMENT_NAMESPACE : '');
+  if (!VISIBLE_CASE_NAMESPACES.has(namespace)) {
     return {};
   }
   try {
-    const { data: errand } = await apiService.get<Errand>({ url: namespaceErrandsPath(namespace, related.resourceId), sentBy: user });
-    const caseStatus = errand.errandNumber ? await findLinkableErrand(apiService, errand.errandNumber, related.resourceId, user) : undefined;
-    return {
-      ...(caseStatus && { caseStatus }),
-      ...(errand.title && { title: errand.title }),
-      ...(errand.status && { status: errand.status }),
-    };
+    if (supportManagement && isUUID(resourceId)) {
+      return await resolveSupportManagementErrand(apiService, namespace, resourceId, user);
+    }
+    if (isCasedataService(service) && CASEDATA_ERRAND_ID.test(resourceId)) {
+      return await resolveCasedataErrand(apiService, namespace, resourceId, user);
+    }
+    return {};
   } catch (error) {
-    logger.warn(`Related errand ${namespace}/${related.resourceId} left unresolved`, error);
+    logger.warn(`Related errand ${namespace}/${resourceId} left unresolved`, error);
     return {};
   }
 };
@@ -106,7 +145,7 @@ const resolveRelatedErrand = async (apiService: ApiService, related: ResourceIde
 const toErrandRelation = (
   relation: Relation & { id: string },
   errandId: string,
-  { caseStatus, title, status }: ResolvedErrand = {},
+  { caseStatus, title, status, caseType }: ResolvedErrand = {},
 ): ErrandRelation => ({
   id: relation.id,
   type: relation.type,
@@ -117,6 +156,7 @@ const toErrandRelation = (
   ...(caseStatus && { relatedErrand: caseStatus }),
   ...(title && { relatedTitle: title }),
   ...(status && { relatedStatus: status }),
+  ...(caseType && { relatedCaseType: caseType }),
 });
 
 /** The errand's relations in both directions, each with the errand at the other end resolved where it can be. */
